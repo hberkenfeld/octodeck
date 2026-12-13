@@ -703,7 +703,35 @@ func (s *Service) applyXIT(c *flex.Client, t *txCtl, xit int) error {
 	s.mu.Lock()
 	t.xitSet, t.xitAt = true, xit
 	s.mu.Unlock()
+	// Do not key with a wrong offset: the radio must report the XIT.
+	if err := s.waitXIT(t.index, xit); err != nil {
+		_, _ = cmd(ctx, c, fmt.Sprintf("slice set %d xit_freq=%d", t.index, xit))
+		_, _ = cmd(ctx, c, fmt.Sprintf("slice set %d xit_on=1", t.index))
+		if err := s.waitXIT(t.index, xit); err != nil {
+			return fmt.Errorf("fake split: %w", err)
+		}
+	}
 	return nil
+}
+
+// xitConfirmWait is how long the radio may take to report a new XIT.
+var xitConfirmWait = time.Second
+
+// waitXIT waits until the slice status reports XIT on with offset xit.
+func (s *Service) waitXIT(index, xit int) error {
+	deadline := time.Now().Add(xitConfirmWait)
+	for {
+		s.mu.Lock()
+		sl := s.slices[index]
+		s.mu.Unlock()
+		if sl.XITOn && sl.XITFreq == xit {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("radio reports XIT %v/%d Hz, want on/%d Hz", sl.XITOn, sl.XITFreq, xit)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
 }
 
 // restoreXIT puts back the XIT the slice had before fake split.

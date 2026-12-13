@@ -80,3 +80,44 @@ func TestFakeSplitCommands(t *testing.T) {
 		pos += i + len(want)
 	}
 }
+
+// If the radio never reports the XIT, OctoDeck does not transmit.
+func TestFakeSplitNotConfirmed(t *testing.T) {
+	old := xitConfirmWait
+	xitConfirmWait = 100 * time.Millisecond
+	defer func() { xitConfirmWait = old }()
+	radio := &fakeRadio{noXITStatus: true}
+	s, err := New(filepath.Join(t.TempDir(), "c.json"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	cfg := s.GetConfig()
+	cfg.Radio = config.Radio{Host: radio.serve(t)}
+	cfg.TX.FakeSplit = true
+	if err := s.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Connect(); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for len(s.Slices()) == 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := s.StartDecode("A", "FT8"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.EnableTX("A"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Transmit("CQ DA2E JO31", 700, "even"); err == nil || !strings.Contains(err.Error(), "XIT") {
+		t.Fatalf("want XIT error, got %v", err)
+	}
+	if st := s.TXState(); st.Pending || st.Transmitting {
+		t.Errorf("TX started without confirmed XIT: %+v", st)
+	}
+	if n := strings.Count(strings.Join(radio.commands(), "\n"), "xit_on=1"); n != 2 {
+		t.Errorf("xit_on=1 sent %d times, want 2 (one retry)", n)
+	}
+}
