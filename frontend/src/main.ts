@@ -147,6 +147,7 @@ function flushDecodes(letter: string) {
       tr.appendChild(td);
     }
     tr.addEventListener("dblclick", () => replyTo(d));
+    if (isToMe(d.message)) tr.classList.add("tome");
     if (/^CQ\b/.test(d.message)) tr.classList.add("cq");
     if (/^CQ\b/.test(d.message) || /\b(RR)?73$/.test(d.message)) tr.classList.add("cq73");
     body.appendChild(tr);
@@ -154,6 +155,36 @@ function flushDecodes(letter: string) {
   table.tHead!.after(body);
   const slots = table.querySelectorAll("tbody.slot");
   for (let i = MAX_SLOTS; i < slots.length; i++) slots[i].remove();
+}
+
+// True if a message is addressed to our own callsign ("DA2E DL1ABC -12").
+function isToMe(message: string): boolean {
+  const me = station.callsign.toUpperCase();
+  if (!me) return false;
+  const first = (message.split(/\s+/)[0] || "").replace(/[<>]/g, "").toUpperCase();
+  return first === me;
+}
+
+type TXSent = { slice: string; mode: string; slot: string; freqHz: number; message: string };
+
+// Shows an own transmission in the slice's history, like WSJT-X does.
+function addOwnTX(tx: TXSent) {
+  const table = document.querySelector<HTMLTableElement>(`#slice-${tx.slice} table.decodes`);
+  if (!table) return;
+  table.querySelector("tbody.empty-body")?.remove();
+  const body = document.createElement("tbody");
+  body.className = "slot own-slot";
+  body.dataset.slot = String(new Date(tx.slot).getTime());
+  const tr = document.createElement("tr");
+  tr.className = "own";
+  const time = new Date(tx.slot).toISOString().substring(11, 19).replace(/:/g, "");
+  for (const v of [time, "TX", "", String(Math.round(tx.freqHz)), tx.message]) {
+    const td = document.createElement("td");
+    td.textContent = v;
+    tr.appendChild(td);
+  }
+  body.appendChild(tr);
+  table.tHead!.after(body);
 }
 
 // Dims slots older than 2 minutes and removes those older than the
@@ -451,6 +482,7 @@ Events.On("slice:update", (ev) => {
   refreshTXSlices();
 });
 Events.On("tx:state", (ev) => showTX(ev.data as TXState));
+Events.On("tx:sent", (ev) => addOwnTX(ev.data as TXSent));
 Events.On("qso:logged", (ev) => {
   const q = ev.data as QSOLogEntry;
   const line = `QSO ${q.call} ${q.grid} ${q.band} ${q.mode} S ${q.rstSent} R ${q.rstRcvd}`;

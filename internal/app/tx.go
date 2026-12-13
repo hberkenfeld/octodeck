@@ -16,6 +16,41 @@ import (
 // EventTXState carries a TXState whenever transmit state changes.
 const EventTXState = "tx:state"
 
+// EventTXSent carries a TXSent when a transmission starts, so the UI can
+// show own messages in the slice's history.
+const EventTXSent = "tx:sent"
+
+// TXSent is one own transmission.
+type TXSent struct {
+	Slice   string    `json:"slice"`
+	Mode    string    `json:"mode"`
+	Slot    time.Time `json:"slot"`
+	FreqHz  float64   `json:"freqHz"`
+	Message string    `json:"message"`
+}
+
+// recordTX reports the transmission that starts in slot to the UI and the
+// decode log.
+func (s *Service) recordTX(slot time.Time) {
+	s.mu.Lock()
+	if s.tx == nil {
+		s.mu.Unlock()
+		return
+	}
+	st := s.tx.state
+	dial := s.slices[s.tx.index].FreqMHz
+	emit := s.emit
+	logIt := s.cfg.Display.LogDecodes
+	s.mu.Unlock()
+	sent := TXSent{Slice: st.Slice, Mode: st.Mode, Slot: slot, FreqHz: st.FreqHz, Message: st.Message}
+	emit(EventTXSent, sent)
+	if logIt {
+		if err := s.decLog.WriteTX(st.Slice, st.Mode, slot, dial, st.FreqHz, st.Message); err != nil {
+			emit(EventRadioStatus, "decode log: "+err.Error())
+		}
+	}
+}
+
 const (
 	txRate = 24000 // DAX TX sample rate (reduced bandwidth)
 	// txKeyAt is when PTT is keyed and the audio stream starts, relative to
@@ -417,6 +452,7 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 		return false
 	}
 	upd(func(st *TXState) { st.Pending, st.Transmitting = false, true })
+	s.recordTX(slot)
 	defer func() {
 		ctx2, cancel2 := context.WithTimeout(context.Background(), 2*time.Second)
 		_, _ = c.Command(ctx2, "xmit 0")

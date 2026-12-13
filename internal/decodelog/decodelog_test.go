@@ -39,3 +39,11 @@ func TestWriteMonthlyFiles(t *testing.T) {
 		t.Errorf("January file: %q %v", jan, err)
 	}
 }
+
+func TestTXLine(t *testing.T) {
+	got := TXLine("B", "FT8", time.Date(2026, 12, 13, 11, 23, 30, 0, time.UTC), 14.074, 1500, "SP6AXW DA2E -07")
+	want := "2026-12-13 11:23:30  B   14.074000  FT8      TX        1500  SP6AXW DA2E -07"
+	if got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
