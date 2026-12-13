@@ -33,6 +33,8 @@ type TX struct {
 	// NarrowFilter sets the radio's TX filter to a narrow band around the
 	// TX frequency while OctoDeck transmits.
 	NarrowFilter bool `json:"narrowFilter"`
+	// AutoFreeCQ picks a free TX frequency when CQ is started on a slice.
+	AutoFreeCQ bool `json:"autoFreeCQ"`
 }
 
 type Station struct {
@@ -68,7 +70,7 @@ func Default() Config {
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org"},
 		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true},
-		TX:       TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true},
+		TX:       TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true},
 	}
 }
 

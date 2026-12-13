@@ -184,10 +184,6 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	if err := s.EnableTX("A"); err != nil {
 		t.Fatal(err)
 	}
-	rxCtx, rxStop := context.WithCancel(context.Background())
-	defer rxStop()
-	go feedRX(rxCtx, s)
-
 	// Shift the clock so that the next FT4 slot starts in 0.4 s, or (late)
 	// so that the current slot started `late` ago.
 	real := time.Now()
@@ -202,6 +198,12 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	if late > 0 {
 		slotStart = decoder.FT4.SlotStart(s.clock())
 	}
+	// Simulated receive audio, started after the clock shift so that its
+	// timestamps fit; wait until some has arrived.
+	rxCtx, rxStop := context.WithCancel(context.Background())
+	defer rxStop()
+	go feedRX(rxCtx, s)
+	time.Sleep(120 * time.Millisecond)
 	sendStart := s.clock()
 	day := time.Date(slotStart.Year(), slotStart.Month(), slotStart.Day(), 0, 0, 0, 0, time.UTC)
 	parity := "even"
