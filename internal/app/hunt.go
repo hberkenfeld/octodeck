@@ -250,17 +250,17 @@ func (s *Service) qsoBusy() bool {
 	return st.Transmitting || st.Pending
 }
 
-// huntCall moves TX to the decode's slice if needed and answers it on a
-// free frequency.
+// huntCall moves TX to the decode's slice if needed and answers it; Answer
+// picks a free frequency (setting tx.autoFreeAnswer).
 func (s *Service) huntCall(d decoder.Decode) error {
 	if st := s.TXState(); !st.Enabled || st.Slice != d.Slice {
 		if err := s.EnableTX(d.Slice); err != nil {
 			return err
 		}
 	}
-	freq := d.FreqHz
-	if f, err := s.FreeFrequency(d.Slice, oppositeParity(d.Mode, d.Slot)); err == nil {
-		freq = f
+	freq := s.TXState().FreqHz
+	if freq <= 0 {
+		freq = 1500
 	}
 	return s.Answer(d, freq)
 }

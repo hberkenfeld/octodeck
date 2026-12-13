@@ -96,6 +96,15 @@ func (s *Service) Answer(d decoder.Decode, freqHz float64) error {
 	if d.Mode == "" {
 		d.Mode = mode
 	}
+	// A new QSO (answer to a CQ or a 73/RR73, not a message to us) starts
+	// on a free frequency of our period, as a CQ does.
+	if p, ok := qso.Parse(d.Message); ok && !strings.EqualFold(p.To, q.MyCall) && s.GetConfig().TX.AutoFreeAnswer {
+		if f, err := s.FreeFrequency(d.Slice, oppositeParity(mode, d.Slot)); err == nil {
+			freqHz = f
+		} else {
+			s.emit(EventRadioStatus, "answer: "+err.Error()+"; keeping "+fmt.Sprintf("%.0f Hz", freqHz))
+		}
+	}
 	a, err := q.Answer(d, s.clock())
 	if err != nil {
 		return err

@@ -48,6 +48,9 @@ type TX struct {
 	NarrowFilter bool `json:"narrowFilter"`
 	// AutoFreeCQ picks a free TX frequency when CQ is started on a slice.
 	AutoFreeCQ bool `json:"autoFreeCQ"`
+	// AutoFreeAnswer picks a free TX frequency when starting a QSO by
+	// answering a CQ or a 73/RR73 (double-click, Needed view, auto-hunt).
+	AutoFreeAnswer bool `json:"autoFreeAnswer"`
 }
 
 type Station struct {
@@ -98,7 +101,7 @@ func Default() Config {
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org"},
 		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true},
-		TX:       TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true},
+		TX:       TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true},
 		Hunt:     Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, IdleMin: 15, BlockMin: 5},
 	}
 }

@@ -21,7 +21,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Transmit (TX audio via DAX TX stream, PTT via API), manual messages | ✅ first version |
 | Auto-sequence (answer on double-click, CQ with automatic replies), QSOs logged to Wavelog | ✅ first version |
 | SNR estimate in dB (calibrated against WSJT-X, ±2 dB) | ✅ |
-| Free-frequency suggestion for CQ, band occupancy strip per slice | ✅ |
+| Free-frequency suggestion for CQ, band occupancy strip per slice; CQ and answers to CQ / 73 go out on a free frequency automatically (settings) | ✅ |
 | DXCC country, continent and zones of CQ callers in the decode list (AD1C country file, updated weekly) | ✅ |
 | Worked-before from Wavelog + OctoDeck's own log: badges for new DXCC, new CQ zone, new DXCC / zone in a selectable year (DX Marathon), DXCC new on band / in mode; worked call greyed out | ✅ |
 | "Needed" view across all bands (new DXCC / zone / year / band / mode), double-click calls the station on its slice | ✅ |
@@ -85,7 +85,7 @@ A read-only Wavelog API key is enough for loading; logging needs a read/write ke
 - Candidates: stations calling CQ or just ending a QSO (73/RR73), not worked on this band and mode, with one of the selected reasons (default: new DXCC, new zone, new DXCC this year, DXCC new on band – setting `hunt.reasons`).
 - Priority: new DXCC > new zone > new DXCC this year > new zone this year > band > mode; then SNR. All slices compete.
 - Directed CQs are never answered when they are not for you (see below).
-- TX moves to the station's slice; the reply goes out on a free frequency. A station is not called again for 5 minutes (setting, `hunt.blockMin`).
+- TX moves to the station's slice; the reply goes out on a free frequency (as every answer to a CQ or 73, setting `tx.autoFreeAnswer`). A station is not called again for 5 minutes (setting, `hunt.blockMin`).
 - **Operator present:** hunting stops after 15 minutes without mouse or keyboard activity in OctoDeck (setting, `hunt.idleMin`). HALT/ESC, the TX watchdog, lost RX audio and disconnecting also stop it.
 
 ## Requirements
