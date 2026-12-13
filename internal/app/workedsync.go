@@ -284,7 +284,9 @@ func (s *Service) markWorked(res []decoder.Decode, dialMHz float64) {
 		}
 		st := l.Check(q)
 		res[i].Worked = band != "" && st.Worked
-		res[i].New = st.New
+		if !res[i].NotForMe { // a CQ we may not answer is not "needed"
+			res[i].New = st.New
+		}
 	}
 }
 

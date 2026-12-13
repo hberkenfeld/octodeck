@@ -119,7 +119,7 @@ function resetSlices() {
 
 type Decode = {
   slice: string; band?: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean;
-  country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[];
+  country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[]; notForMe?: boolean;
 };
 
 // Decodes of one slot arrive within a few milliseconds. They are collected
@@ -167,6 +167,10 @@ function flushDecodes(letter: string) {
     tr.appendChild(countryCell(d));
     tr.addEventListener("dblclick", () => replyTo(d));
     if (isToMe(d.message)) tr.classList.add("tome");
+    if (d.notForMe) {
+      tr.classList.add("notforme");
+      tr.title = t("decode.notForMe");
+    }
     if (/^CQ\b/.test(d.message)) tr.classList.add(d.worked ? "worked" : "cq");
     if (/^CQ\b/.test(d.message) || /\b(RR)?73$/.test(d.message)) tr.classList.add("cq73");
     body.appendChild(tr);
@@ -284,7 +288,7 @@ function neededFilter(): Set<string> {
 // One row per call, band and mode; a new decode of the same station
 // replaces its row and moves it to the top.
 function addNeeded(d: Decode) {
-  if (!d.new || d.worked) return;
+  if (!d.new || d.worked || d.notForMe) return;
   const show = neededFilter();
   if (!d.new.some((r) => show.has(r))) return;
   const table = document.querySelector<HTMLTableElement>("table.needed-list")!;
@@ -423,6 +427,7 @@ async function openSettings() {
   f.language.value = c.language;
   f.callsign.value = c.station.callsign;
   f.grid.value = c.station.grid;
+  f.continent.value = c.station.continent ?? "";
   f.radioHost.value = c.radio.host;
   f.wavelogUrl.value = c.wavelog.url;
   f.wavelogKey.value = c.wavelog.apiKey;
@@ -446,7 +451,7 @@ function readForm() {
   return {
     ...c,
     language: f.language.value,
-    station: { callsign: f.callsign.value.trim().toUpperCase(), grid: f.grid.value.trim() },
+    station: { ...c.station, callsign: f.callsign.value.trim().toUpperCase(), grid: f.grid.value.trim(), continent: f.continent.value },
     radio: { host: f.radioHost.value.trim() },
     wavelog: {
       ...c.wavelog,
@@ -643,6 +648,10 @@ const GRID = /^[A-R]{2}[0-9]{2}([A-X]{2})?$/;
 // and starts transmitting right away (enabling TX on the decode's slice if
 // needed), like a double-click in WSJT-X with "double-click sets Tx enable".
 async function replyTo(d: Decode) {
+  if (d.notForMe) {
+    appendLog(`${t("error")}: ${d.message} – ${t("decode.notForMe")}`);
+    return;
+  }
   const tok = d.message.split(/\s+/).filter(Boolean);
   let call = "";
   if (tok[0] === "CQ") {

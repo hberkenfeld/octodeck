@@ -85,6 +85,10 @@ func (s *Service) Answer(d decoder.Decode, freqHz float64) error {
 	if t.letter != d.Slice {
 		return fmt.Errorf("TX is enabled on slice %s, not %s", t.letter, d.Slice)
 	}
+	// Checked here from the message itself, so no way of answering skips it.
+	if s.notForMe(d.Message) {
+		return fmt.Errorf("%q is directed at other stations (we are in %s); not answering", d.Message, s.myContinent())
+	}
 	q, err := s.newSeq(mode)
 	if err != nil {
 		return err

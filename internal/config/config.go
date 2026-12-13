@@ -53,6 +53,9 @@ type TX struct {
 type Station struct {
 	Callsign string `json:"callsign"`
 	Grid     string `json:"grid"`
+	// Continent overrides the continent derived from the callsign (e.g. for
+	// portable operation abroad): "EU", "NA", ... Empty: automatic.
+	Continent string `json:"continent"`
 }
 
 type Radio struct {

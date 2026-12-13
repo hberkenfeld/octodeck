@@ -61,6 +61,9 @@ type Decode struct {
 	Continent string `json:"continent,omitempty"`
 	CQZone    int    `json:"cqZone,omitempty"`
 	ITUZone   int    `json:"ituZone,omitempty"`
+	// NotForMe marks a CQ directed at others ("CQ NA" when we are in EU,
+	// "CQ DX" from our own continent). OctoDeck does not answer it.
+	NotForMe bool `json:"notForMe,omitempty"`
 }
 
 // Decoder decodes one slot of audio.

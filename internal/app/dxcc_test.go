@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/hberkenfeld/octodeck/internal/config"
 	"github.com/hberkenfeld/octodeck/internal/decoder"
 )
 
@@ -46,5 +47,59 @@ func TestCtyPrefersNewerDownload(t *testing.T) {
 	defer Close(s)
 	if v := s.cty.Load().Version; v == "VER20200101" {
 		t.Errorf("old download used: %s", v)
+	}
+}
+
+func TestDirectedCQ(t *testing.T) {
+	cases := []struct {
+		msg, mine, theirs string
+		away              bool
+	}{
+		{"CQ DX K1ABC FN42", "EU", "NA", false},
+		{"CQ DX DL1ABC JO31", "EU", "EU", true},
+		{"CQ DX DL1ABC JO31", "", "EU", false},
+		{"CQ NA K1ABC FN42", "EU", "NA", true},
+		{"CQ SA PY1AB GG87", "EU", "SA", true},
+		{"CQ OC VK2AB QF56", "EU", "OC", true},
+		{"CQ AS JA1AB PM95", "EU", "AS", true},
+		{"CQ EU K1ABC FN42", "EU", "NA", false},
+		{"CQ NA K1ABC FN42", "NA", "NA", false},
+		{"CQ POTA K1ABC FN42", "EU", "NA", false},
+		{"CQ K1ABC FN42", "EU", "NA", false},
+		{"DA2E K1ABC FN42", "EU", "NA", false},
+	}
+	for _, c := range cases {
+		if got := cqDirectedAway(c.msg, c.mine, c.theirs); got != c.away {
+			t.Errorf("%s (%s→%s): %v", c.msg, c.mine, c.theirs, got)
+		}
+	}
+
+	dir := t.TempDir()
+	cfg := config.Default()
+	cfg.Station.Callsign = "DA2E"
+	if err := config.Save(filepath.Join(dir, "config.json"), cfg); err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(filepath.Join(dir, "config.json"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	res := []decoder.Decode{
+		{Message: "CQ DX DL1ABC JO31"},
+		{Message: "CQ DX K1ABC FN42"},
+		{Message: "CQ NA W1AW FN31"},
+	}
+	s.markDXCC(res)
+	if !res[0].NotForMe || res[1].NotForMe || !res[2].NotForMe {
+		t.Errorf("NotForMe = %v %v %v", res[0].NotForMe, res[1].NotForMe, res[2].NotForMe)
+	}
+	// Portable in North America: the setting overrides the call.
+	cfg.Station.Continent = "NA"
+	if err := s.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if s.notForMe("CQ NA W1AW FN31") || !s.notForMe("CQ DX K1ABC FN42") {
+		t.Error("continent setting ignored")
 	}
 }
