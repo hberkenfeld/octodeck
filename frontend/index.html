@@ -38,6 +38,10 @@
           <option value="odd" data-i18n="tx.odd"></option>
         </select>
       </label>
+      <label title="TX-Pegel / TX level"><span data-i18n="tx.level"></span>
+        <input id="tx-level" type="range" min="10" max="100" step="5"/>
+        <span id="tx-level-val" class="mono">90 %</span>
+      </label>
       <input id="tx-msg" class="mono" maxlength="37" placeholder="CQ DA2E JO31" autocomplete="off"/>
       <button id="btn-tx-send" class="primary" data-i18n="tx.send"></button>
       <button id="btn-tx-halt" class="halt" data-i18n="tx.halt"></button>

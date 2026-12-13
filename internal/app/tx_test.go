@@ -184,6 +184,16 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 			pcm24 = append(pcm24, float32(int16(binary.BigEndian.Uint16(p.Payload[j:])))/32768)
 		}
 	}
+	var peak float32
+	for _, v := range pcm24 {
+		if v > peak {
+			peak = v
+		}
+	}
+	if peak < 0.85 || peak > 0.95 { // default TX level 90 %
+		t.Errorf("TX audio peak %.2f, want about 0.90", peak)
+	}
+
 	// Audio starts at slot+0.2 s (late: right after Transmit); rebuild the
 	// slot for the decoder.
 	pcm12 := rx.NewDecimator(24000).Process(nil, pcm24)

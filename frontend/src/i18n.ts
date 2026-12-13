@@ -41,6 +41,7 @@ const de = {
   "tx.enable": "TX freigeben",
   "tx.disable": "TX sperren",
   "tx.freq": "TX-Freq (Hz)",
+  "tx.level": "Pegel",
   "tx.period": "Durchgang (CQ)",
   "tx.even": "1. (gerade)",
   "tx.odd": "2. (ungerade)",
@@ -62,7 +63,7 @@ const de = {
   "qso.idle": "",
   "qso.logged": "In Wavelog geloggt",
   "qso.notLogged": "Nicht geloggt",
-  "tx.hint": "Doppelklick auf eine Dekodierung startet ein QSO, „CQ“ im Slice ruft CQ – beide mit Auto-Sequenz, TX wechselt automatisch auf den Slice; fertige QSOs gehen nach Wavelog. „Senden“ schickt den Text frei (ohne Automatik) in jedem eigenen Durchgang bis HALT. ESC = HALT. Sendeleistung in SmartSDR einstellen.",
+  "tx.hint": "Doppelklick auf eine Dekodierung startet ein QSO, „CQ“ im Slice ruft CQ (nochmal klicken = Stopp) – beide mit Auto-Sequenz, TX wechselt automatisch auf den Slice; fertige QSOs gehen nach Wavelog. „Senden“ schickt den Text frei (ohne Automatik) in jedem eigenen Durchgang bis HALT. ESC = HALT. Leistung in SmartSDR einstellen; der Pegel (90–100 %) muss hoch genug sein, damit sie erreicht wird.",
   "error": "Fehler",
 };
 
@@ -106,6 +107,7 @@ const en: Record<keyof typeof de, string> = {
   "tx.enable": "Enable TX",
   "tx.disable": "Disable TX",
   "tx.freq": "TX freq (Hz)",
+  "tx.level": "Level",
   "tx.period": "Period (CQ)",
   "tx.even": "1st (even)",
   "tx.odd": "2nd (odd)",
@@ -127,7 +129,7 @@ const en: Record<keyof typeof de, string> = {
   "qso.idle": "",
   "qso.logged": "Logged to Wavelog",
   "qso.notLogged": "Not logged",
-  "tx.hint": "Double-click a decode to start a QSO, \"CQ\" in a slice calls CQ – both with auto-sequence, TX moves to that slice automatically; completed QSOs go to Wavelog. \"Send\" transmits free text (no automation) in every own period until HALT. ESC = HALT. Set TX power in SmartSDR.",
+  "tx.hint": "Double-click a decode to start a QSO, \"CQ\" in a slice calls CQ (click again to stop) – both with auto-sequence, TX moves to that slice automatically; completed QSOs go to Wavelog. \"Send\" transmits free text (no automation) in every own period until HALT. ESC = HALT. Set TX power in SmartSDR; the level (90–100 %) must be high enough to reach it.",
   "error": "Error",
 };
 

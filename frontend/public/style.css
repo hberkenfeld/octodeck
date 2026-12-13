@@ -116,3 +116,6 @@ button.halt { background: #5a1d1d; border-color: var(--err); color: #fff; font-w
 .slice.txslice .slice-id::after { content: " TX"; color: var(--err); font-size: .75rem; }
 .slice-cq { font-weight: 700; }
 .slice:not(.decoding) .slice-cq { display: none; }
+#tx-level { width: 6rem; accent-color: var(--accent); }
+#tx-level-val { width: 3rem; color: var(--text); }
+.slice-cq.cq-on { background: #8a1f1f; border-color: var(--err); color: #fff; }

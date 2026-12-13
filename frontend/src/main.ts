@@ -242,7 +242,7 @@ function readForm() {
       decodeMaxAgeMin: Math.max(0, parseInt(f.decodeMaxAge.value, 10) || 0),
       logDecodes: f.logDecodes.checked,
     },
-    tx: { watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0) },
+    tx: { watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value) },
   };
 }
 
@@ -276,7 +276,7 @@ async function testWavelog() {
 type TXState = {
   enabled: boolean; slice: string; transmitting: boolean; pending: boolean;
   message: string; freqHz: number; mode: string; slot: string; count: number; error: string;
-  qsoState: string; dxCall: string;
+  qsoState: string; dxCall: string; cq: boolean;
 };
 
 type QSOLogEntry = {
@@ -288,14 +288,19 @@ const inTXFreq = $<HTMLInputElement>("tx-freq");
 const selParity = $<HTMLSelectElement>("tx-parity");
 const inTXMsg = $<HTMLInputElement>("tx-msg");
 const elTXStatus = $("tx-status");
+const inTXLevel = $<HTMLInputElement>("tx-level");
+const elTXLevelVal = $("tx-level-val");
 let txEnabled = false;
 let txSlice = "";
+let cqActive = false; // calling CQ (with auto-sequence) on txSlice
 let station = { callsign: "", grid: "" };
 
-// Marks the TX slice panel.
+// Marks the TX slice panel and the CQ button of the slice calling CQ.
 function refreshTXSlices() {
   document.querySelectorAll(".slice").forEach((p) => {
-    p.classList.toggle("txslice", txEnabled && p.id === `slice-${txSlice}`);
+    const isTX = txEnabled && p.id === `slice-${txSlice}`;
+    p.classList.toggle("txslice", isTX);
+    p.querySelector(".slice-cq")?.classList.toggle("cq-on", isTX && cqActive);
   });
 }
 
@@ -309,6 +314,7 @@ function showTX(st: TXState) {
   if (st.qsoState && st.qsoState !== "idle" && st.message) inTXMsg.value = st.message;
   txEnabled = st.enabled;
   txSlice = st.slice;
+  cqActive = st.enabled && st.cq && (st.pending || st.transmitting);
   refreshTXSlices();
   elTXStatus.classList.remove("on", "warn", "tx");
   if (st.error === "watchdog") {
@@ -391,7 +397,12 @@ async function ensureTX(letter: string) {
 
 // Calls CQ on a slice with auto-sequence: callers are answered and logged
 // automatically.
+// A second click on the active CQ button stops calling.
 async function callCQ(letter: string) {
+  if (cqActive && txSlice === letter) {
+    await haltTX();
+    return;
+  }
   if (!station.callsign) {
     appendLog(`${t("error")}: ${t("tx.noCall")}`);
     return;
@@ -406,6 +417,14 @@ async function callCQ(letter: string) {
 
 $("btn-tx-send").addEventListener("click", sendTX);
 $("btn-tx-halt").addEventListener("click", haltTX);
+inTXLevel.addEventListener("input", () => { elTXLevelVal.textContent = `${inTXLevel.value} %`; });
+inTXLevel.addEventListener("change", async () => {
+  try {
+    await Service.SetTXLevel(Number(inTXLevel.value));
+  } catch (err) {
+    appendLog(`${t("error")} (TX): ${err}`);
+  }
+});
 inTXMsg.addEventListener("keydown", (e) => { if (e.key === "Enter") sendTX(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") haltTX(); });
 
@@ -449,6 +468,8 @@ async function init() {
   setLang((cfg.language as Lang) || "de");
   applyDisplay(cfg.display);
   station = cfg.station;
+  inTXLevel.value = String(cfg.tx.levelPct || 90);
+  elTXLevelVal.textContent = `${inTXLevel.value} %`;
   setInterval(ageDecodes, 10 * 1000);
   showTX(await Service.TXState());
   showRadio(await Service.RadioState());

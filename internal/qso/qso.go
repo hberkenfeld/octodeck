@@ -111,6 +111,10 @@ func (q *Seq) reset(state State) {
 	q.timeOn = time.Time{}
 }
 
+// CQMode reports whether the sequence was started by calling CQ (and
+// returns to CQ after each QSO).
+func (q *Seq) CQMode() bool { return q.cq }
+
 // Stop ends the sequence.
 func (q *Seq) Stop() { q.reset(Idle); q.cq = false }
 

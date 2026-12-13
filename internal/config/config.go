@@ -27,6 +27,9 @@ type TX struct {
 	// WatchdogMin stops repeated transmissions after this many minutes.
 	// 0 disables the watchdog.
 	WatchdogMin int `json:"watchdogMin"`
+	// LevelPct is the TX audio level in percent of full scale. The FLEX's
+	// output power follows it.
+	LevelPct int `json:"levelPct"`
 }
 
 type Station struct {
@@ -62,7 +65,7 @@ func Default() Config {
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org"},
 		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true},
-		TX:       TX{WatchdogMin: 6},
+		TX:       TX{WatchdogMin: 6, LevelPct: 90},
 	}
 }
 
