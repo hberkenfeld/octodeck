@@ -233,7 +233,7 @@ function flushDecodes(letter: string) {
     if (/^CQ\b/.test(d.message) || /\b(RR)?73$/.test(d.message)) tr.classList.add("cq73");
     body.appendChild(tr);
   }
-  table.tHead!.after(body);
+  insertBySlot(table, body);
   const slots = table.querySelectorAll("tbody.slot");
   for (let i = MAX_SLOTS; i < slots.length; i++) slots[i].remove();
 }
@@ -289,6 +289,24 @@ function showWorked(w: WorkedState) {
   el.title = w.error ? `${t("error")}: ${w.error}` : `Wavelog: ${w.wavelogQsos.toLocaleString()} QSOs, ${t("worked.lastSync")} ${last}`;
 }
 
+// Inserts a slot block so the list stays sorted by slot, newest on top.
+// Own transmissions are reported at the start of their slot, before the
+// decodes of the previous slot arrive, so plain "insert on top" would put
+// those decodes above our TX line. Within the same slot the new block goes
+// on top.
+function insertBySlot(table: HTMLTableElement, body: HTMLTableSectionElement) {
+  const slot = Number(body.dataset.slot);
+  for (const b of Array.from(table.querySelectorAll<HTMLTableSectionElement>("tbody.slot"))) {
+    if (Number(b.dataset.slot) <= slot) {
+      b.before(body);
+      return;
+    }
+  }
+  const all = table.querySelectorAll<HTMLTableSectionElement>("tbody.slot");
+  if (all.length > 0) all[all.length - 1].after(body);
+  else table.tHead!.after(body);
+}
+
 // True if a message is addressed to our own callsign ("DA2E DL1ABC -12").
 function isToMe(message: string): boolean {
   const me = station.callsign.toUpperCase();
@@ -316,7 +334,7 @@ function addOwnTX(tx: TXSent) {
     tr.appendChild(td);
   }
   body.appendChild(tr);
-  table.tHead!.after(body);
+  insertBySlot(table, body);
 }
 
 // Dims slots older than 2 minutes and removes those older than the
@@ -371,7 +389,7 @@ function addNeeded(d: Decode) {
   tr.addEventListener("dblclick", () => replyTo(d));
   if (d.new.includes("dxcc") || d.new.includes("zone")) tr.classList.add("top");
   body.appendChild(tr);
-  table.tHead!.after(body);
+  insertBySlot(table, body);
   const rows = table.querySelectorAll("tbody.needed-row");
   for (let i = MAX_NEEDED; i < rows.length; i++) rows[i].remove();
 }
