@@ -110,3 +110,9 @@ button.halt { background: #5a1d1d; border-color: var(--err); color: #fff; font-w
 .hint { margin: .35rem 0 0; font-size: .75rem; color: var(--muted); }
 .decodes tbody.slot tr { cursor: default; }
 .decodes tbody.slot tr:hover td { background: #22283a; }
+
+/* TX slice: red frame and badge */
+.slice.txslice { border-color: var(--err) !important; box-shadow: 0 0 0 1px var(--err) inset; }
+.slice.txslice .slice-id::after { content: " TX"; color: var(--err); font-size: .75rem; }
+.slice-cq { font-weight: 700; }
+.slice:not(.decoding) .slice-cq { display: none; }

@@ -41,7 +41,7 @@ const de = {
   "tx.enable": "TX freigeben",
   "tx.disable": "TX sperren",
   "tx.freq": "TX-Freq (Hz)",
-  "tx.period": "Durchgang",
+  "tx.period": "Durchgang (CQ)",
   "tx.even": "1. (gerade)",
   "tx.odd": "2. (ungerade)",
   "tx.send": "Senden",
@@ -52,6 +52,7 @@ const de = {
   "tx.sending": "SENDET",
   "tx.watchdog": "TX-Watchdog hat gestoppt",
   "tx.noCall": "Erst eigenes Rufzeichen in den Einstellungen eintragen",
+  "tx.noSlice": "Noch kein TX-Slice: erst Doppelklick auf eine Dekodierung oder CQ in einem Slice",
   "qso.cq": "CQ-Ruf",
   "qso.sent_grid": "Anruf an",
   "qso.sent_report": "Rapport an",
@@ -61,7 +62,7 @@ const de = {
   "qso.idle": "",
   "qso.logged": "In Wavelog geloggt",
   "qso.notLogged": "Nicht geloggt",
-  "tx.hint": "Doppelklick auf eine Dekodierung startet ein QSO mit Auto-Sequenz, CQ ruft mit Auto-Sequenz; fertige QSOs gehen nach Wavelog. „Senden“ schickt den Text frei (ohne Automatik) in jedem eigenen Durchgang bis HALT. ESC = HALT. Sendeleistung in SmartSDR einstellen.",
+  "tx.hint": "Doppelklick auf eine Dekodierung startet ein QSO, „CQ“ im Slice ruft CQ – beide mit Auto-Sequenz, TX wechselt automatisch auf den Slice; fertige QSOs gehen nach Wavelog. „Senden“ schickt den Text frei (ohne Automatik) in jedem eigenen Durchgang bis HALT. ESC = HALT. Sendeleistung in SmartSDR einstellen.",
   "error": "Fehler",
 };
 
@@ -105,7 +106,7 @@ const en: Record<keyof typeof de, string> = {
   "tx.enable": "Enable TX",
   "tx.disable": "Disable TX",
   "tx.freq": "TX freq (Hz)",
-  "tx.period": "Period",
+  "tx.period": "Period (CQ)",
   "tx.even": "1st (even)",
   "tx.odd": "2nd (odd)",
   "tx.send": "Send",
@@ -116,6 +117,7 @@ const en: Record<keyof typeof de, string> = {
   "tx.sending": "TRANSMITTING",
   "tx.watchdog": "TX watchdog stopped",
   "tx.noCall": "Enter your callsign in the settings first",
+  "tx.noSlice": "No TX slice yet: double-click a decode or press CQ in a slice first",
   "qso.cq": "calling CQ",
   "qso.sent_grid": "calling",
   "qso.sent_report": "report to",
@@ -125,7 +127,7 @@ const en: Record<keyof typeof de, string> = {
   "qso.idle": "",
   "qso.logged": "Logged to Wavelog",
   "qso.notLogged": "Not logged",
-  "tx.hint": "Double-click a decode to start a QSO with auto-sequence; CQ calls with auto-sequence; completed QSOs go to Wavelog. \"Send\" transmits free text (no automation) in every own period until HALT. ESC = HALT. Set TX power in SmartSDR.",
+  "tx.hint": "Double-click a decode to start a QSO, \"CQ\" in a slice calls CQ – both with auto-sequence, TX moves to that slice automatically; completed QSOs go to Wavelog. \"Send\" transmits free text (no automation) in every own period until HALT. ESC = HALT. Set TX power in SmartSDR.",
   "error": "Error",
 };
 
