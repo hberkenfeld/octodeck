@@ -1,0 +1,305 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/hberkenfeld/octodeck/internal/decoder"
+	"github.com/hberkenfeld/octodeck/internal/decoder/ftx"
+	"github.com/hberkenfeld/octodeck/internal/flex"
+	"github.com/hberkenfeld/octodeck/internal/rx"
+)
+
+// daxGain is the DAX audio level (0–100), as nDAX uses by default.
+const daxGain = 50
+
+// maxDaxChannel is the highest DAX channel OctoDeck assigns.
+const maxDaxChannel = 8
+
+// rxSlice is one slice that OctoDeck decodes.
+type rxSlice struct {
+	index    int
+	letter   string
+	mode     decoder.Mode
+	streamID uint32
+	daxCh    int
+	setDax   bool // OctoDeck assigned the DAX channel and resets it on stop
+
+	mu      sync.Mutex // guards the fields below (UDP goroutine)
+	inRate  int
+	dec     *rx.Decimator
+	col     *rx.Collector
+	scratch []float32
+	pcm     []float32
+	decoder decoder.Decoder
+}
+
+// streamTable maps stream IDs to slices for the UDP goroutine.
+type streamTable struct {
+	mu sync.RWMutex
+	m  map[uint32]*rxSlice
+}
+
+func (t *streamTable) get(id uint32) *rxSlice {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.m[id]
+}
+
+func (t *streamTable) set(id uint32, r *rxSlice) {
+	t.mu.Lock()
+	if t.m == nil {
+		t.m = map[uint32]*rxSlice{}
+	}
+	if r == nil {
+		delete(t.m, id)
+	} else {
+		t.m[id] = r
+	}
+	t.mu.Unlock()
+}
+
+// sliceViewLocked adds OctoDeck's decode state to a slice. s.mu must be held.
+func (s *Service) sliceViewLocked(v SliceInfo) SliceInfo {
+	if r := s.rx[v.Index]; r != nil {
+		v.Decoding = true
+		v.DecodeMode = string(r.mode)
+	}
+	return v
+}
+
+func (s *Service) emitSlice(idx int) {
+	s.mu.Lock()
+	v, ok := s.slices[idx]
+	if ok {
+		v = s.sliceViewLocked(v)
+	}
+	emit := s.emit
+	s.mu.Unlock()
+	if ok {
+		emit(EventSliceUpdate, v)
+	}
+}
+
+// applyClientStatus records "client 0x… connected client_id=… station=…" lines.
+func (s *Service) applyClientStatusLocked(body string) {
+	obj, kv := flex.ParseStatus(body)
+	if len(obj) < 2 || obj[0] != "client" || !strings.HasPrefix(obj[1], "0x") {
+		return
+	}
+	h := strings.ToUpper(strings.TrimPrefix(obj[1], "0x"))
+	if len(obj) >= 3 && obj[2] == "disconnected" {
+		delete(s.clients, h)
+		return
+	}
+	c := s.clients[h]
+	if c == nil {
+		c = map[string]string{}
+		s.clients[h] = c
+	}
+	for k, v := range kv {
+		c[k] = v
+	}
+}
+
+func handleKey(h string) string {
+	return strings.ToUpper(strings.TrimPrefix(strings.TrimPrefix(h, "0x"), "0X"))
+}
+
+// cmd sends a command and turns a radio error code into an error.
+func cmd(ctx context.Context, c *flex.Client, command string) (string, error) {
+	r, err := c.Command(ctx, command)
+	if err != nil {
+		return "", err
+	}
+	if !r.OK() {
+		return r.Text, fmt.Errorf("%q: radio error %08X %s", command, r.Code, r.Text)
+	}
+	return r.Text, nil
+}
+
+// StartDecode starts decoding the slice with the given letter in mode
+// "FT8" or "FT4". It binds OctoDeck to the GUI client that owns the slice,
+// assigns a DAX channel if the slice has none and opens a DAX RX stream.
+func (s *Service) StartDecode(letter, mode string) error {
+	m := decoder.Mode(strings.ToUpper(mode))
+	dec, err := ftx.New(m)
+	if err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	c := s.radio
+	var sl SliceInfo
+	found := false
+	for _, v := range s.slices {
+		if v.Letter == letter && v.InUse {
+			sl, found = v, true
+		}
+	}
+	used := map[int]bool{}
+	for _, v := range s.slices {
+		if v.InUse && v.Dax > 0 {
+			used[v.Dax] = true
+		}
+	}
+	already := s.rx[sl.Index] != nil
+	client := s.clients[handleKey(sl.ClientHandle)]
+	bound := s.boundTo
+	s.mu.Unlock()
+
+	switch {
+	case c == nil:
+		return errors.New("not connected")
+	case !found:
+		return fmt.Errorf("slice %s is not in use", letter)
+	case already:
+		s.StopDecode(letter)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// Bind to the GUI client that owns the slice, so DAX commands refer
+	// to its slices.
+	if bound != handleKey(sl.ClientHandle) {
+		id := client["client_id"]
+		if id == "" {
+			return fmt.Errorf("no client_id known for slice owner %s", sl.ClientHandle)
+		}
+		if _, err := cmd(ctx, c, "client bind client_id="+id); err != nil {
+			return err
+		}
+		s.mu.Lock()
+		s.boundTo = handleKey(sl.ClientHandle)
+		s.mu.Unlock()
+	}
+
+	r := &rxSlice{index: sl.Index, letter: sl.Letter, mode: m, decoder: dec, daxCh: sl.Dax}
+	idx := strconv.Itoa(sl.Index)
+	if r.daxCh == 0 {
+		for ch := 1; ch <= maxDaxChannel; ch++ {
+			if !used[ch] {
+				r.daxCh = ch
+				break
+			}
+		}
+		if r.daxCh == 0 {
+			return errors.New("no free DAX channel")
+		}
+		if _, err := cmd(ctx, c, fmt.Sprintf("slice set %s dax=%d", idx, r.daxCh)); err != nil {
+			return err
+		}
+		r.setDax = true
+	}
+	ch := strconv.Itoa(r.daxCh)
+	// Same sequence as nDAX (github.com/kc2g-flex-tools/nDAX).
+	_, _ = cmd(ctx, c, "dax audio set "+ch+" slice="+idx)
+	idText, err := cmd(ctx, c, "stream create type=dax_rx dax_channel="+ch)
+	if err != nil {
+		s.undoDax(c, r)
+		return err
+	}
+	id, err := strconv.ParseUint(strings.TrimPrefix(strings.TrimSpace(idText), "0x"), 16, 32)
+	if err != nil {
+		s.undoDax(c, r)
+		return fmt.Errorf("stream create: bad stream id %q", idText)
+	}
+	r.streamID = uint32(id)
+	_, _ = cmd(ctx, c, fmt.Sprintf("audio stream 0x%08X slice %s gain %d", r.streamID, idx, daxGain))
+
+	s.mu.Lock()
+	s.rx[r.index] = r
+	s.mu.Unlock()
+	s.streams.set(r.streamID, r)
+	s.emitSlice(r.index)
+	return nil
+}
+
+func (s *Service) undoDax(c *flex.Client, r *rxSlice) {
+	if !r.setDax {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	_, _ = cmd(ctx, c, fmt.Sprintf("slice set %d dax=0", r.index))
+}
+
+// StopDecode stops decoding the slice with the given letter.
+func (s *Service) StopDecode(letter string) error {
+	s.mu.Lock()
+	var r *rxSlice
+	for i, v := range s.rx {
+		if v.letter == letter {
+			r = v
+			delete(s.rx, i)
+		}
+	}
+	c := s.radio
+	s.mu.Unlock()
+	if r == nil {
+		return nil
+	}
+	s.streams.set(r.streamID, nil)
+	if c != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		_, _ = cmd(ctx, c, fmt.Sprintf("stream remove 0x%08X", r.streamID))
+		cancel()
+		s.undoDax(c, r)
+	}
+	s.emitSlice(r.index)
+	return nil
+}
+
+// handleVita runs on the UDP goroutine for every packet.
+func (s *Service) handleVita(p flex.VitaPacket) {
+	r := s.streams.get(p.StreamID)
+	if r == nil {
+		return
+	}
+	now := s.clock()
+	r.mu.Lock()
+	var ok bool
+	var rate int
+	r.pcm, rate, ok = p.AudioSamples(r.pcm)
+	if !ok {
+		r.mu.Unlock()
+		return
+	}
+	if r.dec == nil || rate != r.inRate {
+		r.inRate = rate
+		r.dec = rx.NewDecimator(rate)
+		r.col = rx.NewCollector(r.mode)
+	}
+	r.scratch = r.dec.Process(r.scratch[:0], r.pcm)
+	slots := r.col.Add(r.scratch, now)
+	r.mu.Unlock()
+
+	for _, slot := range slots {
+		go s.decodeSlot(r, slot)
+	}
+}
+
+func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
+	res, err := r.decoder.Decode(slot.Samples, rx.OutRate, slot.Start)
+	s.mu.Lock()
+	emit := s.emit
+	active := s.rx[r.index] == r
+	s.mu.Unlock()
+	if !active {
+		return
+	}
+	if err != nil {
+		emit(EventRadioStatus, fmt.Sprintf("decode %s: %v", r.letter, err))
+		return
+	}
+	for _, d := range res {
+		d.Slice = r.letter
+		emit(EventDecode, d)
+	}
+}

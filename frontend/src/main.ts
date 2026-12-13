@@ -29,7 +29,13 @@ function renderSlices() {
     panel.className = "slice";
     panel.id = `slice-${s}`;
     panel.innerHTML = `
-      <header><span class="slice-id">${s}</span><span class="slice-freq mono">—</span><span class="slice-mode">—</span></header>
+      <header>
+        <span class="slice-id">${s}</span><span class="slice-freq mono">—</span><span class="slice-mode">—</span>
+        <span class="slice-rx">
+          <select class="slice-dmode"><option>FT8</option><option>FT4</option></select>
+          <button class="slice-toggle" data-i18n="slice.decode"></button>
+        </span>
+      </header>
       <table class="decodes mono">
         <thead><tr>
           <th data-i18n="decode.time"></th><th data-i18n="decode.snr"></th><th data-i18n="decode.dt"></th>
@@ -37,12 +43,29 @@ function renderSlices() {
         </tr></thead>
         <tbody><tr class="empty"><td colspan="5" data-i18n="slices.empty"></td></tr></tbody>
       </table>`;
+    panel.querySelector(".slice-toggle")!.addEventListener("click", () => toggleDecode(s));
     root.appendChild(panel);
   }
   applyTranslations(root);
 }
 
-type SliceInfo = { index: number; letter: string; inUse: boolean; freqMHz: number; mode: string; rxAnt: string };
+type SliceInfo = {
+  index: number; letter: string; inUse: boolean; freqMHz: number; mode: string; rxAnt: string;
+  decoding: boolean; decodeMode: string;
+};
+
+const decoding = new Set<string>();
+
+async function toggleDecode(letter: string) {
+  const panel = document.getElementById(`slice-${letter}`)!;
+  const mode = (panel.querySelector(".slice-dmode") as HTMLSelectElement).value;
+  try {
+    if (decoding.has(letter)) await Service.StopDecode(letter);
+    else await Service.StartDecode(letter, mode);
+  } catch (err) {
+    appendLog(`${t("error")} (${letter}): ${err}`);
+  }
+}
 
 function updateSlice(s: SliceInfo) {
   const panel = document.getElementById(`slice-${s.letter}`);
@@ -50,11 +73,25 @@ function updateSlice(s: SliceInfo) {
   panel.classList.toggle("active", s.inUse);
   panel.querySelector(".slice-freq")!.textContent = s.inUse && s.freqMHz ? `${s.freqMHz.toFixed(6)} MHz` : "—";
   panel.querySelector(".slice-mode")!.textContent = s.inUse ? [s.mode, s.rxAnt].filter(Boolean).join(" · ") : "—";
+  if (s.decoding) decoding.add(s.letter);
+  else decoding.delete(s.letter);
+  panel.classList.toggle("decoding", s.decoding);
+  const sel = panel.querySelector(".slice-dmode") as HTMLSelectElement;
+  if (s.decoding && s.decodeMode) sel.value = s.decodeMode;
+  sel.disabled = s.decoding;
+  const btn = panel.querySelector(".slice-toggle") as HTMLButtonElement;
+  btn.dataset.i18n = s.decoding ? "slice.stop" : "slice.decode";
+  btn.textContent = t(btn.dataset.i18n as any);
 }
 
 function resetSlices() {
+  decoding.clear();
   document.querySelectorAll(".slice").forEach((p) => {
-    p.classList.remove("active");
+    p.classList.remove("active", "decoding");
+    const btn = p.querySelector(".slice-toggle") as HTMLButtonElement;
+    btn.dataset.i18n = "slice.decode";
+    btn.textContent = t("slice.decode");
+    (p.querySelector(".slice-dmode") as HTMLSelectElement).disabled = false;
     p.querySelector(".slice-freq")!.textContent = "—";
     p.querySelector(".slice-mode")!.textContent = "—";
   });
@@ -67,7 +104,7 @@ function addDecode(d: Decode) {
   if (!body) return;
   body.querySelector(".empty")?.remove();
   const tr = document.createElement("tr");
-  const time = new Date(d.slot).toISOString().substring(11, 19);
+  const time = new Date(d.slot).toISOString().substring(11, 19).replace(/:/g, "");
   for (const v of [time, String(d.snr), d.dt.toFixed(1), String(Math.round(d.freqHz)), d.message]) {
     const td = document.createElement("td");
     td.textContent = v;

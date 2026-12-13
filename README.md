@@ -14,10 +14,11 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 
 | Feature | Status |
 |---|---|
-| FlexRadio connection via SmartSDR TCP API | 🟡 basic (connect, status) |
-| Audio via network streams (VITA-49), no DAX | ⏳ planned |
-| Multi-slice decoding (up to 8 slices on a FLEX-6700) | ⏳ planned |
-| FT8, FT4 | ⏳ planned (ft8_lib) |
+| FlexRadio connection via SmartSDR TCP API | ✅ connect, slice status |
+| Audio via network streams (VITA-49), no DAX driver | ✅ RX |
+| Multi-slice decoding (up to 8 slices on a FLEX-6700) | ✅ |
+| FT8, FT4 decoding | ✅ (ft8_lib) |
+| Transmit (TX audio stream, PTT via API) | ⏳ next |
 | MSK144 | ⏳ planned |
 | Auto-sequencing, auto-CQ, multi-answer, filters, worked-before (as in MSHV / WSJT-Z) | ⏳ planned |
 | Direct Wavelog logging via API | ✅ backend ready |
@@ -44,6 +45,11 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 - **CI:** GitHub Actions on Windows, macOS and Linux
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Credits
+
+- FT8/FT4 decoder: [ft8_lib](https://github.com/kgoba/ft8_lib) by Kārlis Goba (MIT)
+- DAX stream setup follows [nDAX](https://github.com/kc2g-flex-tools/nDAX) by Andrew Rodland, KC2G
 
 ## Requirements
 

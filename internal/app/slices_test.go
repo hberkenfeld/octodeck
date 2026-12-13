@@ -4,11 +4,11 @@ import "testing"
 
 func TestApplySliceStatus(t *testing.T) {
 	m := map[int]SliceInfo{}
-	s, ok := applySliceStatus("slice 1 in_use=1 sample_rate=24000 RF_frequency=14.114800 index_letter=B rxant=ANT2 mode=USB", m)
+	s, ok := applySliceStatus("slice 1 in_use=1 sample_rate=24000 RF_frequency=14.114800 client_handle=0x3BC57EBD index_letter=B rxant=ANT2 mode=USB dax=0", m)
 	if !ok {
 		t.Fatal("not recognised")
 	}
-	want := SliceInfo{Index: 1, Letter: "B", InUse: true, FreqMHz: 14.1148, Mode: "USB", RxAnt: "ANT2"}
+	want := SliceInfo{Index: 1, Letter: "B", InUse: true, FreqMHz: 14.1148, Mode: "USB", RxAnt: "ANT2", ClientHandle: "0x3BC57EBD"}
 	if s != want {
 		t.Errorf("got %+v, want %+v", s, want)
 	}
