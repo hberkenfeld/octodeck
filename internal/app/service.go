@@ -6,11 +6,13 @@ package app
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"sync"
 	"time"
 
 	"github.com/hberkenfeld/octodeck/internal/clock"
 	"github.com/hberkenfeld/octodeck/internal/config"
+	"github.com/hberkenfeld/octodeck/internal/decodelog"
 	"github.com/hberkenfeld/octodeck/internal/flex"
 	"github.com/hberkenfeld/octodeck/internal/wavelog"
 )
@@ -59,6 +61,8 @@ type Service struct {
 	streams streamTable // DAX stream ID → slice, read by the UDP goroutine
 
 	now func() time.Time // wall clock; replaced in tests
+
+	decLog *decodelog.Logger
 }
 
 func (s *Service) clock() time.Time {
@@ -77,7 +81,8 @@ func New(configPath string, emit Emitter) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Service{emit: emit, configPath: configPath, cfg: cfg}
+	s := &Service{emit: emit, configPath: configPath, cfg: cfg,
+		decLog: &decodelog.Logger{Dir: filepath.Join(filepath.Dir(configPath), "decodes")}}
 	s.resetRadioLocked()
 	return s, nil
 }

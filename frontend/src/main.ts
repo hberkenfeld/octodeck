@@ -43,7 +43,7 @@ function renderSlices() {
           <th data-i18n="decode.time"></th><th data-i18n="decode.snr"></th><th data-i18n="decode.dt"></th>
           <th data-i18n="decode.freq"></th><th data-i18n="decode.msg"></th>
         </tr></thead>
-        <tbody><tr class="empty"><td colspan="5" data-i18n="slices.empty"></td></tr></tbody>
+        <tbody class="empty-body"><tr class="empty"><td colspan="5" data-i18n="slices.empty"></td></tr></tbody>
       </table>
       </div>`;
     panel.querySelector(".slice-toggle")!.addEventListener("click", () => toggleDecode(s));
@@ -108,7 +108,6 @@ type Decode = { slice: string; slot: string; snr: number; dt: number; freqHz: nu
 // briefly and then shown as one block, sorted by audio frequency, with the
 // newest slot on top and a separator line between slots.
 const pending = new Map<string, Decode[]>();
-const MAX_ROWS = 300;
 
 function addDecode(d: Decode) {
   const list = pending.get(d.slice);
@@ -120,15 +119,23 @@ function addDecode(d: Decode) {
   setTimeout(() => flushDecodes(d.slice), 250);
 }
 
+const MAX_SLOTS = 60;
+const DIM_AFTER_MS = 2 * 60 * 1000;
+let maxAgeMs = 5 * 60 * 1000; // from settings; 0 = keep
+
 function flushDecodes(letter: string) {
   const list = pending.get(letter) ?? [];
   pending.delete(letter);
-  const body = document.querySelector<HTMLTableSectionElement>(`#slice-${letter} tbody`);
-  if (!body || list.length === 0) return;
-  body.querySelector(".empty")?.remove();
+  const table = document.querySelector<HTMLTableElement>(`#slice-${letter} table.decodes`);
+  if (!table || list.length === 0) return;
+  table.querySelector("tbody.empty-body")?.remove();
   list.sort((a, b) => a.freqHz - b.freqHz);
 
-  const frag = document.createDocumentFragment();
+  // One <tbody> per slot, newest first.
+  const slotMs = new Date(list[0].slot).getTime();
+  const body = document.createElement("tbody");
+  body.className = "slot";
+  body.dataset.slot = String(slotMs);
   for (const d of list) {
     const tr = document.createElement("tr");
     const time = new Date(d.slot).toISOString().substring(11, 19).replace(/:/g, "");
@@ -139,16 +146,22 @@ function flushDecodes(letter: string) {
     }
     if (/^CQ\b/.test(d.message)) tr.classList.add("cq");
     if (/^CQ\b/.test(d.message) || /\b(RR)?73$/.test(d.message)) tr.classList.add("cq73");
-    frag.appendChild(tr);
+    body.appendChild(tr);
   }
-  if (body.rows.length > 0) {
-    const sep = document.createElement("tr");
-    sep.className = "slot-sep";
-    sep.innerHTML = '<td colspan="5"></td>';
-    frag.appendChild(sep);
-  }
-  body.prepend(frag);
-  while (body.rows.length > MAX_ROWS) body.deleteRow(-1);
+  table.tHead!.after(body);
+  const slots = table.querySelectorAll("tbody.slot");
+  for (let i = MAX_SLOTS; i < slots.length; i++) slots[i].remove();
+}
+
+// Dims slots older than 2 minutes and removes those older than the
+// configured maximum age.
+function ageDecodes() {
+  const now = Date.now();
+  document.querySelectorAll<HTMLTableSectionElement>("tbody.slot").forEach((b) => {
+    const age = now - Number(b.dataset.slot);
+    if (maxAgeMs > 0 && age > maxAgeMs) b.remove();
+    else b.classList.toggle("old", age > DIM_AFTER_MS);
+  });
 }
 
 // ---- Status -------------------------------------------------------------
@@ -203,6 +216,8 @@ async function openSettings() {
   f.wavelogKey.value = c.wavelog.apiKey;
   f.wavelogStation.value = c.wavelog.stationProfileId;
   f.ntpServer.value = c.clock.ntpServer;
+  f.decodeMaxAge.value = String(c.display.decodeMaxAgeMin);
+  f.logDecodes.checked = c.display.logDecodes;
   elMsg.textContent = "";
   dlgSettings.showModal();
 }
@@ -219,6 +234,10 @@ function readForm() {
       stationProfileId: f.wavelogStation.value.trim(),
     },
     clock: { ntpServer: f.ntpServer.value.trim() },
+    display: {
+      decodeMaxAgeMin: Math.max(0, parseInt(f.decodeMaxAge.value, 10) || 0),
+      logDecodes: f.logDecodes.checked,
+    },
   };
 }
 
@@ -228,6 +247,7 @@ async function saveSettings(e: Event) {
   try {
     await Service.SaveConfig(cfg as any);
     setLang(cfg.language as Lang);
+    applyDisplay(cfg.display);
     showRadio(await Service.RadioState());
     elMsg.textContent = t("settings.saved");
     dlgSettings.close();
@@ -265,10 +285,17 @@ Events.On("radio:status", (ev) => appendLog(ev.data as string));
 Events.On("decode", (ev) => addDecode(ev.data as Decode));
 Events.On("slice:update", (ev) => updateSlice(ev.data as SliceInfo));
 
+function applyDisplay(d: { decodeMaxAgeMin: number }) {
+  maxAgeMs = d.decodeMaxAgeMin * 60 * 1000;
+  ageDecodes();
+}
+
 async function init() {
   renderSlices();
   const cfg = await Service.GetConfig();
   setLang((cfg.language as Lang) || "de");
+  applyDisplay(cfg.display);
+  setInterval(ageDecodes, 10 * 1000);
   showRadio(await Service.RadioState());
   for (const s of await Service.Slices()) updateSlice(s);
   tickUtc();
