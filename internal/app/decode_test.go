@@ -115,7 +115,8 @@ func TestDecodePipeline(t *testing.T) {
 			mu.Unlock()
 		}
 	}
-	s, err := New(filepath.Join(t.TempDir(), "c.json"), emit)
+	cfgDir := t.TempDir()
+	s, err := New(filepath.Join(cfgDir, "c.json"), emit)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +135,7 @@ func TestDecodePipeline(t *testing.T) {
 	if err := s.Connect(); err != nil {
 		t.Fatal(err)
 	}
-	defer s.Disconnect()
+	defer Close(s) // before TempDir cleanup: Windows cannot delete open files
 
 	// Wait until the slice and client status lines are processed.
 	deadline := time.Now().Add(2 * time.Second)
@@ -207,6 +208,11 @@ func TestDecodePipeline(t *testing.T) {
 	}
 	if len(decodes) < 12 || !found {
 		t.Errorf("got %d decodes (CQ HB9CUZ found: %v)", len(decodes), found)
+	}
+
+	logged, err := os.ReadFile(filepath.Join(cfgDir, "decodes", "decodes-2026-12.txt"))
+	if err != nil || !strings.Contains(string(logged), "  A   14.074000  FT8") || !strings.Contains(string(logged), "CQ HB9CUZ JN47") {
+		t.Errorf("decode log: %v\n%s", err, logged)
 	}
 
 	if err := s.StopDecode("A"); err != nil {

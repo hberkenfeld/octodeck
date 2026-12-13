@@ -290,6 +290,8 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 	s.mu.Lock()
 	emit := s.emit
 	active := s.rx[r.index] == r
+	dial := s.slices[r.index].FreqMHz
+	logDecodes := s.cfg.Display.LogDecodes
 	s.mu.Unlock()
 	if !active {
 		return
@@ -298,8 +300,13 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 		emit(EventRadioStatus, fmt.Sprintf("decode %s: %v", r.letter, err))
 		return
 	}
-	for _, d := range res {
-		d.Slice = r.letter
-		emit(EventDecode, d)
+	for i := range res {
+		res[i].Slice = r.letter
+		emit(EventDecode, res[i])
+	}
+	if logDecodes {
+		if err := s.decLog.Write(res, dial); err != nil {
+			emit(EventRadioStatus, "decode log: "+err.Error())
+		}
 	}
 }

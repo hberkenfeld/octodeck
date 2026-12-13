@@ -19,6 +19,7 @@ type Config struct {
 	Radio    Radio   `json:"radio"`
 	Wavelog  Wavelog `json:"wavelog"`
 	Clock    Clock   `json:"clock"`
+	Display  Display `json:"display"`
 }
 
 type Station struct {
@@ -40,21 +41,39 @@ type Clock struct {
 	NTPServer string `json:"ntpServer"`
 }
 
+type Display struct {
+	// DecodeMaxAgeMin removes decodes from the slice lists after this many
+	// minutes. 0 keeps them.
+	DecodeMaxAgeMin int `json:"decodeMaxAgeMin"`
+	// LogDecodes writes every decode to a monthly text file.
+	LogDecodes bool `json:"logDecodes"`
+}
+
 // Default returns the settings used on first start.
 func Default() Config {
 	return Config{
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org"},
+		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true},
 	}
 }
 
-// Path returns the location of the settings file.
-func Path() (string, error) {
+// Dir returns OctoDeck's directory in the user configuration directory.
+func Dir() (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "octodeck", "config.json"), nil
+	return filepath.Join(dir, "octodeck"), nil
+}
+
+// Path returns the location of the settings file.
+func Path() (string, error) {
+	dir, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "config.json"), nil
 }
 
 // Load reads the settings from path. A missing file yields Default().

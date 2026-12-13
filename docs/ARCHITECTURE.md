@@ -32,6 +32,7 @@ FLEX 6000/8000 ── TCP 4992: commands / status ──┐
 | `internal/qso` | planned | Auto-sequencing, auto-CQ, multi-answer, TX scheduling on slot boundaries. |
 | `internal/wavelog` | ✅ | ADIF record builder, `POST /index.php/api/qso`, key check via `/api/version`. |
 | `internal/clock` | ✅ | SNTP query; warns above ±500 ms. |
+| `internal/decodelog` | ✅ | Every decode is appended to `decodes/decodes-YYYY-MM.txt` in the settings directory (date, time, slice, dial MHz, mode, score, DT, audio Hz, message). Can be switched off in the settings. |
 | `internal/config` | ✅ | JSON settings in the user config dir (file mode 0600; holds the API key). |
 | `internal/app` | ✅ basic | Service bound to the UI: settings, connect/disconnect, clock check, Wavelog test, QSO logging. Emits events. |
 

@@ -61,7 +61,7 @@ section { min-width: 0; }
 .decodes { width: 100%; border-collapse: collapse; font-size: .8rem; }
 .decodes th { text-align: left; color: var(--muted); font-weight: 500; padding: .25rem .5rem; }
 .decodes td { padding: .15rem .5rem; white-space: nowrap; }
-.decodes tbody tr:nth-child(even) { background: #1b1f2a; }
+.decodes tbody.slot tr:nth-child(even) { background: #1b1f2a; }
 .decodes .empty td { color: var(--muted); font-family: system-ui, sans-serif; padding: .8rem .5rem; white-space: normal; }
 
 .log pre {
@@ -82,12 +82,14 @@ dialog input, dialog select {
 .msg { min-height: 1.2em; margin: 0; font-size: .8rem; color: var(--muted); }
 
 .decodes tr.cq td:last-child { color: var(--ok); }
-.decodes tr.slot-sep td { padding: 0; height: 0; border-top: 1px solid #34507a; }
+.decodes tbody.slot + tbody.slot tr:first-child td { border-top: 1px solid #34507a; }
+.decodes tbody.slot.old { opacity: .45; }
 
 /* Decode table scrolls inside the panel; header stays visible. */
 .decodes-wrap { max-height: 22rem; overflow-y: auto; }
 .decodes thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
 
 /* "CQ/73" view filter: hide everything except CQ calls and 73/RR73. */
-.slice.cq-only tbody tr:not(.cq73):not(.slot-sep):not(.empty) { display: none; }
+.slice.cq-only tbody.slot tr:not(.cq73) { display: none; }
 .slice-filter { display: flex; align-items: center; gap: .2rem; font-size: .75rem; color: var(--muted); cursor: pointer; }
+dialog label.check { display: flex; align-items: center; gap: .4rem; }

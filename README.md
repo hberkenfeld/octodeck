@@ -23,6 +23,8 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Auto-sequencing, auto-CQ, multi-answer, filters, worked-before (as in MSHV / WSJT-Z) | ⏳ planned |
 | Direct Wavelog logging via API | ✅ backend ready |
 | Clock check (NTP offset, warning) | ✅ |
+| Decode list per slice: CQ/73 filter, old decodes dimmed and removed after N minutes | ✅ |
+| All decodes written to monthly log files | ✅ |
 | UI in German and English | ✅ |
 | Windows, macOS (Intel + Apple Silicon), Linux (Ubuntu, Debian, Mint) | 🟡 builds via Wails |
 
