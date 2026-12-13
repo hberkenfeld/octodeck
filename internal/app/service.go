@@ -46,10 +46,11 @@ type Service struct {
 	emit       Emitter
 	configPath string
 
-	mu    sync.Mutex
-	cfg   config.Config
-	radio *flex.Client
-	state RadioState
+	mu     sync.Mutex
+	cfg    config.Config
+	radio  *flex.Client
+	state  RadioState
+	slices map[int]SliceInfo
 }
 
 // New loads the settings from configPath and returns the service.
@@ -61,7 +62,7 @@ func New(configPath string, emit Emitter) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{emit: emit, configPath: configPath, cfg: cfg}, nil
+	return &Service{emit: emit, configPath: configPath, cfg: cfg, slices: map[int]SliceInfo{}}, nil
 }
 
 // SetEmitter replaces the event emitter (used once the Wails app exists).
@@ -188,8 +189,12 @@ func (s *Service) forwardStatus(c *flex.Client, host string) {
 	for l := range c.Status() {
 		s.mu.Lock()
 		emit := s.emit
+		si, isSlice := applySliceStatus(l.Text, s.slices)
 		s.mu.Unlock()
 		emit(EventRadioStatus, l.Text)
+		if isSlice {
+			emit(EventSliceUpdate, si)
+		}
 	}
 	s.mu.Lock()
 	current := s.radio == c
@@ -211,6 +216,7 @@ func (s *Service) Disconnect() {
 	s.mu.Lock()
 	c := s.radio
 	s.radio = nil
+	s.slices = map[int]SliceInfo{}
 	s.mu.Unlock()
 	if c != nil {
 		c.Close()

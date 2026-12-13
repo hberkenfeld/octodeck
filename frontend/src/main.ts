@@ -42,6 +42,24 @@ function renderSlices() {
   applyTranslations(root);
 }
 
+type SliceInfo = { index: number; letter: string; inUse: boolean; freqMHz: number; mode: string; rxAnt: string };
+
+function updateSlice(s: SliceInfo) {
+  const panel = document.getElementById(`slice-${s.letter}`);
+  if (!panel) return;
+  panel.classList.toggle("active", s.inUse);
+  panel.querySelector(".slice-freq")!.textContent = s.inUse && s.freqMHz ? `${s.freqMHz.toFixed(6)} MHz` : "—";
+  panel.querySelector(".slice-mode")!.textContent = s.inUse ? [s.mode, s.rxAnt].filter(Boolean).join(" · ") : "—";
+}
+
+function resetSlices() {
+  document.querySelectorAll(".slice").forEach((p) => {
+    p.classList.remove("active");
+    p.querySelector(".slice-freq")!.textContent = "—";
+    p.querySelector(".slice-mode")!.textContent = "—";
+  });
+}
+
 type Decode = { slice: string; slot: string; snr: number; dt: number; freqHz: number; message: string };
 
 function addDecode(d: Decode) {
@@ -71,6 +89,7 @@ function showRadio(st: RadioState) {
     ? `${t("radio.connected")} · ${st.host}`
     : st.error ? `${t("error")}: ${st.error}` : t("radio.disconnected");
   btnConnect.textContent = t(st.connected ? "radio.disconnect" : "radio.connect");
+  if (!st.connected) resetSlices();
 }
 
 function appendLog(line: string) {
@@ -87,7 +106,9 @@ async function checkClock() {
     elClock.title = c.warn ? t("clock.warn") : c.server;
   } catch (err) {
     elClock.textContent = t("clock.unknown");
+    elClock.classList.add("warn");
     elClock.title = String(err);
+    appendLog(`NTP: ${err}`);
   }
 }
 
@@ -168,12 +189,14 @@ form.addEventListener("submit", saveSettings);
 Events.On("radio:state", (ev) => showRadio(ev.data as RadioState));
 Events.On("radio:status", (ev) => appendLog(ev.data as string));
 Events.On("decode", (ev) => addDecode(ev.data as Decode));
+Events.On("slice:update", (ev) => updateSlice(ev.data as SliceInfo));
 
 async function init() {
   renderSlices();
   const cfg = await Service.GetConfig();
   setLang((cfg.language as Lang) || "de");
   showRadio(await Service.RadioState());
+  for (const s of await Service.Slices()) updateSlice(s);
   tickUtc();
   setInterval(tickUtc, 1000);
   checkClock();
