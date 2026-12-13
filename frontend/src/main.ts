@@ -912,31 +912,46 @@ function applyDisplay(d: { decodeMaxAgeMin: number }) {
   ageDecodes();
 }
 
-async function init() {
+// Each start step runs on its own: one failing call (e.g. stale bindings
+// after an update) must not leave the clock or other parts dead. Errors go
+// to the radio log.
+async function step(name: string, f: () => Promise<void> | void) {
   try {
-    bandPlan = await Service.BandPlan();
-  } catch {
-    bandPlan = [];
+    await f();
+  } catch (err) {
+    appendLog(`${t("error")} (start: ${name}): ${err}`);
   }
-  renderSlices();
-  const cfg = await Service.GetConfig();
-  setLang((cfg.language as Lang) || "de");
-  applyDisplay(cfg.display);
-  station = cfg.station;
-  inTXLevel.value = String(cfg.tx.levelPct || 90);
-  selRule.value = (cfg.tx as any).answerRule || "first";
-  elTXLevelVal.textContent = `${inTXLevel.value} %`;
-  setInterval(ageDecodes, 10 * 1000);
-  showTX(await Service.TXState());
-  showRadio(await Service.RadioState());
-  showWorked(await Service.WorkedState());
-  showHunt(await Service.HuntState());
-  for (const s of await Service.Slices()) updateSlice(s);
-  refreshTXSlices();
+}
+
+async function init() {
   tickUtc();
   setInterval(tickUtc, 1000);
-  checkClock();
-  setInterval(checkClock, 10 * 60 * 1000);
+  await step("bands", async () => {
+    bandPlan = await Service.BandPlan();
+  });
+  renderSlices();
+  await step("config", async () => {
+    const cfg = await Service.GetConfig();
+    setLang((cfg.language as Lang) || "de");
+    applyDisplay(cfg.display);
+    station = cfg.station;
+    inTXLevel.value = String(cfg.tx.levelPct || 90);
+    selRule.value = (cfg.tx as any).answerRule || "first";
+    elTXLevelVal.textContent = `${inTXLevel.value} %`;
+  });
+  setInterval(ageDecodes, 10 * 1000);
+  await step("clock", () => {
+    checkClock();
+    setInterval(checkClock, 10 * 60 * 1000);
+  });
+  await step("tx", async () => showTX(await Service.TXState()));
+  await step("radio", async () => showRadio(await Service.RadioState()));
+  await step("worked", async () => showWorked(await Service.WorkedState()));
+  await step("hunt", async () => showHunt(await Service.HuntState()));
+  await step("slices", async () => {
+    for (const s of await Service.Slices()) updateSlice(s);
+    refreshTXSlices();
+  });
 }
 
 init();
