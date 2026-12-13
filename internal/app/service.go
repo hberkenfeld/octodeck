@@ -79,6 +79,7 @@ type Service struct {
 	wlog       atomic.Pointer[worked.Log] // worked-before sets
 	workedKick chan struct{}
 	hunt       huntCtl
+	dx         atomic.Pointer[dxpedState] // DXpedition list
 	huntCallFn func(decoder.Decode) error // replaces huntCall in tests
 	bg         context.Context            // cancelled by Close
 	bgCancel   context.CancelFunc
@@ -113,6 +114,7 @@ func New(configPath string, emit Emitter) (*Service, error) {
 	s.workedKick = make(chan struct{}, 1)
 	s.loadCty()
 	s.loadWorked()
+	s.loadDXpeds()
 	return s, nil
 }
 

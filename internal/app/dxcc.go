@@ -119,5 +119,8 @@ func (s *Service) markDXCC(res []decoder.Decode) {
 			res[i].CQZone, res[i].ITUZone = e.CQZone, e.ITUZone
 		}
 		res[i].NotForMe = p.CQ && cqDirectedAway(res[i].Message, myCont, res[i].Continent)
+		if _, on := s.activeDXped(p.From); on {
+			res[i].DXped = true
+		}
 	}
 }

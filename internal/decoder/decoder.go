@@ -64,6 +64,8 @@ type Decode struct {
 	// NotForMe marks a CQ directed at others ("CQ NA" when we are in EU,
 	// "CQ DX" from our own continent). OctoDeck does not answer it.
 	NotForMe bool `json:"notForMe,omitempty"`
+	// DXped is set for a station of a DXpedition running today.
+	DXped bool `json:"dxped,omitempty"`
 }
 
 // Decoder decodes one slot of audio.

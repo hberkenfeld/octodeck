@@ -63,6 +63,7 @@ func main() {
 	})
 	app.StartCtyUpdate(svc)
 	app.StartWorkedSync(svc)
+	app.StartDXpedUpdate(svc)
 
 	wapp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "OctoDeck",
