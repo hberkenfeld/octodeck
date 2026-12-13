@@ -497,6 +497,8 @@ async function openSettings() {
   f.decodeMaxAge.value = String(c.display.decodeMaxAgeMin);
   f.logDecodes.checked = c.display.logDecodes;
   f.txWatchdog.value = String(c.tx.watchdogMin);
+  f.huntBlock.value = String(c.hunt?.blockMin ?? 5);
+  f.huntIdle.value = String(c.hunt?.idleMin ?? 15);
   f.txNarrow.checked = c.tx.narrowFilter;
   f.autoFreeCQ.checked = c.tx.autoFreeCQ;
   elMsg.textContent = "";
@@ -525,6 +527,11 @@ function readForm() {
       workedConfirmedOnly: f.workedConfirmed.checked,
       decodeMaxAgeMin: Math.max(0, parseInt(f.decodeMaxAge.value, 10) || 0),
       logDecodes: f.logDecodes.checked,
+    },
+    hunt: {
+      ...c.hunt,
+      blockMin: Math.max(0, parseInt(f.huntBlock.value, 10) || 0),
+      idleMin: Math.max(0, parseInt(f.huntIdle.value, 10) || 0),
     },
     tx: { ...c.tx, watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked, autoFreeCQ: f.autoFreeCQ.checked },
   };

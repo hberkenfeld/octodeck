@@ -85,8 +85,8 @@ A read-only Wavelog API key is enough for loading; logging needs a read/write ke
 - Candidates: stations calling CQ or just ending a QSO (73/RR73), not worked on this band and mode, with one of the selected reasons (default: new DXCC, new zone, new DXCC this year, DXCC new on band – setting `hunt.reasons`).
 - Priority: new DXCC > new zone > new DXCC this year > new zone this year > band > mode; then SNR. All slices compete.
 - Directed CQs are never answered when they are not for you (see below).
-- TX moves to the station's slice; the reply goes out on a free frequency. A station is not called again for 10 minutes (`hunt.blockMin`).
-- **Operator present:** hunting stops after 15 minutes without mouse or keyboard activity in OctoDeck (`hunt.idleMin`). HALT/ESC, the TX watchdog, lost RX audio and disconnecting also stop it.
+- TX moves to the station's slice; the reply goes out on a free frequency. A station is not called again for 5 minutes (setting, `hunt.blockMin`).
+- **Operator present:** hunting stops after 15 minutes without mouse or keyboard activity in OctoDeck (setting, `hunt.idleMin`). HALT/ESC, the TX watchdog, lost RX audio and disconnecting also stop it.
 
 ## Requirements
 
