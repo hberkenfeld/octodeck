@@ -108,3 +108,29 @@ func (p VitaPacket) AudioSamples(dst []float32) (out []float32, rate int, ok boo
 	}
 	return out, 0, false
 }
+
+// DAXTXSamplesPerPacket is the number of 24 kHz mono samples per DAX TX
+// packet in reduced-bandwidth mode (as used by nDAX).
+const DAXTXSamplesPerPacket = 128
+
+// BuildDAXTXPacket builds a reduced-bandwidth DAX TX packet (24 kHz,
+// 16-bit big-endian mono) in the layout nDAX uses: IF data with stream ID,
+// class ID and zero timestamps. samples are clipped to [-1, 1].
+func BuildDAXTXPacket(dst []byte, streamID uint32, count uint8, samples []float32) []byte {
+	words := len(samples)*2/4 + 7
+	dst = dst[:0]
+	dst = append(dst, 0x18, 0xd0|count&0x0f, byte(words>>8), byte(words))
+	dst = binary.BigEndian.AppendUint32(dst, streamID)
+	dst = binary.BigEndian.AppendUint32(dst, FlexOUI)
+	dst = binary.BigEndian.AppendUint32(dst, 0x534C<<16|ClassDAXReduced)
+	dst = append(dst, make([]byte, 12)...) // integer + fractional timestamp
+	for _, v := range samples {
+		if v > 1 {
+			v = 1
+		} else if v < -1 {
+			v = -1
+		}
+		dst = binary.BigEndian.AppendUint16(dst, uint16(int16(v*32767)))
+	}
+	return dst
+}

@@ -230,8 +230,15 @@ func (s *Service) undoDax(c *flex.Client, r *rxSlice) {
 	_, _ = cmd(ctx, c, fmt.Sprintf("slice set %d dax=0", r.index))
 }
 
-// StopDecode stops decoding the slice with the given letter.
+// StopDecode stops decoding the slice with the given letter. If it is the
+// TX slice, TX is disabled first.
 func (s *Service) StopDecode(letter string) error {
+	s.mu.Lock()
+	isTX := s.tx != nil && s.tx.letter == letter
+	s.mu.Unlock()
+	if isTX {
+		s.DisableTX()
+	}
 	s.mu.Lock()
 	var r *rxSlice
 	for i, v := range s.rx {

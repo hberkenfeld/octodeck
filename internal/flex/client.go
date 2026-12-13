@@ -40,6 +40,9 @@ type Client struct {
 	status chan Line
 	done   chan struct{}
 	err    error
+
+	udp     *net.UDPConn // set by StartUDP, guarded by mu
+	udpDest *net.UDPAddr
 }
 
 // Dial connects to the radio at addr ("host" or "host:port") and waits for

@@ -56,6 +56,8 @@ func (f *fakeRadio) serve(t *testing.T) string {
 				conn.Write([]byte("S3BC57EBD|slice 0 in_use=1 RF_frequency=14.074000 client_handle=0x3BC57EBD index_letter=A mode=DIGU dax=0\n"))
 			case strings.HasPrefix(command, "stream create type=dax_rx"):
 				reply = "04000008"
+			case command == "stream create type=dax_tx":
+				reply = "84000001"
 			}
 			conn.Write([]byte("R" + seq + "|0|" + reply + "\n"))
 		}
