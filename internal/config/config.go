@@ -22,6 +22,9 @@ type Config struct {
 	Display  Display `json:"display"`
 	TX       TX      `json:"tx"`
 	Hunt     Hunt    `json:"hunt"`
+	// UDPLog lists receivers for logged QSOs, one "host:port format" per
+	// line (format n1mm, adif or wsjtx; default n1mm).
+	UDPLog string `json:"udpLog"`
 }
 
 // Hunt configures the automatic hunting mode (calling needed stations).

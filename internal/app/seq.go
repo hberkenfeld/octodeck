@@ -352,6 +352,7 @@ func (s *Service) logCompleted(sq *seqState, l qso.Logged) {
 	}
 	s.addWorked(l.Call, entry.Band, string(l.Mode))
 	s.huntLogged(l.Call)
+	go s.sendUDPLog(q)
 	if s.GetConfig().Wavelog.URL == "" {
 		entry.Error = "Wavelog is not configured"
 	} else {

@@ -30,6 +30,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Band selection per slice (160 m – 2 m) with the usual FT8/FT4 frequencies (WSJT-X list, IARU R1); FT8 ↔ FT4 moves to the other mode's frequency and restarts decoding | ✅ |
 | Caller queue while calling CQ: up to 3 waiting stations, worked one after another without a new CQ; "Answer to": first caller / max. distance / strongest; callers expire after 3 min (setting) or when they work someone else | ✅ |
 | Fake split (setting): TX audio always 1500–2000 Hz, RF offset via the slice's XIT (as WSJT-X "Fake It"); FT8 and FT4 | ✅ |
+| QSOs also via UDP to other loggers, parallel to Wavelog: N1MM+/DXLog XML (`contactinfo`, e.g. hamConnect, port 12060), plain ADIF, WSJT-X "Logged ADIF" (port 2237) | ✅ |
 | Local ADIF backup of all QSOs | ✅ |
 | MSK144 | ⏳ planned |
 | Auto-sequencing, auto-CQ, multi-answer, filters, worked-before (as in MSHV / WSJT-Z) | ⏳ planned |
