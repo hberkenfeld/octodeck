@@ -216,6 +216,160 @@
           "kHz": 50140.0
         }
       ]
+    },
+    {
+      "call": "KP4/OK2WX",
+      "name": "Puerto Rico",
+      "dxcc": "KP4",
+      "from": "2026-12-12",
+      "to": "2026-12-19",
+      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
+      "qsl": "",
+      "notes": [
+        "Dates read from the DX-World timeline; frequencies not announced there"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": []
+    },
+    {
+      "call": "5H1RK",
+      "name": "Tanzania",
+      "dxcc": "5H",
+      "from": "2026-12-23",
+      "to": "2026-12-30",
+      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
+      "qsl": "",
+      "notes": [
+        "Dates read from the DX-World timeline; frequencies not announced there"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": []
+    },
+    {
+      "call": "S79/OL1T",
+      "name": "Seychelles",
+      "dxcc": "S7",
+      "from": "2026-12-28",
+      "to": "2026-12-31",
+      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
+      "qsl": "",
+      "notes": [
+        "Dates read from the DX-World timeline; frequencies not announced there"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": []
+    },
+    {
+      "call": "KH0/AJ6VJ",
+      "name": "Mariana Islands",
+      "dxcc": "KH0",
+      "from": "2026-12-28",
+      "to": "2026-12-31",
+      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
+      "qsl": "",
+      "notes": [
+        "Dates read from the DX-World timeline; frequencies not announced there"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": []
+    },
+    {
+      "call": "VP8DPD",
+      "name": "Falkland Islands",
+      "dxcc": "VP8",
+      "from": "2026-12-20",
+      "to": "2026-12-31",
+      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
+      "qsl": "",
+      "notes": [
+        "Dates read from the DX-World timeline; frequencies not announced there"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": []
+    },
+    {
+      "call": "JD1BMH",
+      "name": "Ogasawara",
+      "dxcc": "JD/o",
+      "from": "2026-12-23",
+      "to": "2026-12-31",
+      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
+      "qsl": "",
+      "notes": [
+        "Dates read from the DX-World timeline; frequencies not announced there"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": []
+    },
+    {
+      "call": "5H1LM",
+      "name": "Tanzania",
+      "dxcc": "5H",
+      "from": "2026-12-07",
+      "to": "2026-12-15",
+      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
+      "qsl": "",
+      "notes": [
+        "Dates read from the DX-World timeline; frequencies not announced there"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": []
+    },
+    {
+      "call": "C21GD",
+      "name": "Nauru",
+      "dxcc": "C2",
+      "from": "2026-12-10",
+      "to": "2026-12-16",
+      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
+      "qsl": "",
+      "notes": [
+        "Dates read from the DX-World timeline; frequencies not announced there"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": []
+    },
+    {
+      "call": "VP8THW",
+      "name": "Falkland Islands",
+      "dxcc": "VP8",
+      "from": "2026-12-12",
+      "to": "2026-12-30",
+      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
+      "qsl": "",
+      "notes": [
+        "Dates read from the DX-World timeline; frequencies not announced there"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": []
+    },
+    {
+      "call": "FY/DK7PE",
+      "name": "French Guiana",
+      "dxcc": "FY",
+      "from": "2026-12-07",
+      "to": "2026-12-12",
+      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
+      "qsl": "",
+      "notes": [
+        "Dates read from the DX-World timeline; frequencies not announced there"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": []
+    },
+    {
+      "call": "ZD7LC",
+      "name": "St. Helena",
+      "dxcc": "ZD7",
+      "from": "2026-12-14",
+      "to": "2026-12-30",
+      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
+      "qsl": "",
+      "notes": [
+        "Dates read from the DX-World timeline; frequencies not announced there"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": []
     }
   ]
 }
