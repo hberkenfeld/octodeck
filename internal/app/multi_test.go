@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -40,6 +41,11 @@ func newMultiService(t *testing.T, dialMHz float64) *Service {
 	if err := s.EnableTX("A"); err != nil {
 		t.Fatal(err)
 	}
+	// Keep the receive audio "alive", so a transmission started by the CQ
+	// does not stop the sequence (no keying without RX audio).
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go feedRX(ctx, s)
 	s.mu.Lock()
 	sl := s.slices[0]
 	sl.FreqMHz = dialMHz
@@ -82,6 +88,17 @@ func TestMultiAnswerTwoStreams(t *testing.T) {
 	s.afterTransmit(t0, 0, false, false)
 	if st := s.TXState(); st.Message2 != "" || st.DXCall2 != "" {
 		t.Fatalf("second stream not removed: %+v", st)
+	}
+}
+
+func TestMultiAnswerEndsWithSequence(t *testing.T) {
+	s := newMultiService(t, 14.090)
+	if s.TXState().Message2 == "" {
+		t.Fatal("no second stream")
+	}
+	s.stopSeq()
+	if st := s.TXState(); st.Message2 != "" || st.DXCall2 != "" {
+		t.Fatalf("second stream after stop: %+v", st)
 	}
 }
 
