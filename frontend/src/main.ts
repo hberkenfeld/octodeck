@@ -740,7 +740,7 @@ async function suggestFree() {
 
 type TXState = {
   enabled: boolean; slice: string; transmitting: boolean; pending: boolean;
-  message: string; freqHz: number; mode: string; slot: string; count: number; error: string;
+  message: string; freqHz: number; mode: string; slot: string; count: number; error: string; warning?: string; txAnt?: string;
   qsoState: string; dxCall: string; cq: boolean; queue?: QueueEntry[] | null;
 };
 
@@ -834,8 +834,12 @@ function showTX(st: TXState) {
     elTXStatus.textContent = `${t("tx.pending")} ${hhmmss} · ${st.message}${qsoText(st)}`;
     elTXStatus.classList.add("on");
   } else {
-    elTXStatus.textContent = st.enabled ? `${t("tx.ready")} · Slice ${st.slice}` : t("tx.off");
+    elTXStatus.textContent = st.enabled ? `${t("tx.ready")} · Slice ${st.slice}${st.txAnt ? " · " + st.txAnt : ""}` : t("tx.off");
     if (st.enabled) elTXStatus.classList.add("on");
+  }
+  if (st.warning && !st.error) {
+    elTXStatus.textContent += ` · ⚠ ${st.warning}`;
+    elTXStatus.classList.add("warn");
   }
 }
 

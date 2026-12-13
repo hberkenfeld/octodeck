@@ -18,6 +18,7 @@ type SliceInfo struct {
 	FreqMHz float64 `json:"freqMHz"`
 	Mode    string  `json:"mode"`
 	RxAnt   string  `json:"rxAnt"`
+	TxAnt   string  `json:"txAnt"`
 
 	ClientHandle string `json:"clientHandle"` // GUI client that owns the slice
 	Dax          int    `json:"dax"`          // DAX channel, 0 = none
@@ -62,6 +63,9 @@ func applySliceStatus(body string, prev map[int]SliceInfo) (SliceInfo, bool) {
 	}
 	if v, ok := kv["rxant"]; ok {
 		s.RxAnt = v
+	}
+	if v, ok := kv["txant"]; ok {
+		s.TxAnt = v
 	}
 	if v, ok := kv["client_handle"]; ok {
 		s.ClientHandle = v
