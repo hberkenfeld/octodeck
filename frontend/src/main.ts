@@ -540,6 +540,7 @@ async function openSettings() {
   f.txNarrow.checked = c.tx.narrowFilter;
   f.autoFreeCQ.checked = c.tx.autoFreeCQ;
   f.autoFreeAnswer.checked = c.tx.autoFreeAnswer ?? true;
+  f.fakeSplit.checked = !!c.tx.fakeSplit;
   elMsg.textContent = "";
   dlgSettings.showModal();
 }
@@ -573,7 +574,8 @@ function readForm() {
       idleMin: Math.max(0, parseInt(f.huntIdle.value, 10) || 0),
     },
     tx: { ...c.tx, watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked, autoFreeCQ: f.autoFreeCQ.checked, autoFreeAnswer: f.autoFreeAnswer.checked,
-      queueExpiryMin: Math.max(0, parseInt(f.queueExpiry.value, 10) || 0), answerRule: selRule.value },
+      queueExpiryMin: Math.max(0, parseInt(f.queueExpiry.value, 10) || 0), answerRule: selRule.value,
+      fakeSplit: f.fakeSplit.checked },
   };
 }
 

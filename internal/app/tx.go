@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -93,11 +94,16 @@ type TXState struct {
 
 // txCtl is the transmit set-up for one slice. Guarded by Service.mu.
 type txCtl struct {
-	letter   string
-	index    int
-	streamID uint32
-	prevDax  string  // "transmit dax" before OctoDeck changed it ("" = unknown)
-	filterAt float64 // TX frequency the narrow filter is set for, 0 = not set
+	letter      string
+	index       int
+	streamID    uint32
+	prevDax     string  // "transmit dax" before OctoDeck changed it ("" = unknown)
+	filterAt    float64 // TX frequency the narrow filter is set for, 0 = not set
+	audioHz     float64 // audio frequency the signal is synthesized at (fake split)
+	xitSet      bool    // OctoDeck has set the slice's XIT (fake split)
+	xitAt       int     // XIT OctoDeck set, Hz
+	xitPrevOn   bool    // user's XIT before OctoDeck changed it
+	xitPrevFreq int
 
 	cancel  context.CancelFunc // current or pending transmission
 	gen     int                // incremented per Transmit; stale loops do not touch state
@@ -217,6 +223,7 @@ func (s *Service) DisableTX() {
 		cancel()
 		s.restoreTXDax(c, t.prevDax)
 		s.restoreTXFilter(c, t)
+		s.restoreXIT(c, t)
 	}
 	s.emitTX()
 }
@@ -410,13 +417,19 @@ func (s *Service) startTX(message string, freqHz float64, parity string) error {
 	if err != nil {
 		return err
 	}
-	signal := ftx.Synthesize(mode, tones, freqHz, txRate)
+	audio, xit := fakeSplit(freqHz, s.GetConfig().TX.FakeSplit)
+	signal := ftx.Synthesize(mode, tones, audio, txRate)
 
 	now := s.clock()
 	slot := txStartSlot(mode, parity, now)
 
 	s.haltTX()
-	s.applyTXFilter(c, t, freqHz)
+	// The XIT is set before the TX loop starts, so it is in place before
+	// keying even for a late start.
+	if err := s.applyXIT(c, t, xit); err != nil {
+		return err
+	}
+	s.applyTXFilter(c, t, audio)
 	ctx, cancel := context.WithCancel(context.Background())
 	s.mu.Lock()
 	if s.tx != t {
@@ -428,6 +441,7 @@ func (s *Service) startTX(message string, freqHz float64, parity string) error {
 	t.gen++
 	gen := t.gen
 	t.signal, t.changed = signal, slot
+	t.audioHz = audio
 	t.state.Pending, t.state.Transmitting, t.state.Count = true, false, 0
 	t.state.Message, t.state.FreqHz, t.state.Mode = message, freqHz, string(mode)
 	t.state.Slot, t.state.Error = slot.UTC().Format(time.RFC3339), ""
@@ -454,7 +468,10 @@ func (s *Service) setTXMessage(message string) error {
 		return err
 	}
 	s.mu.Lock()
-	freq := t.state.FreqHz
+	freq := t.audioHz
+	if freq == 0 {
+		freq = t.state.FreqHz
+	}
 	s.mu.Unlock()
 	signal := ftx.Synthesize(mode, tones, freq, txRate)
 	s.mu.Lock()
@@ -637,4 +654,75 @@ func (s *Service) SetTXLevel(pct int) error {
 	cfg := s.GetConfig()
 	cfg.TX.LevelPct = pct
 	return s.SaveConfig(cfg)
+}
+
+// fakeSplit returns the audio frequency to synthesize and the XIT for a TX
+// offset freqHz. With fake split the audio stays in 1500–2000 Hz, as WSJT-X
+// does: XIT = 500·⌊f/500⌋ − 1500, audio = f − XIT.
+func fakeSplit(freqHz float64, on bool) (audio float64, xit int) {
+	if !on {
+		return freqHz, 0
+	}
+	xit = int(math.Floor(freqHz/500))*500 - 1500
+	return freqHz - float64(xit), xit
+}
+
+// applyXIT sets the TX slice's XIT for fake split (xit != 0 or fake split
+// on) or puts back the user's XIT when fake split is off. The user's own
+// XIT is overwritten while OctoDeck transmits and restored on DisableTX.
+func (s *Service) applyXIT(c *flex.Client, t *txCtl, xit int) error {
+	fake := s.GetConfig().TX.FakeSplit
+	s.mu.Lock()
+	sl := s.slices[t.index]
+	set, at := t.xitSet, t.xitAt
+	s.mu.Unlock()
+	if !fake {
+		if set {
+			s.restoreXIT(c, t)
+		}
+		return nil
+	}
+	if set && at == xit {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if !set {
+		s.mu.Lock()
+		t.xitPrevOn, t.xitPrevFreq = sl.XITOn, sl.XITFreq
+		s.mu.Unlock()
+	}
+	if _, err := cmd(ctx, c, fmt.Sprintf("slice set %d xit_freq=%d", t.index, xit)); err != nil {
+		return fmt.Errorf("fake split: %w", err)
+	}
+	if !set || !sl.XITOn {
+		if _, err := cmd(ctx, c, fmt.Sprintf("slice set %d xit_on=1", t.index)); err != nil {
+			return fmt.Errorf("fake split: %w", err)
+		}
+	}
+	s.mu.Lock()
+	t.xitSet, t.xitAt = true, xit
+	s.mu.Unlock()
+	return nil
+}
+
+// restoreXIT puts back the XIT the slice had before fake split.
+func (s *Service) restoreXIT(c *flex.Client, t *txCtl) {
+	s.mu.Lock()
+	set, on, freq := t.xitSet, t.xitPrevOn, t.xitPrevFreq
+	s.mu.Unlock()
+	if !set {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	_, _ = cmd(ctx, c, fmt.Sprintf("slice set %d xit_freq=%d", t.index, freq))
+	onv := 0
+	if on {
+		onv = 1
+	}
+	_, _ = cmd(ctx, c, fmt.Sprintf("slice set %d xit_on=%d", t.index, onv))
+	s.mu.Lock()
+	t.xitSet, t.xitAt = false, 0
+	s.mu.Unlock()
 }

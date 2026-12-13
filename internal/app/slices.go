@@ -21,6 +21,8 @@ type SliceInfo struct {
 
 	ClientHandle string `json:"clientHandle"` // GUI client that owns the slice
 	Dax          int    `json:"dax"`          // DAX channel, 0 = none
+	XITOn        bool   `json:"xitOn"`
+	XITFreq      int    `json:"xitFreq"` // Hz
 
 	// Set by OctoDeck, not by the radio.
 	Decoding   bool   `json:"decoding"`
@@ -63,6 +65,14 @@ func applySliceStatus(body string, prev map[int]SliceInfo) (SliceInfo, bool) {
 	}
 	if v, ok := kv["client_handle"]; ok {
 		s.ClientHandle = v
+	}
+	if v, ok := kv["xit_on"]; ok {
+		s.XITOn = v == "1"
+	}
+	if v, ok := kv["xit_freq"]; ok {
+		if n, err := strconv.Atoi(v); err == nil {
+			s.XITFreq = n
+		}
 	}
 	if v, ok := kv["dax"]; ok {
 		if n, err := strconv.Atoi(v); err == nil {

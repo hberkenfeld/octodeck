@@ -60,6 +60,10 @@ type TX struct {
 	// QueueExpiryMin drops a queued caller not heard for this many minutes
 	// (0 = never).
 	QueueExpiryMin int `json:"queueExpiryMin"`
+	// FakeSplit keeps the TX audio between 1500 and 2000 Hz (as WSJT-X
+	// "Fake It") and moves the RF with the slice's XIT, so audio harmonics
+	// stay outside the passband.
+	FakeSplit bool `json:"fakeSplit"`
 }
 
 type Station struct {
