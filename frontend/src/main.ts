@@ -1015,6 +1015,73 @@ async function step(name: string, f: () => Promise<void> | void) {
   }
 }
 
+
+// ---- Header tabs: Operate / ADIF ----
+function showTab(name: "operate" | "adif") {
+  $("view-operate").hidden = name !== "operate";
+  $("view-adif").hidden = name !== "adif";
+  $("tab-operate").classList.toggle("active", name === "operate");
+  $("tab-adif").classList.toggle("active", name === "adif");
+  if (name === "adif") refreshADIF();
+}
+$("tab-operate").addEventListener("click", () => showTab("operate"));
+$("tab-adif").addEventListener("click", () => showTab("adif"));
+
+function fmtUTC(iso: string): string {
+  return iso ? iso.replace("T", " ").replace(/:\d\dZ$/, "Z") : "";
+}
+
+async function refreshADIF() {
+  try {
+    const st: any = await Service.ADIFState();
+    const last = st.lastExport
+      ? `${fmtUTC(st.lastExport)} (${t("adif.upTo")} ${fmtUTC(st.lastExportTo)})`
+      : t("adif.never");
+    $("adif-state").textContent =
+      `${t("adif.own")}: ${st.ownQsos} · ${t("adif.imported")}: ${st.importedQsos}\n` +
+      `${t("adif.lastExport")}: ${last} · ${st.newSince} ${t("adif.newSince")}`;
+  } catch (err) {
+    $("adif-state").textContent = `${t("error")}: ${err}`;
+  }
+}
+
+function adifResult(id: string, ok: boolean, text: string) {
+  const el = $(id);
+  el.textContent = text;
+  el.classList.toggle("ok", ok);
+  el.classList.toggle("err", !ok);
+}
+
+$("btn-adif-import").addEventListener("click", async () => {
+  try {
+    const r: any = await Service.ImportADIF();
+    if (!r || !r.file) return; // cancelled
+    adifResult("adif-import-result", true,
+      `${r.file}: ${r.added} ${t("adif.of")} ${r.records} ${t("adif.importDone")}, ${r.duplicates} ${t("adif.dupes")}`);
+  } catch (err) {
+    adifResult("adif-import-result", false, `${t("error")}: ${err}`);
+  }
+  refreshADIF();
+});
+
+$("btn-adif-export").addEventListener("click", async () => {
+  const mode = (document.querySelector('input[name="adif-range"]:checked') as HTMLInputElement)?.value || "since";
+  const req = {
+    sinceLast: mode === "since",
+    from: mode === "range" ? ($("adif-from") as HTMLInputElement).value : "",
+    to: mode === "range" ? ($("adif-to") as HTMLInputElement).value : "",
+    includeImported: ($("adif-imported") as HTMLInputElement).checked,
+  };
+  try {
+    const r: any = await Service.ExportADIF(req as any);
+    if (!r || !r.file) return; // cancelled
+    adifResult("adif-export-result", true, `${r.qsos} ${t("adif.exported")} ${r.file}`);
+  } catch (err) {
+    adifResult("adif-export-result", false, `${t("error")}: ${err}`);
+  }
+  refreshADIF();
+});
+
 async function init() {
   tickUtc();
   setInterval(tickUtc, 1000);

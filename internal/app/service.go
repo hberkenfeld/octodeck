@@ -64,6 +64,7 @@ type Service struct {
 	tx         *txCtl                       // transmit set-up, nil when TX is off
 	transmit   map[string]string            // last "transmit" status values
 	daxTX      map[uint32]daxTXStream       // DAX TX streams of all clients
+	dialogs    FileDialogs                  // native file dialogs (set by main)
 	txFiltOrig string                       // user's TX filter "lo,hi" before narrowing
 	txFiltLast string                       // last narrow filter OctoDeck set
 

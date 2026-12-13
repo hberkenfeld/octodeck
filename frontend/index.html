@@ -16,6 +16,11 @@
     </div>
   </div>
 
+  <nav class="tabs">
+    <button id="tab-operate" class="tab active" data-i18n="tab.operate"></button>
+    <button id="tab-adif" class="tab" data-i18n="tab.adif"></button>
+  </nav>
+
   <div class="status">
     <span id="utc" class="chip mono">--:--:--</span>
     <span id="clock" class="chip" data-i18n="clock.unknown"></span>
@@ -26,7 +31,7 @@
   </div>
 </header>
 
-<main>
+<main id="view-operate">
   <section class="txbar" id="txbar">
     <h2>TX</h2>
     <div class="txrow">
@@ -94,6 +99,35 @@
   <section class="log">
     <h2 data-i18n="log.title"></h2>
     <pre id="radio-log" class="mono"></pre>
+  </section>
+</main>
+
+<main id="view-adif" class="adif-view" hidden>
+  <section class="card">
+    <h2 data-i18n="adif.stateTitle"></h2>
+    <p id="adif-state" class="mono"></p>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="adif.importTitle"></h2>
+    <p class="hint" data-i18n="adif.importHint"></p>
+    <button id="btn-adif-import" class="primary" data-i18n="adif.importButton"></button>
+    <p id="adif-import-result" class="mono"></p>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="adif.exportTitle"></h2>
+    <div class="adif-export">
+      <label class="check"><input type="radio" name="adif-range" value="since" checked/><span data-i18n="adif.since"></span></label>
+      <label class="check"><input type="radio" name="adif-range" value="range"/><span data-i18n="adif.range"></span></label>
+      <label><span data-i18n="adif.from"></span> <input id="adif-from" type="date"/></label>
+      <label><span data-i18n="adif.to"></span> <input id="adif-to" type="date"/></label>
+      <label class="check"><input type="radio" name="adif-range" value="all"/><span data-i18n="adif.all"></span></label>
+      <label class="check"><input id="adif-imported" type="checkbox"/><span data-i18n="adif.includeImported"></span></label>
+    </div>
+    <p class="hint" data-i18n="adif.exportHint"></p>
+    <button id="btn-adif-export" class="primary" data-i18n="adif.exportButton"></button>
+    <p id="adif-export-result" class="mono"></p>
   </section>
 </main>
 

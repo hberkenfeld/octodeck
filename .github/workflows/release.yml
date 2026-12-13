@@ -18,6 +18,8 @@ on:
       - "build/**"
       - "scripts/set-version.sh"
       - "Taskfile.yml"
+      - "main.go"
+      - "go.mod"
   workflow_dispatch:
     inputs:
       version:
