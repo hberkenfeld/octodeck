@@ -99,19 +99,50 @@ function resetSlices() {
 
 type Decode = { slice: string; slot: string; snr: number; dt: number; freqHz: number; message: string };
 
+// Decodes of one slot arrive within a few milliseconds. They are collected
+// briefly and then shown as one block, sorted by audio frequency, with the
+// newest slot on top and a separator line between slots.
+const pending = new Map<string, Decode[]>();
+const MAX_ROWS = 300;
+
 function addDecode(d: Decode) {
-  const body = document.querySelector<HTMLTableSectionElement>(`#slice-${d.slice} tbody`);
-  if (!body) return;
-  body.querySelector(".empty")?.remove();
-  const tr = document.createElement("tr");
-  const time = new Date(d.slot).toISOString().substring(11, 19).replace(/:/g, "");
-  for (const v of [time, String(d.snr), d.dt.toFixed(1), String(Math.round(d.freqHz)), d.message]) {
-    const td = document.createElement("td");
-    td.textContent = v;
-    tr.appendChild(td);
+  const list = pending.get(d.slice);
+  if (list) {
+    list.push(d);
+    return;
   }
-  body.prepend(tr);
-  while (body.rows.length > 100) body.deleteRow(-1);
+  pending.set(d.slice, [d]);
+  setTimeout(() => flushDecodes(d.slice), 250);
+}
+
+function flushDecodes(letter: string) {
+  const list = pending.get(letter) ?? [];
+  pending.delete(letter);
+  const body = document.querySelector<HTMLTableSectionElement>(`#slice-${letter} tbody`);
+  if (!body || list.length === 0) return;
+  body.querySelector(".empty")?.remove();
+  list.sort((a, b) => a.freqHz - b.freqHz);
+
+  const frag = document.createDocumentFragment();
+  for (const d of list) {
+    const tr = document.createElement("tr");
+    const time = new Date(d.slot).toISOString().substring(11, 19).replace(/:/g, "");
+    for (const v of [time, String(d.snr), d.dt.toFixed(1), String(Math.round(d.freqHz)), d.message]) {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.appendChild(td);
+    }
+    if (/^CQ\b/.test(d.message)) tr.classList.add("cq");
+    frag.appendChild(tr);
+  }
+  if (body.rows.length > 0) {
+    const sep = document.createElement("tr");
+    sep.className = "slot-sep";
+    sep.innerHTML = '<td colspan="5"></td>';
+    frag.appendChild(sep);
+  }
+  body.prepend(frag);
+  while (body.rows.length > MAX_ROWS) body.deleteRow(-1);
 }
 
 // ---- Status -------------------------------------------------------------

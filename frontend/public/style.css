@@ -80,3 +80,6 @@ dialog input, dialog select {
 }
 .actions { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; }
 .msg { min-height: 1.2em; margin: 0; font-size: .8rem; color: var(--muted); }
+
+.decodes tr.cq td:last-child { color: var(--ok); }
+.decodes tr.slot-sep td { padding: 0; height: 0; border-top: 1px solid #34507a; }

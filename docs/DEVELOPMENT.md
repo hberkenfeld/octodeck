@@ -5,7 +5,14 @@
 - Go (version as in `go.mod`)
 - Node.js 20+ and npm
 - A C compiler for cgo (the FT8/FT4 decoder is C code from ft8_lib):
-  - **Windows:** `winget install --id BrechtSanders.WinLibs.POSIX.UCRT -e`, then open a new terminal and check `gcc --version`. If `gcc` is not found, add the WinLibs `bin` folder to the user PATH.
+  - **Windows:** `winget install --id BrechtSanders.WinLibs.POSIX.UCRT -e`, then open a new terminal and check `gcc --version`.
+    **If your user name contains a space**, the MinGW linker fails (`ld.exe: cannot find C:/Users/First`), because winget installs the compiler below your profile folder. Copy it to a path without spaces and put that first in your PATH:
+    ```powershell
+    Copy-Item -Recurse "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64" C:\mingw64
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    [Environment]::SetEnvironmentVariable('Path', "C:\mingw64\bin;$userPath", 'User')
+    ```
+    Open a new terminal; `(Get-Command gcc).Source` must show `C:\mingw64\bin\gcc.exe`.
   - **macOS:** `xcode-select --install`
   - **Debian/Ubuntu/Mint:** `sudo apt install build-essential`
 - Wails v3 CLI:
