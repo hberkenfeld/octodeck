@@ -10,7 +10,7 @@
       "source": "https://www.dxzone.com/events/dx-operation/5h1lm-tanzania/",
       "qsl": "OM5ZW",
       "notes": [
-        "Modes not announced"
+        "500 W, Spiderbeam; modes not announced (NG3K ADXO from TDDX)"
       ],
       "alsoStandardFT8": false,
       "frequencies": [],
@@ -315,7 +315,7 @@
       "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
       "qsl": "",
       "notes": [
-        "Dates from the DX-World timeline; no details (bands, modes, QSL) found on DX-World/DXZone yet"
+        "Dates from the DX-World timeline; not listed in NG3K ADXO or DXZone"
       ],
       "alsoStandardFT8": true,
       "frequencies": [],
@@ -464,25 +464,6 @@
       ]
     },
     {
-      "call": "KH0/AJ6VJ",
-      "name": "Mariana Islands",
-      "dxcc": "KH0",
-      "from": "2026-12-28",
-      "to": "2026-12-31",
-      "source": "DX-World featured DXpeditions timeline (update 2026-12-12)",
-      "qsl": "",
-      "notes": [
-        "Dates from the DX-World timeline; no details (bands, modes, QSL) found on DX-World/DXZone yet"
-      ],
-      "alsoStandardFT8": true,
-      "frequencies": [],
-      "operator": "",
-      "location": "",
-      "iota": "",
-      "bands": [],
-      "modes": []
-    },
-    {
       "call": "S79/OL1T",
       "name": "Seychelles",
       "dxcc": "S7",
@@ -491,15 +472,61 @@
       "source": "https://www.dxzone.com/events/dx-operation/s79-ol1t-seychelles/",
       "qsl": "OK6DJ, LoTW, Club Log OQRS",
       "notes": [
-        "Modes not announced"
+        "160-10m CW, SSB, digital modes (NG3K ADXO from MM0NDX)"
       ],
-      "alsoStandardFT8": false,
+      "alsoStandardFT8": true,
       "frequencies": [],
-      "operator": "OL1T",
+      "operator": "OK2ZA, OK6DJ",
       "location": "Inner Islands",
       "iota": "AF-024",
-      "bands": [],
-      "modes": []
+      "bands": [
+        "160m",
+        "80m",
+        "40m",
+        "30m",
+        "20m",
+        "17m",
+        "15m",
+        "12m",
+        "10m"
+      ],
+      "modes": [
+        "CW",
+        "SSB",
+        "DIGI"
+      ]
+    },
+    {
+      "call": "KH0/AJ6VJ",
+      "name": "Mariana Islands",
+      "dxcc": "KH0",
+      "from": "2026-12-29",
+      "to": "2027-01-03",
+      "source": "https://www.ng3k.com/adxo.xml",
+      "qsl": "Club Log OQRS, eQSL, LoTW",
+      "notes": [
+        "40-10m, possibly 80m (NG3K ADXO from OPDX)",
+        "No FT8 frequencies announced: normal FT8 on the standard frequencies is likely"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": [],
+      "operator": "AJ6VJ",
+      "location": "Saipan Island",
+      "iota": "OC-086",
+      "bands": [
+        "80m",
+        "40m",
+        "30m",
+        "20m",
+        "17m",
+        "15m",
+        "12m",
+        "10m"
+      ],
+      "modes": [
+        "CW",
+        "FT8"
+      ]
     }
   ]
 }
