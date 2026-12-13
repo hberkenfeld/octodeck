@@ -24,12 +24,13 @@ const EventWorkedState = "worked:state"
 
 // WorkedState tells the UI where the worked-before data comes from.
 type WorkedState struct {
-	QSOs        int       `json:"qsos"`        // QSOs in the worked-before data
-	WavelogQSOs int       `json:"wavelogQsos"` // of these, from Wavelog
-	LastSync    time.Time `json:"lastSync"`    // last successful Wavelog sync
-	Syncing     bool      `json:"syncing"`
-	Error       string    `json:"error,omitempty"`
-	Year        int       `json:"year"` // year used for the "new this year" checks
+	QSOs         int       `json:"qsos"`         // QSOs in the worked-before data
+	WavelogQSOs  int       `json:"wavelogQsos"`  // of these, from Wavelog
+	ImportedQSOs int       `json:"importedQsos"` // of these, from ADIF imports
+	LastSync     time.Time `json:"lastSync"`     // last successful Wavelog sync
+	Syncing      bool      `json:"syncing"`
+	Error        string    `json:"error,omitempty"`
+	Year         int       `json:"year"` // year used for the "new this year" checks
 }
 
 const (
@@ -83,9 +84,10 @@ type wavelogCache struct {
 }
 
 type workedData struct {
-	local   []logQSO // from octodeck.adi and QSOs logged since
-	wavelog wavelogCache
-	state   WorkedState
+	local    []logQSO // from octodeck.adi and QSOs logged since
+	imported []logQSO // from imported.adi (ADIF import)
+	wavelog  wavelogCache
+	state    WorkedState
 }
 
 func (s *Service) workedCachePath() string {
@@ -97,6 +99,11 @@ func (s *Service) loadWorked() {
 	if data, err := os.ReadFile(filepath.Join(filepath.Dir(s.configPath), "octodeck.adi")); err == nil {
 		for _, f := range parseADIFRecords(string(data)) {
 			s.wd.local = append(s.wd.local, logQSOFromADIF(f))
+		}
+	}
+	if data, err := os.ReadFile(filepath.Join(filepath.Dir(s.configPath), importedLogFile)); err == nil {
+		for _, f := range parseADIFRecords(string(data)) {
+			s.wd.imported = append(s.wd.imported, logQSOFromADIF(f))
 		}
 	}
 	if data, err := os.ReadFile(s.workedCachePath()); err == nil {
@@ -166,6 +173,7 @@ func (s *Service) rebuildWorked() {
 		wl = nil // cache of another log; replaced by the next sync
 	}
 	local := s.wd.local
+	imported := s.wd.imported
 	s.workedMu.Unlock()
 
 	votes := map[int]map[string]int{}
@@ -215,10 +223,14 @@ func (s *Service) rebuildWorked() {
 	for _, q := range local {
 		add(q)
 	}
+	for _, q := range imported {
+		add(q)
+	}
 	s.wlog.Store(l)
 	s.workedMu.Lock()
 	s.wd.state.QSOs = l.Len()
 	s.wd.state.WavelogQSOs = len(wl)
+	s.wd.state.ImportedQSOs = len(imported)
 	s.wd.state.Year = year
 	st := s.wd.state
 	s.workedMu.Unlock()

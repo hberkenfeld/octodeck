@@ -35,6 +35,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | DXpeditions: NG3K ADXO feed (as Wavelog's DX calendar) merged with `data/dxpeditions.json` (frequencies, SuperFox/F&H); "DXped" badge, Needed filter, DXpedition frequencies in the slice band menu | ✅ first version (Hound/SuperFox decoding: #36) |
 | Fox/Hound (WSJT-X FT8 DXpedition Mode) as Hound: DXpedition messages decoded („K1ABC RR73; DA2E <FOX> -08“), Fox detected automatically (badge F/H), call above 1000 Hz, R-report on the Fox's frequency, QSO complete with the Fox's RR73. MSHV multi-stream answers handled in normal mode | ✅ first version |
 | Local ADIF backup of all QSOs | ✅ |
+| ADIF tab: import an ADIF file for worked-before (without Wavelog; duplicates skipped), export OctoDeck's QSOs as ADIF – new since the last export, a date range or all, optionally with the imported QSOs | ✅ |
 | MSK144 | ⏳ planned |
 | Multi-answer (MSHV style): second caller of a CQ on its own stream, 2 streams at −6 dB each, not on the standard frequencies (switch, default off) | ✅ first version |
 | Direct Wavelog logging via API | ✅ |

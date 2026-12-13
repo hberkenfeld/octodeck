@@ -61,6 +61,7 @@ func main() {
 	app.SetEmitter(svc, func(name string, data any) {
 		wapp.Event.Emit(name, data)
 	})
+	app.SetFileDialogs(svc, wailsDialogs{wapp})
 	app.StartCtyUpdate(svc)
 	app.StartWorkedSync(svc)
 	app.StartDXpedUpdate(svc)
@@ -78,4 +79,23 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+}
+
+// wailsDialogs are the native open/save dialogs for the ADIF import and
+// export (empty path = cancelled).
+type wailsDialogs struct{ app *application.App }
+
+func (d wailsDialogs) OpenFile(title string) (string, error) {
+	return d.app.Dialog.OpenFile().
+		SetTitle(title).
+		AddFilter("ADIF", "*.adi;*.adif;*.ADI;*.ADIF").
+		AddFilter("*.*", "*.*").
+		PromptForSingleSelection()
+}
+
+func (d wailsDialogs) SaveFile(title, filename string) (string, error) {
+	return d.app.Dialog.SaveFile().
+		SetFilename(filename).
+		AddFilter("ADIF", "*.adi").
+		PromptForSingleSelection()
 }
