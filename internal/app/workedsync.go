@@ -259,11 +259,14 @@ func (s *Service) addWorked(call, band, mode string) {
 // markWorked sets Worked and New on decodes with a caller (CQ, or the end
 // of a QSO: 73/RR73), using the slice's band.
 func (s *Service) markWorked(res []decoder.Decode, dialMHz float64) {
+	band := wavelog.BandForHz(int64(dialMHz*1e6) + 1500)
+	for i := range res {
+		res[i].Band = band
+	}
 	l := s.wlog.Load()
 	if l == nil {
 		return
 	}
-	band := wavelog.BandForHz(int64(dialMHz*1e6) + 1500)
 	db := s.cty.Load()
 	year := s.workedYear()
 	for i := range res {

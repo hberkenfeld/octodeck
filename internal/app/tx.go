@@ -298,6 +298,7 @@ func (s *Service) restoreTXFilter(c *flex.Client, t *txCtl) {
 // HaltTX stops the current or pending transmission immediately and ends
 // the auto-sequence.
 func (s *Service) HaltTX() {
+	s.stopHunt("HALT")
 	s.stopSeq()
 	s.haltTX()
 }
@@ -492,6 +493,7 @@ func (s *Service) runTXLoop(ctx context.Context, c *flex.Client, t *txCtl, gen i
 		if watchdog > 0 && slot.Sub(changed) >= watchdog {
 			upd(func(st *TXState) { st.Error = "watchdog" })
 			s.stopSeq()
+			s.stopHunt("TX watchdog")
 			return
 		}
 		upd(func(st *TXState) {
@@ -545,6 +547,7 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 	if err := s.checkRXAlive(); err != nil {
 		upd(func(st *TXState) { st.Error = err.Error() })
 		s.stopSeq()
+		s.stopHunt(err.Error())
 		return false
 	}
 	cmdCtx, cancel := context.WithTimeout(ctx, 2*time.Second)

@@ -356,6 +356,7 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 		emit(EventDecode, res[i])
 	}
 	s.seqOnDecodes(r.letter, res)
+	s.huntOnDecodes(res, slot.Start)
 	s.updateOccupancy(r, slot, res)
 	if logDecodes {
 		if err := s.decLog.Write(res, dial); err != nil {

@@ -21,6 +21,19 @@ type Config struct {
 	Clock    Clock   `json:"clock"`
 	Display  Display `json:"display"`
 	TX       TX      `json:"tx"`
+	Hunt     Hunt    `json:"hunt"`
+}
+
+// Hunt configures the automatic hunting mode (calling needed stations).
+type Hunt struct {
+	// Reasons that make a station worth calling: "dxcc", "zone", "dxccYear",
+	// "zoneYear", "dxccBand", "dxccMode".
+	Reasons []string `json:"reasons"`
+	// IdleMin stops hunting after this many minutes without activity in
+	// OctoDeck's window (the operator must be at the station). 0 = never.
+	IdleMin int `json:"idleMin"`
+	// BlockMin is how long a station is not called again after an attempt.
+	BlockMin int `json:"blockMin"`
 }
 
 type TX struct {
@@ -83,6 +96,7 @@ func Default() Config {
 		Clock:    Clock{NTPServer: "pool.ntp.org"},
 		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true},
 		TX:       TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true},
+		Hunt:     Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, IdleMin: 15, BlockMin: 10},
 	}
 }
 

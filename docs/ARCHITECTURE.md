@@ -93,6 +93,10 @@ The service feeds the TX slice's decodes into the sequencer after each slot and 
 
 **SNR:** the decoder estimates SNR in 2500 Hz bandwidth from the tone-bin power against the median waterfall power, calibrated against the WSJT-X reference output of the test recording (mean deviation 0.4 dB, mean absolute deviation 2.1 dB).
 
+## Auto-hunt
+
+`huntOnDecodes` collects candidates per slot from every slice (after the auto-sequence has seen the decodes); 300 ms after the first slice reports, `huntDecide` picks the best one if `qsoBusy()` is false (no sequence beyond idle, no pending or running transmission). It enables TX on the candidate's slice if needed and calls `Answer` with a free frequency of the reply parity. Presence: the UI calls `HuntPresence` on activity at most every 30 s; `huntDecide` switches hunting off after `hunt.idleMin`. `HaltTX`, the watchdog, the RX-alive guard and `Disconnect` call `stopHunt`.
+
 ## Free frequency
 
 `internal/spectrum` computes the band power per 25 Hz bin (200–3000 Hz, Welch FFT) of each decoded slot. Per slice and slot parity the last 4 slots are kept (slots in which we transmitted are skipped). A bin is busy if it is ≥ 3 dB above the noise floor (median) in any of them, or covered by a decoded signal. "Free" picks the centre of the widest free gap of ≥ 100 Hz between 300 and 2800 Hz in the selected TX period. The UI shows the profile as a colour strip per slice (`slice:occupancy` event).
@@ -118,6 +122,7 @@ All slot and TX timing is done in the backend from the system clock. The UI only
 | `tx:state` | `app.TXState` |
 | `qso:logged` | `app.QSOLogEntry` |
 | `worked:state` | `app.WorkedState` |
+| `hunt:state` | `app.HuntState` |
 
 ## License note
 

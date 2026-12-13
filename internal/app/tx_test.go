@@ -126,10 +126,14 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	if err != nil {
 		t.Skipf("UDP port %d not available: %v", flex.VitaPort, err)
 	}
+	// macOS has a small default UDP receive buffer; a slow test goroutine
+	// (race detector, busy CI runner) would otherwise lose packets.
+	_ = udp.SetReadBuffer(8 << 20)
 	defer udp.Close()
 
 	var pmu sync.Mutex
 	var packets [][]byte
+	var arrivals []time.Time
 	go func() {
 		buf := make([]byte, 2048)
 		for {
@@ -139,6 +143,7 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 			}
 			pmu.Lock()
 			packets = append(packets, append([]byte(nil), buf[:n]...))
+			arrivals = append(arrivals, time.Now())
 			pmu.Unlock()
 		}
 	}()
@@ -222,9 +227,6 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	if st := s.TXState(); st.Count != 1 || !st.Pending {
 		t.Errorf("after first transmission: %+v (want count 1, pending next)", st)
 	}
-	pmu.Lock()
-	firstPackets := len(packets)
-	pmu.Unlock()
 	if late == 0 {
 		// A message changed while waiting for the next own slot (as the
 		// auto-sequence does) must go out in that slot.
@@ -247,9 +249,6 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 		}
 		sent = sent[:1]
 		emu.Unlock()
-		pmu.Lock()
-		packets = packets[:firstPackets] // the audio check below uses the first transmission
-		pmu.Unlock()
 	}
 	s.HaltTX()
 	time.Sleep(200 * time.Millisecond)
@@ -278,6 +277,14 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 
 	pmu.Lock()
 	defer pmu.Unlock()
+	// Check only the first transmission: packets up to the first pause
+	// (FT4 sends ~5 s and pauses ~2.5 s).
+	for i := 1; i < len(arrivals); i++ {
+		if arrivals[i].Sub(arrivals[i-1]) > time.Second {
+			packets = packets[:i]
+			break
+		}
+	}
 	if late == 0 && len(packets) < 900 || len(packets) < 700 { // ~5.3 s at 187.5 packets/s
 		t.Fatalf("only %d TX packets", len(packets))
 	}

@@ -31,6 +31,7 @@ func init() {
 	application.RegisterEvent[app.TXSent](app.EventTXSent)
 	application.RegisterEvent[app.Occupancy](app.EventOccupancy)
 	application.RegisterEvent[app.WorkedState](app.EventWorkedState)
+	application.RegisterEvent[app.HuntState](app.EventHuntState)
 }
 
 func main() {
