@@ -210,3 +210,21 @@ func DistanceKm(lat1, lon1, lat2, lon2 float64) float64 {
 	a := math.Sin(dlat/2)*math.Sin(dlat/2) + math.Cos(lat1*rad)*math.Cos(lat2*rad)*math.Sin(dlon/2)*math.Sin(dlon/2)
 	return 2 * r * math.Asin(math.Min(1, math.Sqrt(a)))
 }
+
+// TakeSecond starts a QSO with the next queued caller on a second sequence
+// (multi-answer) while this CQ sequence works someone else. The second
+// sequence ends after its QSO (or giving up); it does not call CQ.
+func (q *Seq) TakeSecond(now time.Time) (*Seq, Action, bool) {
+	if !q.cq || q.State == CallingCQ || q.State == Idle || q.Other != "" {
+		return nil, Action{}, false
+	}
+	c, ok := q.popCaller(now)
+	if !ok {
+		return nil, Action{}, false
+	}
+	q.trimQueue()
+	aux := &Seq{MyCall: q.MyCall, MyGrid: q.MyGrid, Mode: q.Mode}
+	a := aux.startWith(c, now)
+	q.Other = c.Call
+	return aux, a, true
+}

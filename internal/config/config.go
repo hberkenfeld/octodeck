@@ -64,6 +64,10 @@ type TX struct {
 	// "Fake It") and moves the RF with the slice's XIT, so audio harmonics
 	// stay outside the passband.
 	FakeSplit bool `json:"fakeSplit"`
+	// MultiAnswer works a second caller of our CQ at the same time on its
+	// own audio stream (MSHV-style multi-stream, 2 streams, -6 dB each).
+	// Never on the standard FT8/FT4 frequencies.
+	MultiAnswer bool `json:"multiAnswer"`
 }
 
 type Station struct {

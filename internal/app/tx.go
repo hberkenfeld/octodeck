@@ -90,6 +90,11 @@ type TXState struct {
 	Warning      string  `json:"warning"` // e.g. another program's DAX TX stream
 	TxAnt        string  `json:"txAnt"`   // TX antenna of the TX slice
 
+	// Multi-answer: second QSO on its own stream.
+	Multi    bool   `json:"multi"`    // multi-answer is active (2 streams, -6 dB each)
+	Message2 string `json:"message2"` // message of the second stream
+	DXCall2  string `json:"dxCall2"`
+
 	// Auto-sequence
 	QSOState string `json:"qsoState"` // qso.State, "idle" when off
 	DXCall   string `json:"dxCall"`
@@ -112,11 +117,15 @@ type txCtl struct {
 	xitPrevOn   bool    // user's XIT before OctoDeck changed it
 	xitPrevFreq int
 
-	cancel  context.CancelFunc // current or pending transmission
-	gen     int                // incremented per Transmit; stale loops do not touch state
-	signal  []float32          // audio of the current message
-	changed time.Time          // last message change (TX watchdog)
-	state   TXState
+	cancel   context.CancelFunc // current or pending transmission
+	gen      int                // incremented per Transmit; stale loops do not touch state
+	signal   []float32          // audio of the current message (stream 1)
+	signal2  []float32          // audio of the second stream (multi-answer), nil = none
+	sigGen2  int                // incremented whenever signal2 changes
+	audio2   float64            // audio frequency of the second stream
+	filterHi float64            // highest audio frequency the narrow filter covers
+	changed  time.Time          // last message change (TX watchdog)
+	state    TXState
 }
 
 // TXState returns the current transmit state.
@@ -263,16 +272,23 @@ func txFilterFor(freqHz float64) (lo, hi int) {
 // applyTXFilter narrows the radio's TX filter around freqHz, if enabled in
 // the settings and not already set for this frequency.
 func (s *Service) applyTXFilter(c *flex.Client, t *txCtl, freqHz float64) {
+	s.applyTXFilterSpan(c, t, freqHz, freqHz)
+}
+
+// applyTXFilterSpan narrows the TX filter to signals from freqHz up to
+// topHz (multi-answer: the second stream above the first).
+func (s *Service) applyTXFilterSpan(c *flex.Client, t *txCtl, freqHz, topHz float64) {
 	if !s.GetConfig().TX.NarrowFilter {
 		return
 	}
 	s.mu.Lock()
-	done := t.filterAt == freqHz
+	done := t.filterAt == freqHz && t.filterHi == topHz
 	s.mu.Unlock()
 	if done {
 		return
 	}
-	lo, hi := txFilterFor(freqHz)
+	lo, _ := txFilterFor(freqHz)
+	_, hi := txFilterFor(topHz)
 	// Remember the user's filter once; status values that are our own
 	// narrow setting (possibly not yet updated after a restore) are ignored.
 	s.mu.Lock()
@@ -289,7 +305,7 @@ func (s *Service) applyTXFilter(c *flex.Client, t *txCtl, freqHz float64) {
 		return
 	}
 	s.mu.Lock()
-	t.filterAt = freqHz
+	t.filterAt, t.filterHi = freqHz, topHz
 	s.txFiltLast = fmt.Sprintf("%d,%d", lo, hi)
 	s.mu.Unlock()
 }
@@ -457,6 +473,8 @@ func (s *Service) startTX(message string, freqHz float64, parity string) error {
 	t.signal, t.changed = signal, slot
 	t.sigGen++
 	t.audioHz = audio
+	t.signal2, t.state.Message2, t.state.DXCall2 = nil, "", ""
+	t.sigGen2++
 	t.state.Pending, t.state.Transmitting, t.state.Count = true, false, 0
 	t.state.Message, t.state.FreqHz, t.state.Mode = message, freqHz, string(mode)
 	t.state.Slot, t.state.Error = slot.UTC().Format(time.RFC3339), ""
@@ -510,6 +528,14 @@ func (s *Service) setTXMessage(message string) error {
 	return nil
 }
 
+// txStreams is the audio of the TX streams: [0] the main QSO or CQ, [1] the
+// second QSO of multi-answer (nil when unused). gen counts changes per
+// stream.
+type txStreams struct {
+	sig [2][]float32
+	gen [2]int
+}
+
 // runTXLoop transmits in every second slot until ctx ends, the
 // auto-sequence stops, or the message has not changed for the watchdog time.
 func (s *Service) runTXLoop(ctx context.Context, c *flex.Client, t *txCtl, gen int, upd func(func(*TXState)), streamID uint32,
@@ -517,22 +543,22 @@ func (s *Service) runTXLoop(ctx context.Context, c *flex.Client, t *txCtl, gen i
 	defer upd(func(st *TXState) { st.Pending, st.Transmitting = false, false })
 	// The audio is taken right before keying, so a message changed by the
 	// auto-sequence after the other station's slot is sent in this slot.
-	current := func() ([]float32, int) {
+	current := func() txStreams {
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		return t.signal, t.sigGen
+		return txStreams{sig: [2][]float32{t.signal, t.signal2}, gen: [2]int{t.sigGen, t.sigGen2}}
 	}
 	for {
-		ok, sentGen := s.runTX(ctx, c, upd, streamID, slot, mode, current)
+		ok, sent := s.runTX(ctx, c, upd, streamID, slot, mode, current)
 		if !ok {
 			return
 		}
 		upd(func(st *TXState) { st.Count++ })
-		// If the message changed after keying and too late to switch, the
+		// If a message changed after keying and too late to switch, the
 		// slot went out with the old message: the new one has not been sent
 		// yet, so the auto-sequence must not count this transmission.
-		_, curGen := current()
-		if s.afterTransmit(t, gen, curGen != sentGen) {
+		cur := current()
+		if s.afterTransmit(t, gen, cur.gen[0] != sent.gen[0], cur.gen[1] != sent.gen[1]) {
 			return
 		}
 		slot = slot.Add(2 * mode.Period())
@@ -568,26 +594,36 @@ func (s *Service) setTXStateGen(t *txCtl, gen int, f func(st *TXState)) {
 // runTX keys the radio at the slot and streams the audio in real time. It
 // returns false if the transmission was cancelled or failed.
 func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXState)), streamID uint32, slot time.Time,
-	mode decoder.Mode, current func() ([]float32, int)) (bool, int) {
+	mode decoder.Mode, current func() txStreams) (bool, txStreams) {
 	keyAt := slot.Add(txKeyAt)
 	if now := s.clock(); now.After(keyAt) {
 		keyAt = now.Add(20 * time.Millisecond) // late start: key right away
 	}
 	if !sleepUntil(ctx, s.clock, keyAt) {
-		return false, 0
+		return false, txStreams{}
 	}
-	signal, sigGen := current()
+	sent := current()
 	// Audio timeline starts at keyAt: silence until the signal start.
 	// TX audio level from the settings: the FLEX's output power follows the
-	// DAX audio level, so 100 % gives the power set in SmartSDR.
+	// DAX audio level, so 100 % gives the power set in SmartSDR. With two
+	// streams each gets half the amplitude (-6 dB), so the peak stays the
+	// same.
 	level := float32(s.GetConfig().TX.LevelPct) / 100
+	if s.multiActive() {
+		level /= 2
+	}
 	lead := 0
 	if d := slot.Add(txSignalAt).Sub(keyAt); d > 0 {
 		lead = int(d.Seconds() * txRate)
 	}
-	audio := make([]float32, lead+len(signal)+txRate/10)
-	for i, v := range signal {
-		audio[lead+i] = v * level
+	// One timeline per stream; the packets carry their sum.
+	n := lead + max(len(sent.sig[0]), len(sent.sig[1])) + txRate/10
+	var tl [2][]float32
+	for j := range tl {
+		tl[j] = make([]float32, n)
+		for i, v := range sent.sig[j] {
+			tl[j][lead+i] = v * level
+		}
 	}
 
 	// Safety: only key while the TX slice's receive audio is flowing. If the
@@ -596,14 +632,14 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 	if err := s.checkRXAlive(); err != nil {
 		upd(func(st *TXState) { st.Error = err.Error() })
 		s.stopSeq()
-		return false, sigGen
+		return false, sent
 	}
 	cmdCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	_, err := cmd(cmdCtx, c, "xmit 1")
 	cancel()
 	if err != nil {
 		upd(func(st *TXState) { st.Error = err.Error() })
-		return false, sigGen
+		return false, sent
 	}
 	upd(func(st *TXState) { st.Pending, st.Transmitting = false, true })
 	s.recordTX(slot)
@@ -616,40 +652,52 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 	per := flex.DAXTXSamplesPerPacket
 	pktDur := time.Duration(per) * time.Second / txRate
 	var buf []byte
+	chunk := make([]float32, per)
 	checked := false
-	for k := 0; k*per < len(audio); k++ {
-		end := min((k+1)*per, len(audio))
-		chunk := audio[k*per : end]
-		if len(chunk) < per {
-			chunk = append(chunk, make([]float32, per-len(chunk))...)
-		}
+	for k := 0; k*per < len(tl[0]); k++ {
 		if !sleepUntil(ctx, s.clock, keyAt.Add(time.Duration(k)*pktDur-txLead)) {
-			return false, sigGen
+			return false, sent
 		}
 		// The decodes of the other station's slot can arrive just after we
-		// keyed (several slices, slow PC). If the auto-sequence changed the
-		// message while a late start is still possible, switch to the new
-		// message now instead of sending the old one for a whole slot.
-		if sig, g := current(); g != sigGen && s.clock().Before(slot.Add(lateStartLimit(mode))) {
-			sigGen = g
-			// Before the nominal signal start the new message keeps its
-			// normal timing; later it starts right away (positive DT).
-			at := max(k*per, lead)
-			next := make([]float32, at+len(sig)+txRate/10)
-			copy(next, audio[:k*per])
-			for i, v := range sig {
-				next[at+i] = v * level
+		// keyed (several slices, slow PC). If the auto-sequence changed a
+		// stream's message while a late start is still possible, switch
+		// that stream to the new message now instead of sending the old one
+		// for a whole slot. The other stream goes on unchanged.
+		if cur := current(); s.clock().Before(slot.Add(lateStartLimit(mode))) {
+			for j := range tl {
+				if cur.gen[j] == sent.gen[j] {
+					continue
+				}
+				sent.gen[j], sent.sig[j] = cur.gen[j], cur.sig[j]
+				// Before the nominal signal start the new message keeps its
+				// normal timing; later it starts right away (positive DT).
+				at := max(k*per, lead)
+				if need := at + len(cur.sig[j]) + txRate/10; need > len(tl[0]) {
+					for m := range tl {
+						tl[m] = append(tl[m], make([]float32, need-len(tl[m]))...)
+					}
+				}
+				clear(tl[j][k*per:])
+				for i, v := range cur.sig[j] {
+					tl[j][at+i] = v * level
+				}
+				if j == 0 {
+					s.recordTX(slot)
+				}
 			}
-			audio = next
-			chunk = audio[k*per : (k+1)*per]
-			s.recordTX(slot)
+		}
+		for i := range chunk {
+			chunk[i] = 0
+			if idx := k*per + i; idx < len(tl[0]) {
+				chunk[i] = tl[0][idx] + tl[1][idx]
+			}
 		}
 		if !checked && s.clock().Sub(keyAt) >= daxTXCheckAfter {
 			checked = true
 			if err := s.checkDAXTXSource(streamID); err != nil {
 				upd(func(st *TXState) { st.Error = err.Error() })
 				s.stopSeq()
-				return false, sigGen
+				return false, sent
 			}
 			if active, known := s.daxTXActive(streamID); known && !active {
 				s.logf("TX: radio reports tx=0 for OctoDeck's DAX TX stream 0x%08X while keyed", streamID)
@@ -658,11 +706,11 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 		buf = flex.BuildDAXTXPacket(buf, streamID, uint8(k), chunk)
 		if err := c.SendVita(buf); err != nil {
 			upd(func(st *TXState) { st.Error = err.Error() })
-			return false, sigGen
+			return false, sent
 		}
 	}
 	// Let the radio play out its buffer before unkeying.
-	return sleepUntil(ctx, s.clock, keyAt.Add(time.Duration(len(audio))*time.Second/txRate)), sigGen
+	return sleepUntil(ctx, s.clock, keyAt.Add(time.Duration(len(tl[0]))*time.Second/txRate)), sent
 }
 
 // rxAliveWithin is how recent the TX slice's receive audio must be for
