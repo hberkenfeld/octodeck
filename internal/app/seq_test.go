@@ -86,9 +86,19 @@ func TestAutoSequenceInService(t *testing.T) {
 		t.Errorf("log entry = %+v (Wavelog not configured, so Logged=false)", l)
 	}
 
+	if s.TXState().CQ {
+		t.Error("S&P QSO reported as CQ")
+	}
+	if err := s.CallCQ(1500, "even"); err != nil {
+		t.Fatal(err)
+	}
+	if st := s.TXState(); !st.CQ || st.QSOState != "cq" || st.Message != "CQ DA2E JO31" {
+		t.Errorf("after CallCQ: %+v", st)
+	}
+
 	// HALT ends the sequence.
 	s.HaltTX()
-	if st := s.TXState(); st.QSOState != "idle" || st.Pending {
+	if st := s.TXState(); st.QSOState != "idle" || st.Pending || st.CQ {
 		t.Errorf("after HALT: %+v", st)
 	}
 }

@@ -118,15 +118,15 @@ func (s *Service) stopSeq() {
 
 // updateSeqState copies the sequence state into the TX state for the UI.
 func (s *Service) updateSeqState() {
-	state, dx := string(qso.Idle), ""
+	state, dx, cq := string(qso.Idle), "", false
 	s.seqMu.Lock()
 	if s.seq != nil {
-		state, dx = string(s.seq.q.State), s.seq.q.DXCall
+		state, dx, cq = string(s.seq.q.State), s.seq.q.DXCall, s.seq.q.CQMode()
 	}
 	s.seqMu.Unlock()
 	s.mu.Lock()
 	if s.tx != nil {
-		s.tx.state.QSOState, s.tx.state.DXCall = state, dx
+		s.tx.state.QSOState, s.tx.state.DXCall, s.tx.state.CQ = state, dx, cq
 	}
 	s.mu.Unlock()
 	s.emitTX()

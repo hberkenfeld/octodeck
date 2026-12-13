@@ -44,6 +44,7 @@ type TXState struct {
 	// Auto-sequence
 	QSOState string `json:"qsoState"` // qso.State, "idle" when off
 	DXCall   string `json:"dxCall"`
+	CQ       bool   `json:"cq"` // auto-sequence started with CQ
 }
 
 // txCtl is the transmit set-up for one slice. Guarded by Service.mu.
