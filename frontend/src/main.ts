@@ -253,6 +253,7 @@ async function openSettings() {
   f.decodeMaxAge.value = String(c.display.decodeMaxAgeMin);
   f.logDecodes.checked = c.display.logDecodes;
   f.txWatchdog.value = String(c.tx.watchdogMin);
+  f.txNarrow.checked = c.tx.narrowFilter;
   elMsg.textContent = "";
   dlgSettings.showModal();
 }
@@ -273,7 +274,7 @@ function readForm() {
       decodeMaxAgeMin: Math.max(0, parseInt(f.decodeMaxAge.value, 10) || 0),
       logDecodes: f.logDecodes.checked,
     },
-    tx: { watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value) },
+    tx: { watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked },
   };
 }
 

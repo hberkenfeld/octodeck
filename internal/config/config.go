@@ -30,6 +30,9 @@ type TX struct {
 	// LevelPct is the TX audio level in percent of full scale. The FLEX's
 	// output power follows it.
 	LevelPct int `json:"levelPct"`
+	// NarrowFilter sets the radio's TX filter to a narrow band around the
+	// TX frequency while OctoDeck transmits.
+	NarrowFilter bool `json:"narrowFilter"`
 }
 
 type Station struct {
@@ -65,7 +68,7 @@ func Default() Config {
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org"},
 		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true},
-		TX:       TX{WatchdogMin: 6, LevelPct: 90},
+		TX:       TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true},
 	}
 }
 

@@ -48,17 +48,19 @@ type Service struct {
 	emit       Emitter
 	configPath string
 
-	mu        sync.Mutex
-	cfg       config.Config
-	radio     *flex.Client
-	udpCancel context.CancelFunc
-	state     RadioState
-	slices    map[int]SliceInfo
-	clients   map[string]map[string]string // client handle (hex, upper) → status
-	boundTo   string                       // handle of the GUI client we are bound to
-	rx        map[int]*rxSlice             // slice index → decoder state
-	tx        *txCtl                       // transmit set-up, nil when TX is off
-	transmit  map[string]string            // last "transmit" status values
+	mu         sync.Mutex
+	cfg        config.Config
+	radio      *flex.Client
+	udpCancel  context.CancelFunc
+	state      RadioState
+	slices     map[int]SliceInfo
+	clients    map[string]map[string]string // client handle (hex, upper) → status
+	boundTo    string                       // handle of the GUI client we are bound to
+	rx         map[int]*rxSlice             // slice index → decoder state
+	tx         *txCtl                       // transmit set-up, nil when TX is off
+	transmit   map[string]string            // last "transmit" status values
+	txFiltOrig string                       // user's TX filter "lo,hi" before narrowing
+	txFiltLast string                       // last narrow filter OctoDeck set
 
 	streams streamTable // DAX stream ID → slice, read by the UDP goroutine
 
@@ -287,6 +289,7 @@ func (s *Service) resetRadioLocked() {
 	s.slices = map[int]SliceInfo{}
 	s.clients = map[string]map[string]string{}
 	s.transmit = map[string]string{}
+	s.txFiltOrig, s.txFiltLast = "", ""
 	s.boundTo = ""
 	if s.tx != nil && s.tx.cancel != nil {
 		s.tx.cancel()

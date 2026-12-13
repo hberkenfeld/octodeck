@@ -87,7 +87,8 @@ type txCtl struct {
 	letter   string
 	index    int
 	streamID uint32
-	prevDax  string // "transmit dax" before OctoDeck changed it ("" = unknown)
+	prevDax  string  // "transmit dax" before OctoDeck changed it ("" = unknown)
+	filterAt float64 // TX frequency the narrow filter is set for, 0 = not set
 
 	cancel  context.CancelFunc // current or pending transmission
 	gen     int                // incremented per Transmit; stale loops do not touch state
@@ -206,8 +207,86 @@ func (s *Service) DisableTX() {
 		_, _ = cmd(ctx, c, fmt.Sprintf("stream remove 0x%08X", t.streamID))
 		cancel()
 		s.restoreTXDax(c, t.prevDax)
+		s.restoreTXFilter(c, t)
 	}
 	s.emitTX()
+}
+
+// txFilterStatus returns the TX filter edges from the "transmit" status.
+func txFilterStatus(st map[string]string) (lo, hi string) {
+	lo, hi = st["lo"], st["hi"]
+	if lo == "" || hi == "" {
+		lo, hi = st["filter_low"], st["filter_high"]
+	}
+	return lo, hi
+}
+
+// txFilterFor returns the narrow TX filter around a TX audio frequency: the
+// FT8 tones span 44 Hz, FT4 63 Hz above the base tone, plus a margin.
+func txFilterFor(freqHz float64) (lo, hi int) {
+	lo = int(freqHz) - 100
+	if lo < 0 {
+		lo = 0
+	}
+	return lo, int(freqHz) + 150
+}
+
+// applyTXFilter narrows the radio's TX filter around freqHz, if enabled in
+// the settings and not already set for this frequency.
+func (s *Service) applyTXFilter(c *flex.Client, t *txCtl, freqHz float64) {
+	if !s.GetConfig().TX.NarrowFilter {
+		return
+	}
+	s.mu.Lock()
+	done := t.filterAt == freqHz
+	s.mu.Unlock()
+	if done {
+		return
+	}
+	lo, hi := txFilterFor(freqHz)
+	// Remember the user's filter once; status values that are our own
+	// narrow setting (possibly not yet updated after a restore) are ignored.
+	s.mu.Lock()
+	curLo, curHi := txFilterStatus(s.transmit)
+	if s.txFiltOrig == "" && curLo != "" && curHi != "" && curLo+","+curHi != s.txFiltLast {
+		s.txFiltOrig = curLo + "," + curHi
+	}
+	s.mu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if _, err := cmd(ctx, c, fmt.Sprintf("transmit set filter_low=%d filter_high=%d", lo, hi)); err != nil {
+		s.emit(EventRadioStatus, "TX filter: "+err.Error())
+		return
+	}
+	s.mu.Lock()
+	t.filterAt = freqHz
+	s.txFiltLast = fmt.Sprintf("%d,%d", lo, hi)
+	s.mu.Unlock()
+}
+
+// restoreTXFilter puts back the TX filter that was set before OctoDeck
+// narrowed it.
+func (s *Service) restoreTXFilter(c *flex.Client, t *txCtl) {
+	s.mu.Lock()
+	set := t.filterAt != 0
+	orig := s.txFiltOrig
+	s.mu.Unlock()
+	if !set {
+		return
+	}
+	lo, hi, ok := strings.Cut(orig, ",")
+	if !ok {
+		s.emit(EventRadioStatus, "TX filter: previous width unknown, not restored")
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if _, err := cmd(ctx, c, "transmit set filter_low="+lo+" filter_high="+hi); err == nil {
+		s.mu.Lock()
+		s.txFiltOrig = ""
+		s.mu.Unlock()
+	}
 }
 
 // HaltTX stops the current or pending transmission immediately and ends
@@ -223,6 +302,9 @@ func (s *Service) haltTX() {
 	if s.tx != nil {
 		cancel = s.tx.cancel
 		s.tx.cancel = nil
+		// Update the state now; the TX loop ends asynchronously.
+		s.tx.gen++
+		s.tx.state.Pending, s.tx.state.Transmitting = false, false
 	}
 	c := s.radio
 	s.mu.Unlock()
@@ -234,6 +316,7 @@ func (s *Service) haltTX() {
 		_, _ = c.Command(ctx, "xmit 0")
 		cc()
 	}
+	s.emitTX()
 }
 
 // nextSlot returns the start of the next slot with the given parity
@@ -323,6 +406,7 @@ func (s *Service) startTX(message string, freqHz float64, parity string) error {
 	slot := txStartSlot(mode, parity, now)
 
 	s.haltTX()
+	s.applyTXFilter(c, t, freqHz)
 	ctx, cancel := context.WithCancel(context.Background())
 	s.mu.Lock()
 	if s.tx != t {
