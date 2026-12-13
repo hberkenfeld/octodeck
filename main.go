@@ -52,7 +52,7 @@ func main() {
 		},
 	})
 
-	svc.SetEmitter(func(name string, data any) {
+	app.SetEmitter(svc, func(name string, data any) {
 		wapp.Event.Emit(name, data)
 	})
 

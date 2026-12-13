@@ -82,8 +82,9 @@ func New(configPath string, emit Emitter) (*Service, error) {
 	return s, nil
 }
 
-// SetEmitter replaces the event emitter (used once the Wails app exists).
-func (s *Service) SetEmitter(emit Emitter) {
+// SetEmitter replaces the service's event emitter (used once the Wails app
+// exists). It is a function, not a method, so it is not exposed to the UI.
+func SetEmitter(s *Service, emit Emitter) {
 	s.mu.Lock()
 	s.emit = emit
 	s.mu.Unlock()
