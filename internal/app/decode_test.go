@@ -173,7 +173,7 @@ func TestDecodePipeline(t *testing.T) {
 	}
 
 	// Upsample the 12 kHz recording to 24 kHz and send it as DAX packets.
-	pcm12 := readWAV16(t, "../decoder/ftx/testdata/test_01.wav")
+	pcm12 := readWAV16(t, "../decoder/ftx/testdata/bench/test_01.wav")
 	pcm24 := make([]int16, 0, 2*len(pcm12))
 	for i, v := range pcm12 {
 		next := v

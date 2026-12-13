@@ -46,7 +46,16 @@ Decoding is switched on per slice in the UI. For each slice OctoDeck (following 
 
 Each pipeline decimates to 12 kHz and cuts the audio into slots. 0.5 s before each slot boundary the slot (14.5 s for FT8, 7.0 s for FT4) is decoded; decodes go to the UI as `decode` events tagged with the slice letter. The C decoder shares a callsign hash table, so decodes run one after another (about 20 ms per busy FT8 slot).
 
-**Note:** ft8_lib finds fewer weak signals than WSJT-X (on its busy 20 m test file: 18 vs. 24 decodes).
+**Decoder quality:** measured with `go test ./internal/decoder/ftx -run BenchFull` and `OCTODECK_BENCH_DIR` pointing to ft8_lib's `test/wav/20m_busy` (38 busy 20 m recordings with WSJT-X reference output):
+
+| Setting | WSJT-X decodes found | Time per slot* |
+|---|---|---|
+| ft8_lib defaults, 1 pass | 64 % | 20 ms |
+| 3 passes with signal subtraction, time oversampling 4, 300 candidates, 50 LDPC iterations (default) | 82 % | ~0.4 s |
+
+\* single core of the build server. Decodes not in the WSJT-X output (~130) were checked by sample: valid calls and special-event calls shown differently by WSJT-X, no garbage.
+
+Signal subtraction (`subtract.go`): each decoded signal is re-synthesised from its tones, aligned in a complex baseband copy (375 Hz) over ±0.12 s and ±2 Hz, its per-symbol amplitude and phase are fitted, smoothed and the signal is subtracted; the remaining audio is decoded again. CI guards the result on 8 recordings (`testdata/bench`, baseline 83 %).
 
 ## Transmit
 

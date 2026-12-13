@@ -13,7 +13,7 @@ import (
 )
 
 // loadWAV reads a 16-bit mono PCM WAV file.
-func loadWAV(t *testing.T, path string) ([]float32, int) {
+func loadWAV(t testing.TB, path string) ([]float32, int) {
 	t.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -52,7 +52,7 @@ func loadWAV(t *testing.T, path string) ([]float32, int) {
 func TestDecodeFT8WAV(t *testing.T) {
 	// Busy 20 m recording from ft8_lib's test set; test_01.txt holds the
 	// WSJT-X reference output (24 messages).
-	samples, rate := loadWAV(t, "testdata/test_01.wav")
+	samples, rate := loadWAV(t, "testdata/bench/test_01.wav")
 	d, err := New(decoder.FT8)
 	if err != nil {
 		t.Fatal(err)
@@ -97,7 +97,7 @@ func TestUnsupportedMode(t *testing.T) {
 // output for the same recording.
 func TestSNRAgainstWSJTX(t *testing.T) {
 	ref := map[string]int{}
-	data, err := os.ReadFile("testdata/test_01.txt")
+	data, err := os.ReadFile("testdata/bench/test_01.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestSNRAgainstWSJTX(t *testing.T) {
 		}
 		ref[msg] = snr
 	}
-	samples, rate := loadWAV(t, "testdata/test_01.wav")
+	samples, rate := loadWAV(t, "testdata/bench/test_01.wav")
 	d, _ := New(decoder.FT8)
 	res, _ := d.Decode(samples, rate, time.Now())
 	var sum, sumAbs float64

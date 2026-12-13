@@ -61,9 +61,10 @@ func SymbolPeriod(mode decoder.Mode) float64 {
 	return ft8SymbolPeriod
 }
 
-// Synthesize turns tones into a GFSK audio waveform with base tone f0 (Hz)
-// at sampleRate. Port of synth_gfsk() from ft8_lib's demo/gen_ft8.c.
-func Synthesize(mode decoder.Mode, tones []uint8, f0 float64, sampleRate int) []float32 {
+// gfskPhase returns the phase trajectory of the GFSK signal for tones with
+// base frequency f0 (Hz) at sampleRate, and the samples per symbol. Port of
+// synth_gfsk() from ft8_lib's demo/gen_ft8.c.
+func gfskPhase(mode decoder.Mode, tones []uint8, f0 float64, sampleRate int) ([]float64, int) {
 	period := SymbolPeriod(mode)
 	bt := ft8SymbolBT
 	if mode == decoder.FT4 {
@@ -98,11 +99,23 @@ func Synthesize(mode decoder.Mode, tones []uint8, f0 float64, sampleRate int) []
 		dphi[j+nSym*nSps] += dphiPeak * pulse[j] * float64(tones[nSym-1])
 	}
 
-	out := make([]float32, nWave)
+	phase := make([]float64, nWave)
 	phi := 0.0
 	for k := 0; k < nWave; k++ {
-		out[k] = float32(math.Sin(phi))
+		phase[k] = phi
 		phi = math.Mod(phi+dphi[k+nSps], 2*math.Pi)
+	}
+	return phase, nSps
+}
+
+// Synthesize turns tones into a GFSK audio waveform with base tone f0 (Hz)
+// at sampleRate.
+func Synthesize(mode decoder.Mode, tones []uint8, f0 float64, sampleRate int) []float32 {
+	phase, nSps := gfskPhase(mode, tones, f0, sampleRate)
+	nWave := len(phase)
+	out := make([]float32, nWave)
+	for k, p := range phase {
+		out[k] = float32(math.Sin(p))
 	}
 	// Raised-cosine ramp on the first and last 1/8 symbol.
 	nRamp := nSps / 8

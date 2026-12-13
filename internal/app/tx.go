@@ -470,11 +470,15 @@ func (s *Service) setTXMessage(message string) error {
 func (s *Service) runTXLoop(ctx context.Context, c *flex.Client, t *txCtl, gen int, upd func(func(*TXState)), streamID uint32,
 	mode decoder.Mode, slot time.Time, watchdog time.Duration) {
 	defer upd(func(st *TXState) { st.Pending, st.Transmitting = false, false })
-	for {
+	// The audio is taken right before keying, so a message changed by the
+	// auto-sequence after the other station's slot is sent in this slot.
+	current := func() []float32 {
 		s.mu.Lock()
-		signal := t.signal
-		s.mu.Unlock()
-		if !s.runTX(ctx, c, upd, streamID, slot, signal) {
+		defer s.mu.Unlock()
+		return t.signal
+	}
+	for {
+		if !s.runTX(ctx, c, upd, streamID, slot, current) {
 			return
 		}
 		upd(func(st *TXState) { st.Count++ })
@@ -513,7 +517,7 @@ func (s *Service) setTXStateGen(t *txCtl, gen int, f func(st *TXState)) {
 
 // runTX keys the radio at the slot and streams the audio in real time. It
 // returns false if the transmission was cancelled or failed.
-func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXState)), streamID uint32, slot time.Time, signal []float32) bool {
+func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXState)), streamID uint32, slot time.Time, current func() []float32) bool {
 	keyAt := slot.Add(txKeyAt)
 	if now := s.clock(); now.After(keyAt) {
 		keyAt = now.Add(20 * time.Millisecond) // late start: key right away
@@ -521,6 +525,7 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 	if !sleepUntil(ctx, s.clock, keyAt) {
 		return false
 	}
+	signal := current()
 	// Audio timeline starts at keyAt: silence until the signal start.
 	// TX audio level from the settings: the FLEX's output power follows the
 	// DAX audio level, so 100 % gives the power set in SmartSDR.

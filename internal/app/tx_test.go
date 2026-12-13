@@ -222,6 +222,35 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	if st := s.TXState(); st.Count != 1 || !st.Pending {
 		t.Errorf("after first transmission: %+v (want count 1, pending next)", st)
 	}
+	pmu.Lock()
+	firstPackets := len(packets)
+	pmu.Unlock()
+	if late == 0 {
+		// A message changed while waiting for the next own slot (as the
+		// auto-sequence does) must go out in that slot.
+		if err := s.setTXMessage("CQ DA2E JO32"); err != nil {
+			t.Fatal(err)
+		}
+		deadline = time.Now().Add(20 * time.Second)
+		for time.Now().Before(deadline) {
+			emu.Lock()
+			n := len(sent)
+			emu.Unlock()
+			if n >= 2 {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		emu.Lock()
+		if len(sent) < 2 || sent[1].Message != "CQ DA2E JO32" {
+			t.Errorf("second transmission: %+v", sent)
+		}
+		sent = sent[:1]
+		emu.Unlock()
+		pmu.Lock()
+		packets = packets[:firstPackets] // the audio check below uses the first transmission
+		pmu.Unlock()
+	}
 	s.HaltTX()
 	time.Sleep(200 * time.Millisecond)
 	if st := s.TXState(); st.Pending || st.Transmitting {

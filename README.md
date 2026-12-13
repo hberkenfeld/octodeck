@@ -17,7 +17,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | FlexRadio connection via SmartSDR TCP API | ✅ connect, slice status |
 | Audio via network streams (VITA-49), no DAX driver | ✅ RX |
 | Multi-slice decoding (up to 8 slices on a FLEX-6700) | ✅ |
-| FT8, FT4 decoding | ✅ (ft8_lib) |
+| FT8, FT4 decoding | ✅ ft8_lib + own multi-pass signal subtraction: 82 % of WSJT-X decodes on a busy band (ft8_lib alone: 64 %) |
 | Transmit (TX audio via DAX TX stream, PTT via API), manual messages | ✅ first version |
 | Auto-sequence (answer on double-click, CQ with automatic replies), QSOs logged to Wavelog | ✅ first version |
 | SNR estimate in dB (calibrated against WSJT-X, ±2 dB) | ✅ |
