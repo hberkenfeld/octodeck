@@ -101,6 +101,10 @@ The service feeds the TX slice's decodes into the sequencer after each slot and 
 
 `bands.go` holds the usual dial frequencies (WSJT-X `models/FrequencyList.cpp`, entries for all regions / R1). `TuneBand` sends `slice tune <n> <MHz>` (autopan defaults to on) and `slice set <n> mode=DIGU` if needed; a transmission on that slice is stopped first and the occupancy history is cleared. `SetSliceMode` switches FT8/FT4: if the slice sits within 1 kHz of the old mode's usual frequency it moves to the new one on the same band, and a running decode restarts.
 
+## Caller queue
+
+In CQ mode `qso.Seq` keeps every station calling us (grid, report or bare call) in `Queue`, also while we work someone else. A queued station that calls CQ or sends to another station is dropped; one not heard for `tx.queueExpiryMin` (default 3) is dropped. After a QSO (RR73 sent / 73 received / give-up) `next()` takes the best caller by `tx.answerRule` (`first`: earliest first call, then SNR; `distance`: great circle from the locators, else the DXCC position from cty.dat; `strongest`) and sends it the report directly; only with an empty queue does CQ resume. At most `tx.queueMax` (≤ 3) stations wait. A station that re-sends its R-report while we are back on CQ gets RR73 again first. The UI can remove a caller or make it the next one (`QueueRemove`, `QueuePromote`).
+
 ## Free frequency
 
 `internal/spectrum` computes the band power per 25 Hz bin (200–3000 Hz, Welch FFT) of each decoded slot. Per slice and slot parity the last 4 slots are kept (slots in which we transmitted are skipped). A bin is busy if it is ≥ 3 dB above the noise floor (median) in any of them, or covered by a decoded signal. "Free" picks the centre of the widest free gap of ≥ 100 Hz between 300 and 2800 Hz in the selected TX period. The UI shows the profile as a colour strip per slice (`slice:occupancy` event).

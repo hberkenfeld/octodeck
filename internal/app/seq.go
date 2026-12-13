@@ -63,7 +63,80 @@ func (s *Service) newSeq(mode decoder.Mode) (*qso.Seq, error) {
 	if strings.TrimSpace(st.Callsign) == "" {
 		return nil, errors.New("own callsign is not set")
 	}
-	return &qso.Seq{MyCall: strings.ToUpper(st.Callsign), MyGrid: st.Grid, Mode: mode}, nil
+	q := &qso.Seq{MyCall: strings.ToUpper(st.Callsign), MyGrid: st.Grid, Mode: mode}
+	s.configureQueue(q)
+	return q, nil
+}
+
+// configureQueue applies the caller-queue settings to a sequence.
+func (s *Service) configureQueue(q *qso.Seq) {
+	cfg := s.GetConfig()
+	q.Rule = qso.AnswerRule(cfg.TX.AnswerRule)
+	q.QueueMax = cfg.TX.QueueMax
+	if q.QueueMax > 3 {
+		q.QueueMax = 3
+	}
+	q.QueueExpiry = time.Duration(cfg.TX.QueueExpiryMin) * time.Minute
+	myLat, myLon, myOK := qso.GridLatLon(cfg.Station.Grid)
+	q.Distance = func(call, grid string) float64 {
+		if !myOK {
+			return 0
+		}
+		if lat, lon, ok := qso.GridLatLon(grid); ok {
+			return qso.DistanceKm(myLat, myLon, lat, lon)
+		}
+		// No locator (direct report): use the DXCC entity's position.
+		if db := s.cty.Load(); db != nil {
+			if e, ok := db.Lookup(call); ok {
+				return qso.DistanceKm(myLat, myLon, e.Lat, e.Lon)
+			}
+		}
+		return 0
+	}
+}
+
+// SetAnswerRule sets which caller is worked first ("first", "distance",
+// "strongest"), saves it and applies it to a running CQ.
+func (s *Service) SetAnswerRule(rule string) error {
+	switch qso.AnswerRule(rule) {
+	case qso.AnswerFirst, qso.AnswerDistance, qso.AnswerStrongest:
+	default:
+		return fmt.Errorf("unknown answer rule %q", rule)
+	}
+	cfg := s.GetConfig()
+	cfg.TX.AnswerRule = rule
+	if err := s.SaveConfig(cfg); err != nil {
+		return err
+	}
+	s.seqMu.Lock()
+	if s.seq != nil {
+		s.seq.q.Rule = qso.AnswerRule(rule)
+	}
+	s.seqMu.Unlock()
+	s.updateSeqState()
+	return nil
+}
+
+// QueueRemove takes a caller out of the queue.
+func (s *Service) QueueRemove(call string) {
+	s.seqMu.Lock()
+	if s.seq != nil {
+		s.seq.q.RemoveCaller(call)
+	}
+	s.seqMu.Unlock()
+	s.updateSeqState()
+}
+
+// QueuePromote makes a queued caller the next one to be worked.
+func (s *Service) QueuePromote(call string) error {
+	s.seqMu.Lock()
+	ok := s.seq != nil && s.seq.q.PromoteCaller(call)
+	s.seqMu.Unlock()
+	if !ok {
+		return fmt.Errorf("%s is not in the queue", call)
+	}
+	s.updateSeqState()
+	return nil
 }
 
 func oppositeParity(m decoder.Mode, slot time.Time) string {
@@ -170,14 +243,17 @@ func (s *Service) stopSeq() {
 // updateSeqState copies the sequence state into the TX state for the UI.
 func (s *Service) updateSeqState() {
 	state, dx, cq := string(qso.Idle), "", false
+	var queue []qso.Caller
 	s.seqMu.Lock()
 	if s.seq != nil {
 		state, dx, cq = string(s.seq.q.State), s.seq.q.DXCall, s.seq.q.CQMode()
+		queue = append(queue, s.seq.q.Queue...)
 	}
 	s.seqMu.Unlock()
 	s.mu.Lock()
 	if s.tx != nil {
 		s.tx.state.QSOState, s.tx.state.DXCall, s.tx.state.CQ = state, dx, cq
+		s.tx.state.Queue = queue
 	}
 	s.mu.Unlock()
 	s.emitTX()

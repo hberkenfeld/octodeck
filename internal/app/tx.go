@@ -11,6 +11,7 @@ import (
 	"github.com/hberkenfeld/octodeck/internal/decoder"
 	"github.com/hberkenfeld/octodeck/internal/decoder/ftx"
 	"github.com/hberkenfeld/octodeck/internal/flex"
+	"github.com/hberkenfeld/octodeck/internal/qso"
 )
 
 // EventTXState carries a TXState whenever transmit state changes.
@@ -86,6 +87,8 @@ type TXState struct {
 	QSOState string `json:"qsoState"` // qso.State, "idle" when off
 	DXCall   string `json:"dxCall"`
 	CQ       bool   `json:"cq"` // auto-sequence started with CQ
+	// Queue lists callers waiting while we work someone (CQ mode).
+	Queue []qso.Caller `json:"queue"`
 }
 
 // txCtl is the transmit set-up for one slice. Guarded by Service.mu.
