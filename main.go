@@ -30,6 +30,7 @@ func init() {
 	application.RegisterEvent[app.QSOLogEntry](app.EventQSOLogged)
 	application.RegisterEvent[app.TXSent](app.EventTXSent)
 	application.RegisterEvent[app.Occupancy](app.EventOccupancy)
+	application.RegisterEvent[app.WorkedState](app.EventWorkedState)
 }
 
 func main() {
@@ -60,6 +61,7 @@ func main() {
 		wapp.Event.Emit(name, data)
 	})
 	app.StartCtyUpdate(svc)
+	app.StartWorkedSync(svc)
 
 	wapp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "OctoDeck",

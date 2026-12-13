@@ -41,6 +41,10 @@ func (c *Client) httpClient() *http.Client {
 }
 
 func (c *Client) post(ctx context.Context, path string, body any) ([]byte, error) {
+	return c.postLimit(ctx, path, body, 1<<20)
+}
+
+func (c *Client) postLimit(ctx context.Context, path string, body any, maxBytes int64) ([]byte, error) {
 	if c.BaseURL == "" || c.APIKey == "" {
 		return nil, errors.New("wavelog: URL and API key are required")
 	}
@@ -59,7 +63,7 @@ func (c *Client) post(ctx context.Context, path string, body any) ([]byte, error
 		return nil, err
 	}
 	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes))
 	if err != nil {
 		return nil, err
 	}
@@ -129,4 +133,54 @@ func (c *Client) AddQSO(ctx context.Context, q QSO) error {
 		return fmt.Errorf("wavelog: QSO not created: %s", strings.TrimSpace(string(data)))
 	}
 	return nil
+}
+
+// ExportPage is one answer of api/get_contacts_adif.
+type ExportPage struct {
+	ADIF   string // ADIF records, empty when there are no new QSOs
+	LastID int    // highest QSO ID returned; pass it as fetchFrom next time
+	Count  int    // number of QSOs returned
+}
+
+// ContactsADIF exports the QSOs of the given station locations with an ID
+// above fetchFrom (api/get_contacts_adif), at most limit QSOs.
+func (c *Client) ContactsADIF(ctx context.Context, stationIDs []int, fetchFrom, limit int) (ExportPage, error) {
+	if len(stationIDs) == 0 {
+		return ExportPage{}, errors.New("wavelog: station ID is required")
+	}
+	data, err := c.postLimit(ctx, "get_contacts_adif", map[string]any{
+		"key":         c.APIKey,
+		"station_id":  stationIDs,
+		"fetchfromid": fetchFrom,
+		"limit":       limit,
+	}, 64<<20)
+	if err != nil {
+		return ExportPage{}, err
+	}
+	var r struct {
+		Status       string          `json:"status"`
+		Reason       string          `json:"reason"`
+		LastID       json.RawMessage `json:"lastfetchedid"`
+		ExportedQSOs int             `json:"exported_qsos"`
+		ADIF         *string         `json:"adif"`
+	}
+	if err := json.Unmarshal(data, &r); err != nil {
+		return ExportPage{}, fmt.Errorf("wavelog: get_contacts_adif: %w", err)
+	}
+	if r.Status != "successful" {
+		return ExportPage{}, fmt.Errorf("wavelog: get_contacts_adif: %s %s", r.Status, r.Reason)
+	}
+	// lastfetchedid is a number, or the request's value echoed back.
+	var last int
+	if err := json.Unmarshal(r.LastID, &last); err != nil {
+		var str string
+		if json.Unmarshal(r.LastID, &str) == nil {
+			fmt.Sscan(str, &last)
+		}
+	}
+	p := ExportPage{LastID: last, Count: r.ExportedQSOs}
+	if r.ADIF != nil {
+		p.ADIF = *r.ADIF
+	}
+	return p, nil
 }

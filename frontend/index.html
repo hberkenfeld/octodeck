@@ -19,6 +19,7 @@
   <div class="status">
     <span id="utc" class="chip mono">--:--:--</span>
     <span id="clock" class="chip" data-i18n="clock.unknown"></span>
+    <span id="worked" class="chip off"></span>
     <span id="radio" class="chip off" data-i18n="radio.disconnected"></span>
     <button id="btn-connect" data-i18n="radio.connect"></button>
     <button id="btn-settings" class="icon" title="Settings">⚙</button>
@@ -78,6 +79,9 @@
     <label><span data-i18n="settings.wavelogUrl"></span><input name="wavelogUrl" placeholder="https://log.example.org" autocomplete="off"/></label>
     <label><span data-i18n="settings.wavelogKey"></span><input name="wavelogKey" type="password" autocomplete="off"/></label>
     <label><span data-i18n="settings.wavelogStation"></span><input name="wavelogStation" autocomplete="off"/></label>
+    <label><span data-i18n="settings.workedStations"></span><input name="workedStations" placeholder="1, 3" autocomplete="off"/></label>
+    <label><span data-i18n="settings.workedYear"></span><input name="workedYear" type="number" min="0" max="2100" step="1"/></label>
+    <label class="check"><input name="workedConfirmed" type="checkbox"/><span data-i18n="settings.workedConfirmed"></span></label>
     <label><span data-i18n="settings.ntp"></span><input name="ntpServer" autocomplete="off"/></label>
     <label><span data-i18n="settings.decodeMaxAge"></span><input name="decodeMaxAge" type="number" min="0" max="1440" step="1"/></label>
     <label class="check"><input name="logDecodes" type="checkbox"/><span data-i18n="settings.logDecodes"></span></label>
