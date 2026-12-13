@@ -79,6 +79,8 @@ type Service struct {
 	wlog       atomic.Pointer[worked.Log] // worked-before sets
 	workedKick chan struct{}
 	hunt       huntCtl
+	lateMu     sync.Mutex
+	late       lateReply                  // S&P call given up on, for a late answer
 	dx         atomic.Pointer[dxpedState] // DXpedition list
 	huntCallFn func(decoder.Decode) error // replaces huntCall in tests
 	bg         context.Context            // cancelled by Close
@@ -342,7 +344,6 @@ func (s *Service) resetRadioLocked() {
 
 // Disconnect stops all decoding and closes the radio connection, if any.
 func (s *Service) Disconnect() {
-	s.stopHunt("disconnected")
 	s.DisableTX()
 	s.mu.Lock()
 	var letters []string

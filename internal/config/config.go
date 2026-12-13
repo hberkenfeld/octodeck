@@ -32,9 +32,6 @@ type Hunt struct {
 	// Reasons that make a station worth calling: "dxcc", "zone", "dxccYear",
 	// "zoneYear", "dxccBand", "dxccMode".
 	Reasons []string `json:"reasons"`
-	// IdleMin stops hunting after this many minutes without activity in
-	// OctoDeck's window (the operator must be at the station). 0 = never.
-	IdleMin int `json:"idleMin"`
 	// BlockMin is how long a station is not called again after an attempt.
 	BlockMin int `json:"blockMin"`
 }
@@ -119,7 +116,7 @@ func Default() Config {
 		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true},
 		TX: TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
 			AnswerRule: "first", QueueMax: 3, QueueExpiryMin: 3},
-		Hunt: Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, IdleMin: 15, BlockMin: 5},
+		Hunt: Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, BlockMin: 5},
 	}
 }
 

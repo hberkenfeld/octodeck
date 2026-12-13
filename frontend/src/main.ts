@@ -528,17 +528,6 @@ async function toggleHunt() {
   }
 }
 
-// Auto-hunt runs only while the operator is at the station: any activity in
-// the window counts as presence (sent at most every 30 s).
-let lastPresence = 0;
-function presence() {
-  if (!huntOn) return;
-  const now = Date.now();
-  if (now - lastPresence < 30 * 1000) return;
-  lastPresence = now;
-  Service.HuntPresence().catch(() => {});
-}
-for (const ev of ["mousemove", "mousedown", "keydown", "wheel"]) window.addEventListener(ev, presence, { passive: true });
 
 // ---- Status -------------------------------------------------------------
 
@@ -606,7 +595,6 @@ async function openSettings() {
   f.txWatchdog.value = String(c.tx.watchdogMin);
   f.huntBlock.value = String(c.hunt?.blockMin ?? 5);
   f.queueExpiry.value = String(c.tx.queueExpiryMin ?? 3);
-  f.huntIdle.value = String(c.hunt?.idleMin ?? 15);
   f.txNarrow.checked = c.tx.narrowFilter;
   f.autoFreeCQ.checked = c.tx.autoFreeCQ;
   f.autoFreeAnswer.checked = c.tx.autoFreeAnswer ?? true;
@@ -642,7 +630,6 @@ function readForm() {
     hunt: {
       ...c.hunt,
       blockMin: Math.max(0, parseInt(f.huntBlock.value, 10) || 0),
-      idleMin: Math.max(0, parseInt(f.huntIdle.value, 10) || 0),
     },
     tx: { ...c.tx, watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked, autoFreeCQ: f.autoFreeCQ.checked, autoFreeAnswer: f.autoFreeAnswer.checked,
       queueExpiryMin: Math.max(0, parseInt(f.queueExpiry.value, 10) || 0), answerRule: selRule.value,

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"sort"
 	"strings"
 	"sync"
@@ -25,8 +24,8 @@ type HuntState struct {
 	Info    string   `json:"info,omitempty"` // last event, e.g. why hunting stopped
 }
 
-// Auto-hunt calls needed stations only while the operator is present: the
-// UI reports activity (HuntPresence); without it hunting stops.
+// The hunting mode is switched on and off only by the operator (button,
+// HALT); nothing else ends it.
 const huntDecideDelay = 300 * time.Millisecond // wait for the other slices' decodes
 
 // huntRank orders the reasons; lower is more important.
@@ -42,17 +41,16 @@ type huntCand struct {
 }
 
 type huntCtl struct {
-	mu       sync.Mutex
-	on       bool
-	reasons  map[string]bool
-	presence time.Time
-	blocked  map[string]time.Time // call → until
-	slot     time.Time            // slot of the buffered candidates
-	cands    []huntCand
-	timer    *time.Timer
-	state    HuntState
-	logged   bool // the QSO with state.Target / lastTarget was logged
-	last     string
+	mu      sync.Mutex
+	on      bool
+	reasons map[string]bool
+	blocked map[string]time.Time // call → until
+	slot    time.Time            // slot of the buffered candidates
+	cands   []huntCand
+	timer   *time.Timer
+	state   HuntState
+	logged  bool // the QSO with state.Target / lastTarget was logged
+	last    string
 }
 
 // SetAutoHunt switches automatic hunting on or off. Reasons selects what
@@ -74,7 +72,6 @@ func (s *Service) SetAutoHunt(on bool, reasons []string) HuntState {
 			list = append(list, r)
 		}
 	}
-	h.presence = s.clock()
 	h.cands = nil
 	h.state = HuntState{Enabled: on, Reasons: list}
 	if keep {
@@ -84,14 +81,6 @@ func (s *Service) SetAutoHunt(on bool, reasons []string) HuntState {
 	h.mu.Unlock()
 	s.emitHunt(st)
 	return st
-}
-
-// HuntPresence tells OctoDeck that the operator is at the station (the UI
-// calls it on mouse or keyboard activity).
-func (s *Service) HuntPresence() {
-	s.hunt.mu.Lock()
-	s.hunt.presence = s.clock()
-	s.hunt.mu.Unlock()
 }
 
 // HuntState returns the auto-hunt state.
@@ -178,16 +167,11 @@ func (s *Service) huntDecide() {
 	cands := h.cands
 	h.cands = nil
 	on := h.on
-	idle := s.clock().Sub(h.presence)
 	h.mu.Unlock()
 	if !on || len(cands) == 0 {
 		return
 	}
 	cfg := s.GetConfig()
-	if max := time.Duration(cfg.Hunt.IdleMin) * time.Minute; max > 0 && idle > max {
-		s.stopHunt(fmt.Sprintf("no activity at the station for %d min", cfg.Hunt.IdleMin))
-		return
-	}
 	if s.qsoBusy() {
 		return
 	}

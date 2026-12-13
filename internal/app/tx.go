@@ -59,6 +59,10 @@ func (s *Service) recordTX(slot time.Time) {
 	}
 }
 
+// minTXHz is the lowest TX audio frequency: below it audio harmonics and
+// the radio's filter edge get in the way.
+const minTXHz = 500
+
 const (
 	txRate = 24000 // DAX TX sample rate (reduced bandwidth)
 	// txKeyAt is when PTT is keyed and the audio stream starts, relative to
@@ -310,6 +314,7 @@ func (s *Service) restoreTXFilter(c *flex.Client, t *txCtl) {
 // the auto-sequence.
 func (s *Service) HaltTX() {
 	s.stopHunt("HALT")
+	s.forgetLateReply()
 	s.stopSeq()
 	s.haltTX()
 }
@@ -406,8 +411,8 @@ func (s *Service) txMode() (*txCtl, *flex.Client, decoder.Mode, error) {
 }
 
 func (s *Service) startTX(message string, freqHz float64, parity string) error {
-	if freqHz < 200 || freqHz > 3000 {
-		return fmt.Errorf("TX frequency %.0f Hz outside 200–3000 Hz", freqHz)
+	if freqHz < minTXHz || freqHz > 3000 {
+		return fmt.Errorf("TX frequency %.0f Hz outside %d–3000 Hz", freqHz, minTXHz)
 	}
 	t, c, mode, err := s.txMode()
 	if err != nil {
@@ -529,7 +534,6 @@ func (s *Service) runTXLoop(ctx context.Context, c *flex.Client, t *txCtl, gen i
 		if watchdog > 0 && slot.Sub(changed) >= watchdog {
 			upd(func(st *TXState) { st.Error = "watchdog" })
 			s.stopSeq()
-			s.stopHunt("TX watchdog")
 			return
 		}
 		upd(func(st *TXState) {
@@ -584,7 +588,6 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 	if err := s.checkRXAlive(); err != nil {
 		upd(func(st *TXState) { st.Error = err.Error() })
 		s.stopSeq()
-		s.stopHunt(err.Error())
 		return false, sigGen
 	}
 	cmdCtx, cancel := context.WithTimeout(ctx, 2*time.Second)

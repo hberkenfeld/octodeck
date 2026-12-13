@@ -31,7 +31,7 @@
     <h2>TX</h2>
     <div class="txrow">
       <label><span data-i18n="tx.freq"></span>
-        <input id="tx-freq" type="number" min="200" max="3000" step="1" value="1500" class="mono"/>
+        <input id="tx-freq" type="number" min="500" max="3000" step="1" value="1500" class="mono"/>
       </label>
       <button id="btn-tx-free" data-i18n="tx.free"></button>
       <label><span data-i18n="tx.period"></span>
@@ -133,7 +133,6 @@
     <label class="check"><input name="fakeSplit" type="checkbox"/><span data-i18n="settings.fakeSplit"></span></label>
     <label><span data-i18n="settings.queueExpiry"></span><input name="queueExpiry" type="number" min="0" max="60" step="1"/></label>
     <label><span data-i18n="settings.huntBlock"></span><input name="huntBlock" type="number" min="0" max="60" step="1"/></label>
-    <label><span data-i18n="settings.huntIdle"></span><input name="huntIdle" type="number" min="0" max="240" step="1"/></label>
     <label><span data-i18n="settings.txWatchdog"></span><input name="txWatchdog" type="number" min="0" max="60" step="1"/></label>
     <p id="settings-msg" class="msg"></p>
     <div class="actions">
