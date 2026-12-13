@@ -110,3 +110,47 @@ func TestClientRoundTrip(t *testing.T) {
 		t.Error("expected error after Close")
 	}
 }
+
+func TestKeepalive(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	got := make(chan string, 16)
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		conn.Write([]byte("V1.4.0.0\nH0000ABCD\n"))
+		sc := bufio.NewScanner(conn)
+		for sc.Scan() {
+			seq, cmd, _ := strings.Cut(strings.TrimPrefix(sc.Text(), "C"), "|")
+			got <- cmd
+			conn.Write([]byte("R" + seq + "|0|\n"))
+		}
+	}()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	c, err := Dial(ctx, ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if err := c.StartKeepalive(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if cmd := <-got; cmd != "keepalive enable" {
+		t.Fatalf("first command %q", cmd)
+	}
+	select {
+	case cmd := <-got:
+		if cmd != "ping" {
+			t.Errorf("expected ping, got %q", cmd)
+		}
+	case <-time.After(3 * time.Second):
+		t.Error("no ping within 3 s")
+	}
+}

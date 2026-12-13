@@ -31,6 +31,7 @@ type rxSlice struct {
 	setDax   bool // OctoDeck assigned the DAX channel and resets it on stop
 
 	mu      sync.Mutex // guards the fields below (UDP goroutine)
+	lastRX  time.Time  // arrival of the last audio packet
 	inRate  int
 	dec     *rx.Decimator
 	col     *rx.Collector
@@ -278,6 +279,7 @@ func (s *Service) handleVita(p flex.VitaPacket) {
 		r.mu.Unlock()
 		return
 	}
+	r.lastRX = now
 	if r.dec == nil || rate != r.inRate {
 		r.inRate = rate
 		r.dec = rx.NewDecimator(rate)
@@ -317,4 +319,11 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 			emit(EventRadioStatus, "decode log: "+err.Error())
 		}
 	}
+}
+
+// rxAlive reports whether the slice's DAX RX audio arrived recently.
+func (r *rxSlice) rxAlive(now time.Time, within time.Duration) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return !r.lastRX.IsZero() && now.Sub(r.lastRX) <= within
 }

@@ -216,6 +216,14 @@ func (s *Service) Connect() error {
 	}
 	// Transmit status (for the DAX TX audio source); not essential.
 	_, _ = c.Command(ctx, "sub tx all")
+	// Safety: the radio drops OctoDeck (and any transmission it keyed) if
+	// the pings stop for 15 s, e.g. when this computer hangs or the network
+	// fails.
+	if err := c.StartKeepalive(ctx); err != nil {
+		c.Close()
+		s.setState(RadioState{Host: host, Error: err.Error()})
+		return err
+	}
 	// DAX audio as 24 kHz 16-bit mono instead of 48 kHz float stereo.
 	_, _ = c.Command(ctx, "client set send_reduced_bw_dax=true")
 

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/binary"
 	"net"
 	"path/filepath"
@@ -53,6 +54,68 @@ func TestTxStartSlotLate(t *testing.T) {
 // TestTransmitFT4 keys a fake radio, captures the DAX TX packets on UDP
 // port 4991 and decodes the received audio.
 func TestTransmitFT4(t *testing.T) { testTransmitFT4(t, 0) }
+
+// feedRX simulates the TX slice's DAX RX stream (silence) until ctx ends,
+// so the "receive audio alive" check passes.
+func feedRX(ctx context.Context, s *Service) {
+	silence := make([]int16, 128)
+	for k := 0; ; k++ {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(20 * time.Millisecond):
+		}
+		if p, err := flex.ParseVita(daxPacket(0x04000008, k, silence)); err == nil {
+			s.handleVita(p)
+		}
+	}
+}
+
+// TestNoKeyWithoutRX: without receive audio OctoDeck must not key.
+func TestNoKeyWithoutRX(t *testing.T) {
+	radio := &fakeRadio{}
+	s, err := New(filepath.Join(t.TempDir(), "c.json"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := s.GetConfig()
+	cfg.Radio = config.Radio{Host: radio.serve(t)}
+	cfg.Display.LogDecodes = false
+	s.SaveConfig(cfg)
+	var clockOffset atomic.Int64
+	s.now = func() time.Time { return time.Now().Add(time.Duration(clockOffset.Load())) }
+	if err := s.Connect(); err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	deadline := time.Now().Add(2 * time.Second)
+	for len(s.Slices()) == 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := s.StartDecode("A", "FT4"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.EnableTX("A"); err != nil {
+		t.Fatal(err)
+	}
+	// Put the clock 0.3 s into a slot so the transmission starts at once.
+	real := time.Now()
+	clockOffset.Store(int64(decoder.FT4.SlotStart(real).Add(decoder.FT4.Period()).Sub(real) + 300*time.Millisecond))
+	slot := decoder.FT4.SlotStart(s.clock())
+	if err := s.Transmit("CQ DA2E JO31", 1200, oppositeParity(decoder.FT4, slot.Add(-decoder.FT4.Period()))); err != nil {
+		t.Fatal(err)
+	}
+	deadline = time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) && s.TXState().Error == "" {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if st := s.TXState(); st.Error != errRXLost.Error() || st.Transmitting {
+		t.Errorf("state = %+v, want error %q", st, errRXLost)
+	}
+	if strings.Contains(strings.Join(radio.commands(), "\n"), "xmit 1") {
+		t.Error("keyed without receive audio")
+	}
+}
 
 // TestTransmitFT4Late starts 0.6 s into the own slot: transmission begins
 // immediately instead of waiting for the next slot.
@@ -121,6 +184,9 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	if err := s.EnableTX("A"); err != nil {
 		t.Fatal(err)
 	}
+	rxCtx, rxStop := context.WithCancel(context.Background())
+	defer rxStop()
+	go feedRX(rxCtx, s)
 
 	// Shift the clock so that the next FT4 slot starts in 0.4 s, or (late)
 	// so that the current slot started `late` ago.
