@@ -90,6 +90,10 @@ type Seq struct {
 	Queue    []Caller
 	promoted string
 	lastNow  time.Time
+
+	// GaveUp is the station the sequence last gave up on (no answer after
+	// MaxRepeats), so a late answer can still be picked up.
+	GaveUp string
 }
 
 func (q *Seq) grid4() string {
@@ -378,6 +382,7 @@ func (q *Seq) OnTransmitted() Action {
 		return Action{Stop: true}
 	case SentGrid, SentReport, SentRRpt:
 		if q.sent >= MaxRepeats {
+			q.GaveUp = q.DXCall
 			if q.cq {
 				return q.next(q.lastNow)
 			}

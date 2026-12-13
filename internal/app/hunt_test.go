@@ -92,28 +92,29 @@ func TestHuntWaitsWhileBusy(t *testing.T) {
 	mu.Unlock()
 }
 
-func TestHuntStopsWithoutOperator(t *testing.T) {
+func TestHuntOnlyManualOff(t *testing.T) {
 	s, called, mu := newHuntService(t)
 	now := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
 	var cmu sync.Mutex
 	s.now = func() time.Time { cmu.Lock(); defer cmu.Unlock(); return now }
 	s.SetAutoHunt(true, nil)
+	// An hour without any operator activity: still hunting.
 	cmu.Lock()
-	now = now.Add(16 * time.Minute)
+	now = now.Add(time.Hour)
 	cmu.Unlock()
 	s.huntOnDecodes([]decoder.Decode{{Slice: "A", Slot: now, Message: "CQ VP8ABC GD18", New: []string{worked.NewDXCC}}}, now)
 	time.Sleep(huntDecideDelay + 200*time.Millisecond)
 	mu.Lock()
-	if len(*called) != 0 {
-		t.Errorf("called without operator: %v", *called)
+	if len(*called) != 1 {
+		t.Errorf("not called after an hour: %v", *called)
 	}
 	mu.Unlock()
-	if st := s.HuntState(); st.Enabled || st.Info == "" {
-		t.Errorf("state %+v", st)
+	// A finished QSO does not end it either.
+	s.stopSeq()
+	if st := s.HuntState(); !st.Enabled {
+		t.Errorf("hunting ended: %+v", st)
 	}
-
-	// HALT also ends hunting.
-	s.SetAutoHunt(true, nil)
+	// HALT (manual) does.
 	s.HaltTX()
 	if st := s.HuntState(); st.Enabled || st.Info != "HALT" {
 		t.Errorf("after HALT: %+v", st)

@@ -21,11 +21,12 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Transmit (TX audio via DAX TX stream, PTT via API), manual messages | ✅ first version |
 | Auto-sequence (answer on double-click, CQ with automatic replies), QSOs logged to Wavelog | ✅ first version |
 | SNR estimate in dB (calibrated against WSJT-X, ±2 dB) | ✅ |
-| Free-frequency suggestion for CQ, band occupancy strip per slice; CQ and answers to CQ / 73 go out on a free frequency automatically (settings) | ✅ |
+| Free-frequency suggestion (never below 500 Hz) for CQ, band occupancy strip per slice; CQ and answers to CQ / 73 go out on a free frequency automatically (settings) | ✅ |
 | DXCC country, continent and zones of CQ callers in the decode list (AD1C country file, updated weekly) | ✅ |
 | Worked-before from Wavelog + OctoDeck's own log: badges for new DXCC, new CQ zone, new DXCC / zone in a selectable year (DX Marathon), DXCC new on band / in mode; worked call greyed out | ✅ |
 | "Needed" view across all bands (new DXCC / zone / year / band / mode), double-click calls the station on its slice | ✅ |
-| Auto-hunt: calls needed stations automatically when no QSO is running, only while the operator is active in OctoDeck | ✅ first version |
+| Hunting mode (Jagdmodus): calls needed stations automatically when no QSO is running; switched on and off only by hand | ✅ first version |
+| A station that answers after the calls were given up is worked on automatically (within 3 min, if no other QSO runs) | ✅ |
 | Directed CQs (`CQ DX` from your own continent, `CQ NA`/`SA`/`OC`/`AS`/… elsewhere) are greyed out and never answered – not by double-click, auto-hunt or the auto-sequence | ✅ |
 | Band selection per slice (160 m – 2 m) with the usual FT8/FT4 frequencies (WSJT-X list, IARU R1); FT8 ↔ FT4 moves to the other mode's frequency and restarts decoding | ✅ |
 | Caller queue while calling CQ: up to 3 waiting stations, worked one after another without a new CQ; "Answer to": first caller / max. distance / strongest; callers expire after 3 min (setting) or when they work someone else | ✅ |
@@ -82,11 +83,11 @@ A read-only Wavelog API key is enough for loading; logging needs a read/write ke
 
 `CQ DX` is not answered when the caller is on your continent; `CQ EU`, `NA`, `SA`, `AF`, `AS`, `OC`, `AN` only when you are on that continent. Other additions (`CQ POTA`, `CQ TEST`, …) are open. Your continent comes from your callsign via cty.dat; for portable operation set it in the settings. The check is in the backend (`Answer`), so no way of answering bypasses it.
 
-## Auto-hunt
+## Hunting mode (Jagdmodus)
 
-**Auto-hunt** (button in the Needed panel) calls a needed station by itself whenever no QSO, CQ or manual transmission is running:
+The **hunting mode** (button „Jagdmodus“ in the Needed panel) calls a needed station by itself whenever no QSO, CQ or manual transmission is running:
 
-- Candidates: stations calling CQ or just ending a QSO (73/RR73), not worked on this band and mode, with a reason checked in the Needed filters (DXCC/zone, year, band/mode). Auto-hunt calls what the Needed view shows.
+- Candidates: stations calling CQ or just ending a QSO (73/RR73), not worked on this band and mode, with a reason checked in the Needed filters (DXCC/zone, year, band/mode). The hunting mode calls what the Needed view shows.
 - After a hunted QSO (logged or not) hunting goes on with the next needed station; the status shows the last result.
 - Priority: new DXCC > new zone > new DXCC this year > new zone this year > band > mode; then SNR. All slices compete.
 - Directed CQs are never answered when they are not for you (see below).

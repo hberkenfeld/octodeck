@@ -292,7 +292,13 @@ func (s *Service) afterTransmit(t *txCtl, gen int, stale bool) bool {
 		return false
 	}
 	if sq != nil {
+		sq.q.GaveUp = ""
 		a = sq.q.OnTransmitted()
+		if g := sq.q.GaveUp; g != "" && !sq.q.CQMode() {
+			s.lateMu.Lock()
+			s.late = lateReply{call: g, letter: sq.letter, freqHz: sq.freqHz, at: s.clock()}
+			s.lateMu.Unlock()
+		}
 	}
 	s.seqMu.Unlock()
 	if sq == nil {
@@ -391,4 +397,56 @@ func (s *Service) appendADIF(q wavelog.QSO) error {
 	}
 	_, err = f.WriteString(q.ADIF() + "\n")
 	return err
+}
+
+// lateReply remembers the station a search-and-pounce call gave up on.
+type lateReply struct {
+	call   string
+	letter string
+	freqHz float64
+	at     time.Time
+}
+
+// lateReplyWindow is how long after giving up a late answer is picked up.
+const lateReplyWindow = 3 * time.Minute
+
+// pickUpLateReply continues a QSO when the station we gave up on answers
+// after all, unless another QSO runs or is being started.
+func (s *Service) pickUpLateReply(letter string, res []decoder.Decode) {
+	s.lateMu.Lock()
+	l := s.late
+	s.lateMu.Unlock()
+	if l.call == "" || l.letter != letter || s.clock().Sub(l.at) > lateReplyWindow {
+		return
+	}
+	me := strings.ToUpper(s.GetConfig().Station.Callsign)
+	for _, d := range res {
+		p, ok := qso.Parse(d.Message)
+		if !ok || p.CQ || p.To != me || p.From != l.call {
+			continue
+		}
+		if s.qsoBusy() {
+			return
+		}
+		s.lateMu.Lock()
+		s.late = lateReply{}
+		s.lateMu.Unlock()
+		if st := s.TXState(); !st.Enabled || st.Slice != letter {
+			if err := s.EnableTX(letter); err != nil {
+				s.emit(EventRadioStatus, "late answer from "+l.call+": "+err.Error())
+				return
+			}
+		}
+		if err := s.Answer(d, l.freqHz); err != nil {
+			s.emit(EventRadioStatus, "late answer from "+l.call+": "+err.Error())
+		}
+		return
+	}
+}
+
+// forgetLateReply drops a remembered call (HALT).
+func (s *Service) forgetLateReply() {
+	s.lateMu.Lock()
+	s.late = lateReply{}
+	s.lateMu.Unlock()
 }

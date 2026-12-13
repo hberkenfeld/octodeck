@@ -381,6 +381,7 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 		emit(EventDecode, res[i])
 	}
 	s.seqOnDecodes(r.letter, res)
+	s.pickUpLateReply(r.letter, res)
 	s.huntOnDecodes(res, slot.Start)
 	s.updateOccupancy(r, slot, res)
 	if logDecodes {
@@ -443,7 +444,7 @@ func (s *Service) FreeFrequency(letter, parity string) (float64, error) {
 		p = 1
 	}
 	r.mu.Lock()
-	f, ok := r.occ[p].Free(300, 2800, 100, signalWidth(r.mode))
+	f, ok := r.occ[p].Free(minTXHz, 2800, 100, signalWidth(r.mode))
 	n := r.occ[p].Slots()
 	r.mu.Unlock()
 	if n == 0 {
@@ -453,7 +454,7 @@ func (s *Service) FreeFrequency(letter, parity string) (float64, error) {
 		// Busy band: no 100 Hz gap. Take the quietest place instead of
 		// failing (CQ and answers would otherwise stay where they are).
 		r.mu.Lock()
-		f, ok = r.occ[p].Quietest(300, 2800, signalWidth(r.mode))
+		f, ok = r.occ[p].Quietest(minTXHz, 2800, signalWidth(r.mode))
 		r.mu.Unlock()
 		if !ok {
 			return 0, errors.New("no free gap of 100 Hz found")
