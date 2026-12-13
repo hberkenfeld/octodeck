@@ -28,6 +28,7 @@ func init() {
 	application.RegisterEvent[app.SliceInfo](app.EventSliceUpdate)
 	application.RegisterEvent[app.TXState](app.EventTXState)
 	application.RegisterEvent[app.QSOLogEntry](app.EventQSOLogged)
+	application.RegisterEvent[app.TXSent](app.EventTXSent)
 }
 
 func main() {

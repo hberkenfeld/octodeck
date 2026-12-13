@@ -83,11 +83,15 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	radio := &fakeRadio{}
 	var emu sync.Mutex
 	var states []TXState
+	var sent []TXSent
 	s, err := New(filepath.Join(t.TempDir(), "c.json"), func(name string, data any) {
-		if name == EventTXState {
-			emu.Lock()
+		emu.Lock()
+		defer emu.Unlock()
+		switch name {
+		case EventTXState:
 			states = append(states, data.(TXState))
-			emu.Unlock()
+		case EventTXSent:
+			sent = append(sent, data.(TXSent))
 		}
 	})
 	if err != nil {
@@ -232,5 +236,8 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	emu.Unlock()
 	if !sawTX {
 		t.Error("no transmitting state emitted")
+	}
+	if len(sent) != 1 || sent[0].Message != "CQ DA2E JO31" || sent[0].Slice != "A" || !sent[0].Slot.Equal(slotStart) {
+		t.Errorf("tx:sent events = %+v (slot %v)", sent, slotStart)
 	}
 }

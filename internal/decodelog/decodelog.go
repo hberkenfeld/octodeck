@@ -4,8 +4,12 @@
 // File: <dir>/decodes-YYYY-MM.txt, one line per decode, fields separated
 // by whitespace (UTC):
 //
-//	2026-12-13 11:23:15  B  14.074000  FT8   12   0.1   350  SP6AXW R2AVT RRR
-//	date       time      slice dial-MHz mode score dt  audio-Hz message
+//	2026-12-13 11:23:15  B  14.074000  FT8    -7   0.1   350  SP6AXW R2AVT RRR
+//	date       time      slice dial-MHz mode  dB   dt  audio-Hz message
+//
+// Own transmissions are marked with "TX" instead of dB and DT:
+//
+//	2026-12-13 11:23:30  B  14.074000  FT8   TX          1500  SP6AXW DA2E -07
 //
 // The layout is similar to WSJT-X's ALL.TXT but not identical.
 package decodelog
@@ -16,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/hberkenfeld/octodeck/internal/decoder"
 )
@@ -35,6 +40,28 @@ func Line(d decoder.Decode, dialMHz float64) string {
 	t := d.Slot.UTC()
 	return fmt.Sprintf("%s  %s  %10.6f  %-6s %4d %5.1f %5.0f  %s",
 		t.Format("2006-01-02 15:04:05"), d.Slice, dialMHz, d.Mode, d.SNR, d.DT, d.FreqHz, d.Message)
+}
+
+// TXLine formats one own transmission.
+func TXLine(slice, mode string, slot time.Time, dialMHz, freqHz float64, message string) string {
+	return fmt.Sprintf("%s  %s  %10.6f  %-6s %4s %5s %5.0f  %s",
+		slot.UTC().Format("2006-01-02 15:04:05"), slice, dialMHz, mode, "TX", "", freqHz, message)
+}
+
+// WriteTX appends one own transmission.
+func (l *Logger) WriteTX(slice, mode string, slot time.Time, dialMHz, freqHz float64, message string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	month := slot.UTC().Format("2006-01")
+	if l.f == nil || month != l.month {
+		if err := l.openLocked(month); err != nil {
+			return err
+		}
+	}
+	if _, err := l.w.WriteString(TXLine(slice, mode, slot, dialMHz, freqHz, message) + "\n"); err != nil {
+		return err
+	}
+	return l.w.Flush()
 }
 
 // Write appends a batch of decodes (one slot) and flushes the file.
