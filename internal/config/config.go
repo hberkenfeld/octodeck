@@ -99,7 +99,7 @@ func Default() Config {
 		Clock:    Clock{NTPServer: "pool.ntp.org"},
 		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true},
 		TX:       TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true},
-		Hunt:     Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, IdleMin: 15, BlockMin: 10},
+		Hunt:     Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, IdleMin: 15, BlockMin: 5},
 	}
 }
 
@@ -132,6 +132,11 @@ func Load(path string) (Config, error) {
 		return cfg, err
 	}
 	err = json.Unmarshal(data, &cfg)
+	// The first version used 10 min, which was too long in practice; files
+	// saved with that default move to the new one.
+	if cfg.Hunt.BlockMin == 10 {
+		cfg.Hunt.BlockMin = 5
+	}
 	return cfg, err
 }
 

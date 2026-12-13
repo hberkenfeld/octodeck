@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -29,5 +30,19 @@ func TestLoadSave(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, cfg) {
 		t.Errorf("got %+v, want %+v", got, cfg)
+	}
+}
+
+func TestHuntBlockMigration(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "c.json")
+	if err := os.WriteFile(path, []byte(`{"hunt":{"blockMin":10,"idleMin":15}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil || cfg.Hunt.BlockMin != 5 {
+		t.Errorf("blockMin = %d, %v", cfg.Hunt.BlockMin, err)
+	}
+	if Default().Hunt.BlockMin != 5 {
+		t.Error("default must be 5 min")
 	}
 }
