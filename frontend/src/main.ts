@@ -32,18 +32,23 @@ function renderSlices() {
       <header>
         <span class="slice-id">${s}</span><span class="slice-freq mono">—</span><span class="slice-mode">—</span>
         <span class="slice-rx">
+          <label class="slice-filter" title="CQ / 73"><input type="checkbox" class="slice-cqonly"/> CQ/73</label>
           <select class="slice-dmode"><option>FT8</option><option>FT4</option></select>
           <button class="slice-toggle" data-i18n="slice.decode"></button>
         </span>
       </header>
+      <div class="decodes-wrap">
       <table class="decodes mono">
         <thead><tr>
           <th data-i18n="decode.time"></th><th data-i18n="decode.snr"></th><th data-i18n="decode.dt"></th>
           <th data-i18n="decode.freq"></th><th data-i18n="decode.msg"></th>
         </tr></thead>
         <tbody><tr class="empty"><td colspan="5" data-i18n="slices.empty"></td></tr></tbody>
-      </table>`;
+      </table>
+      </div>`;
     panel.querySelector(".slice-toggle")!.addEventListener("click", () => toggleDecode(s));
+    const cqOnly = panel.querySelector(".slice-cqonly") as HTMLInputElement;
+    cqOnly.addEventListener("change", () => panel.classList.toggle("cq-only", cqOnly.checked));
     root.appendChild(panel);
   }
   applyTranslations(root);
@@ -133,6 +138,7 @@ function flushDecodes(letter: string) {
       tr.appendChild(td);
     }
     if (/^CQ\b/.test(d.message)) tr.classList.add("cq");
+    if (/^CQ\b/.test(d.message) || /\b(RR)?73$/.test(d.message)) tr.classList.add("cq73");
     frag.appendChild(tr);
   }
   if (body.rows.length > 0) {

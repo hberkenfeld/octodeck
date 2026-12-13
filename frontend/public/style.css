@@ -83,3 +83,11 @@ dialog input, dialog select {
 
 .decodes tr.cq td:last-child { color: var(--ok); }
 .decodes tr.slot-sep td { padding: 0; height: 0; border-top: 1px solid #34507a; }
+
+/* Decode table scrolls inside the panel; header stays visible. */
+.decodes-wrap { max-height: 22rem; overflow-y: auto; }
+.decodes thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+
+/* "CQ/73" view filter: hide everything except CQ calls and 73/RR73. */
+.slice.cq-only tbody tr:not(.cq73):not(.slot-sep):not(.empty) { display: none; }
+.slice-filter { display: flex; align-items: center; gap: .2rem; font-size: .75rem; color: var(--muted); cursor: pointer; }
