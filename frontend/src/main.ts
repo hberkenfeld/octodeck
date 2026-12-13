@@ -33,6 +33,7 @@ function renderSlices() {
         <span class="slice-id">${s}</span><span class="slice-freq mono">—</span><span class="slice-mode">—</span>
         <span class="slice-rx">
           <label class="slice-filter" title="CQ / 73"><input type="checkbox" class="slice-cqonly"/> CQ/73</label>
+          <select class="slice-band" title="Band"><option value="">—</option></select>
           <select class="slice-dmode"><option>FT8</option><option>FT4</option></select>
           <button class="slice-toggle" data-i18n="slice.decode"></button>
           <button class="slice-cq" title="CQ">CQ</button>
@@ -49,6 +50,11 @@ function renderSlices() {
       </table>
       </div>`;
     panel.querySelector(".slice-toggle")!.addEventListener("click", () => toggleDecode(s));
+    const bandSel = panel.querySelector(".slice-band") as HTMLSelectElement;
+    fillBands(bandSel);
+    bandSel.addEventListener("change", () => tuneBand(s, bandSel.value));
+    const modeSel = panel.querySelector(".slice-dmode") as HTMLSelectElement;
+    modeSel.addEventListener("change", () => setSliceMode(s, modeSel.value));
     panel.querySelector(".slice-cq")!.addEventListener("click", () => callCQ(s));
     const cqOnly = panel.querySelector(".slice-cqonly") as HTMLInputElement;
     cqOnly.addEventListener("change", () => panel.classList.toggle("cq-only", cqOnly.checked));
@@ -64,6 +70,56 @@ type SliceInfo = {
 };
 
 const decoding = new Set<string>();
+
+// ---- Bands ----------------------------------------------------------------
+
+type BandEntry = { band: string; ft8: number; ft4: number };
+let bandPlan: BandEntry[] = [];
+
+// Band edges (MHz), wide enough for all IARU regions; used to show the band
+// of the current frequency.
+const BAND_EDGES: Record<string, [number, number]> = {
+  "160m": [1.8, 2.0], "80m": [3.5, 4.0], "60m": [5.25, 5.45], "40m": [7.0, 7.3], "30m": [10.1, 10.15],
+  "20m": [14.0, 14.35], "17m": [18.068, 18.168], "15m": [21.0, 21.45], "12m": [24.89, 24.99],
+  "10m": [28.0, 29.7], "6m": [50.0, 54.0], "2m": [144.0, 148.0],
+};
+
+function bandOf(mhz: number): string {
+  for (const [b, [lo, hi]] of Object.entries(BAND_EDGES)) if (mhz >= lo && mhz <= hi) return b;
+  return "";
+}
+
+function fillBands(sel: HTMLSelectElement) {
+  for (const b of bandPlan) {
+    if (sel.querySelector(`option[value="${b.band}"]`)) continue;
+    const o = document.createElement("option");
+    o.value = b.band;
+    o.textContent = b.band;
+    sel.appendChild(o);
+  }
+}
+
+// Tunes a slice to the usual frequency of the band for its mode.
+async function tuneBand(letter: string, band: string) {
+  if (!band) return;
+  const panel = document.getElementById(`slice-${letter}`)!;
+  const mode = (panel.querySelector(".slice-dmode") as HTMLSelectElement).value;
+  try {
+    await Service.TuneBand(letter, band, mode);
+  } catch (err) {
+    appendLog(`${t("error")} (${letter}): ${err}`);
+  }
+}
+
+// FT8 ↔ FT4: moves to the other mode's usual frequency if the slice is on
+// one, and restarts decoding.
+async function setSliceMode(letter: string, mode: string) {
+  try {
+    await Service.SetSliceMode(letter, mode);
+  } catch (err) {
+    appendLog(`${t("error")} (${letter}): ${err}`);
+  }
+}
 
 async function toggleDecode(letter: string) {
   const panel = document.getElementById(`slice-${letter}`)!;
@@ -88,7 +144,9 @@ function updateSlice(s: SliceInfo) {
   panel.classList.toggle("decoding", s.decoding);
   const sel = panel.querySelector(".slice-dmode") as HTMLSelectElement;
   if (s.decoding && s.decodeMode) sel.value = s.decodeMode;
-  sel.disabled = s.decoding;
+  const bandSel = panel.querySelector(".slice-band") as HTMLSelectElement;
+  bandSel.value = s.inUse ? bandOf(s.freqMHz) : "";
+  bandSel.disabled = !s.inUse;
   const btn = panel.querySelector(".slice-toggle") as HTMLButtonElement;
   btn.dataset.i18n = s.decoding ? "slice.stop" : "slice.decode";
   btn.textContent = t(btn.dataset.i18n as any);
@@ -765,6 +823,11 @@ function applyDisplay(d: { decodeMaxAgeMin: number }) {
 }
 
 async function init() {
+  try {
+    bandPlan = await Service.BandPlan();
+  } catch {
+    bandPlan = [];
+  }
   renderSlices();
   const cfg = await Service.GetConfig();
   setLang((cfg.language as Lang) || "de");
