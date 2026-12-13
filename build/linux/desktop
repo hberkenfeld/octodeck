@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=OctoDeck
+Comment=FT8/FT4/MSK144 client for FlexRadio
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/octodeck.exe %u
+Terminal=false
+Type=Application
+Icon=octodeck.exe
+Categories=Utility;
+StartupWMClass=octodeck.exe
+
+ 
