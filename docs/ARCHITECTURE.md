@@ -56,7 +56,7 @@ TX is switched on for one decoding slice in DIGU mode ("Enable TX"):
 2. `transmit set dax=1` (TX audio from DAX), restored to the previous value when TX is switched off (read from `sub tx all` status)
 3. `dax audio set <ch> slice=<n> tx=1`, `stream create type=dax_tx`
 
-A transmission (`Transmit(message, freq, period)`) encodes the text with ft8_lib, synthesises GFSK audio at 24 kHz (port of ft8_lib's `synth_gfsk`), keys the radio with `xmit 1` at slot + 0.2 s and streams the audio as reduced-bandwidth DAX TX packets (128 samples, 16-bit, same layout as nDAX) to UDP 4991, paced in real time with 40 ms lead. The signal starts at slot + 0.5 s. `xmit 0` follows when the audio has played out. HALT (button or ESC) cancels immediately and sends `xmit 0`.
+A transmission (`Transmit(message, freq, period)`) encodes the text with ft8_lib, synthesises GFSK audio at 24 kHz (port of ft8_lib's `synth_gfsk`), keys the radio with `xmit 1` at slot + 0.2 s and streams the audio as reduced-bandwidth DAX TX packets (128 samples, 16-bit, same layout as nDAX) to UDP 4991, paced in real time with 40 ms lead. The signal starts at slot + 0.5 s. `xmit 0` follows when the audio has played out. The message is repeated in every own period (every second slot) until HALT (button or ESC), a new message, or the TX watchdog (default 6 minutes, settings). A double-click on a decode enables TX on that slice if needed and starts answering immediately.
 
 Not yet verified on a real radio: TX latency of the DAX path and the audio level (`txLevel` = 0.5; RF power is set in SmartSDR).
 

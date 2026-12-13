@@ -219,6 +219,7 @@ async function openSettings() {
   f.ntpServer.value = c.clock.ntpServer;
   f.decodeMaxAge.value = String(c.display.decodeMaxAgeMin);
   f.logDecodes.checked = c.display.logDecodes;
+  f.txWatchdog.value = String(c.tx.watchdogMin);
   elMsg.textContent = "";
   dlgSettings.showModal();
 }
@@ -239,6 +240,7 @@ function readForm() {
       decodeMaxAgeMin: Math.max(0, parseInt(f.decodeMaxAge.value, 10) || 0),
       logDecodes: f.logDecodes.checked,
     },
+    tx: { watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0) },
   };
 }
 
@@ -271,7 +273,7 @@ async function testWavelog() {
 
 type TXState = {
   enabled: boolean; slice: string; transmitting: boolean; pending: boolean;
-  message: string; freqHz: number; mode: string; slot: string; error: string;
+  message: string; freqHz: number; mode: string; slot: string; count: number; error: string;
 };
 
 const selTXSlice = $<HTMLSelectElement>("tx-slice");
@@ -305,11 +307,14 @@ function showTX(st: TXState) {
   selTXSlice.disabled = st.enabled;
   if (st.enabled && st.slice) selTXSlice.value = st.slice;
   elTXStatus.classList.remove("on", "warn", "tx");
-  if (st.error) {
+  if (st.error === "watchdog") {
+    elTXStatus.textContent = t("tx.watchdog");
+    elTXStatus.classList.add("warn");
+  } else if (st.error) {
     elTXStatus.textContent = `${t("error")}: ${st.error}`;
     elTXStatus.classList.add("warn");
   } else if (st.transmitting) {
-    elTXStatus.textContent = `${t("tx.sending")} · ${st.message}`;
+    elTXStatus.textContent = `${t("tx.sending")} (${st.count + 1}) · ${st.message}`;
     elTXStatus.classList.add("tx");
   } else if (st.pending) {
     const hhmmss = new Date(st.slot).toISOString().substring(11, 19).replace(/:/g, "");
@@ -351,8 +356,10 @@ async function haltTX() {
 
 const GRID = /^[A-R]{2}[0-9]{2}([A-X]{2})?$/;
 
-// Builds the first reply to a decoded message and selects the opposite period.
-function replyTo(d: Decode) {
+// Builds the first reply to a decoded message, selects the opposite period
+// and starts transmitting right away (enabling TX on the decode's slice if
+// needed), like a double-click in WSJT-X with "double-click sets Tx enable".
+async function replyTo(d: Decode) {
   const tok = d.message.split(/\s+/).filter(Boolean);
   let call = "";
   if (tok[0] === "CQ") {
@@ -365,7 +372,20 @@ function replyTo(d: Decode) {
   inTXMsg.value = [call, station.callsign || "MYCALL", grid].filter(Boolean).join(" ");
   const slotIdx = Math.floor(new Date(d.slot).getTime() / (d.mode === "FT4" ? 7500 : 15000));
   selParity.value = slotIdx % 2 === 0 ? "odd" : "even";
-  if (!txEnabled && decoding.has(d.slice)) selTXSlice.value = d.slice;
+  if (!station.callsign) {
+    appendLog(`${t("error")}: ${t("tx.noCall")}`);
+    return;
+  }
+  try {
+    if (!txEnabled || txSlice !== d.slice) {
+      if (txEnabled) await Service.DisableTX();
+      selTXSlice.value = d.slice;
+      await Service.EnableTX(d.slice);
+    }
+    await sendTX();
+  } catch (err) {
+    appendLog(`${t("error")} (TX): ${err}`);
+  }
 }
 
 function fillCQ() {

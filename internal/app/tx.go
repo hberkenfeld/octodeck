@@ -39,7 +39,8 @@ type TXState struct {
 	Message      string  `json:"message"`
 	FreqHz       float64 `json:"freqHz"`
 	Mode         string  `json:"mode"`
-	Slot         string  `json:"slot"` // RFC 3339 start of the TX slot
+	Slot         string  `json:"slot"`  // RFC 3339 start of the next/current TX slot
+	Count        int     `json:"count"` // transmissions of this message so far
 	Error        string  `json:"error"`
 }
 
@@ -51,6 +52,7 @@ type txCtl struct {
 	prevDax  string // "transmit dax" before OctoDeck changed it ("" = unknown)
 
 	cancel context.CancelFunc // current or pending transmission
+	gen    int                // incremented per Transmit; stale loops do not touch state
 	state  TXState
 }
 
@@ -206,8 +208,9 @@ func nextSlot(m decoder.Mode, parity string, earliest time.Time) time.Time {
 	return start
 }
 
-// Transmit sends message once on audio frequency freqHz in the next slot of
-// the given parity ("even" or "odd").
+// Transmit sends message on audio frequency freqHz in every slot of the
+// given parity ("even" or "odd"), starting with the next one, until HaltTX
+// or the TX watchdog stops it (as WSJT-X does with "Enable Tx").
 func (s *Service) Transmit(message string, freqHz float64, parity string) error {
 	if freqHz < 200 || freqHz > 3000 {
 		return fmt.Errorf("TX frequency %.0f Hz outside 200–3000 Hz", freqHz)
@@ -246,33 +249,64 @@ func (s *Service) Transmit(message string, freqHz float64, parity string) error 
 		return errors.New("TX was disabled")
 	}
 	t.cancel = cancel
-	t.state.Pending, t.state.Transmitting = true, false
+	t.gen++
+	gen := t.gen
+	t.state.Pending, t.state.Transmitting, t.state.Count = true, false, 0
 	t.state.Message, t.state.FreqHz, t.state.Mode = strings.ToUpper(message), freqHz, string(mode)
 	t.state.Slot, t.state.Error = slot.UTC().Format(time.RFC3339), ""
 	streamID := t.streamID
 	s.mu.Unlock()
 	s.emitTX()
 
-	go s.runTX(ctx, c, t, streamID, slot, signal)
+	watchdog := time.Duration(s.GetConfig().TX.WatchdogMin) * time.Minute
+	upd := func(f func(st *TXState)) { s.setTXStateGen(t, gen, f) }
+	go s.runTXLoop(ctx, c, upd, streamID, mode, slot, signal, watchdog)
 	return nil
 }
 
-func (s *Service) setTXState(t *txCtl, f func(st *TXState)) {
+// runTXLoop transmits in every second slot until ctx ends or the watchdog
+// time has passed since the first transmission.
+func (s *Service) runTXLoop(ctx context.Context, c *flex.Client, upd func(func(*TXState)), streamID uint32,
+	mode decoder.Mode, slot time.Time, signal []float32, watchdog time.Duration) {
+	defer upd(func(st *TXState) { st.Pending, st.Transmitting = false, false })
+	first := slot
+	for {
+		if !s.runTX(ctx, c, upd, streamID, slot, signal) {
+			return
+		}
+		upd(func(st *TXState) { st.Count++ })
+		slot = slot.Add(2 * mode.Period())
+		if watchdog > 0 && slot.Sub(first) >= watchdog {
+			upd(func(st *TXState) { st.Error = "watchdog" })
+			return
+		}
+		upd(func(st *TXState) {
+			st.Pending, st.Transmitting = true, false
+			st.Slot = slot.UTC().Format(time.RFC3339)
+		})
+	}
+}
+
+// setTXStateGen updates the TX state if t is still the active set-up and
+// gen is its current transmission.
+func (s *Service) setTXStateGen(t *txCtl, gen int, f func(st *TXState)) {
 	s.mu.Lock()
-	if s.tx == t {
+	ok := s.tx == t && t.gen == gen
+	if ok {
 		f(&t.state)
 	}
 	s.mu.Unlock()
-	s.emitTX()
+	if ok {
+		s.emitTX()
+	}
 }
 
-// runTX keys the radio at the slot and streams the audio in real time.
-func (s *Service) runTX(ctx context.Context, c *flex.Client, t *txCtl, streamID uint32, slot time.Time, signal []float32) {
-	defer s.setTXState(t, func(st *TXState) { st.Pending, st.Transmitting = false, false })
-
+// runTX keys the radio at the slot and streams the audio in real time. It
+// returns false if the transmission was cancelled or failed.
+func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXState)), streamID uint32, slot time.Time, signal []float32) bool {
 	keyAt := slot.Add(txKeyAt)
 	if !sleepUntil(ctx, s.clock, keyAt) {
-		return
+		return false
 	}
 	// Audio timeline starts at keyAt: silence until the signal start.
 	lead := int((txSignalAt - txKeyAt).Seconds() * txRate)
@@ -285,10 +319,10 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, t *txCtl, streamID 
 	_, err := cmd(cmdCtx, c, "xmit 1")
 	cancel()
 	if err != nil {
-		s.setTXState(t, func(st *TXState) { st.Error = err.Error() })
-		return
+		upd(func(st *TXState) { st.Error = err.Error() })
+		return false
 	}
-	s.setTXState(t, func(st *TXState) { st.Pending, st.Transmitting = false, true })
+	upd(func(st *TXState) { st.Pending, st.Transmitting = false, true })
 	defer func() {
 		ctx2, cancel2 := context.WithTimeout(context.Background(), 2*time.Second)
 		_, _ = c.Command(ctx2, "xmit 0")
@@ -305,16 +339,16 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, t *txCtl, streamID 
 			chunk = append(chunk, make([]float32, per-len(chunk))...)
 		}
 		if !sleepUntil(ctx, s.clock, keyAt.Add(time.Duration(k)*pktDur-txLead)) {
-			return
+			return false
 		}
 		buf = flex.BuildDAXTXPacket(buf, streamID, uint8(k), chunk)
 		if err := c.SendVita(buf); err != nil {
-			s.setTXState(t, func(st *TXState) { st.Error = err.Error() })
-			return
+			upd(func(st *TXState) { st.Error = err.Error() })
+			return false
 		}
 	}
 	// Let the radio play out its buffer before unkeying.
-	sleepUntil(ctx, s.clock, keyAt.Add(time.Duration(len(audio))*time.Second/txRate))
+	return sleepUntil(ctx, s.clock, keyAt.Add(time.Duration(len(audio))*time.Second/txRate))
 }
 
 // sleepUntil waits until clock() reaches t. It returns false if ctx ends.

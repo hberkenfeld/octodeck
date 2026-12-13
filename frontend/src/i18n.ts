@@ -31,6 +31,7 @@ const de = {
   "settings.ntp": "NTP-Server",
   "settings.decodeMaxAge": "Dekodierungen ausblenden nach (Minuten, 0 = nie)",
   "settings.logDecodes": "Alle Dekodierungen in Datei protokollieren",
+  "settings.txWatchdog": "TX-Watchdog: Wiederholung stoppen nach (Minuten, 0 = nie)",
   "settings.save": "Speichern",
   "settings.saved": "Gespeichert",
   "settings.testWavelog": "Wavelog testen",
@@ -49,7 +50,9 @@ const de = {
   "tx.ready": "TX bereit",
   "tx.pending": "Wartet auf",
   "tx.sending": "SENDET",
-  "tx.hint": "Doppelklick auf eine Dekodierung füllt Antwort und Durchgang aus. ESC = HALT. Sendeleistung in SmartSDR einstellen.",
+  "tx.watchdog": "TX-Watchdog hat gestoppt",
+  "tx.noCall": "Erst eigenes Rufzeichen in den Einstellungen eintragen",
+  "tx.hint": "„Senden“ wiederholt die Nachricht in jedem eigenen Durchgang bis HALT. Doppelklick auf eine Dekodierung antwortet sofort (TX wird dafür freigegeben). ESC = HALT. Sendeleistung in SmartSDR einstellen.",
   "error": "Fehler",
 };
 
@@ -83,6 +86,7 @@ const en: Record<keyof typeof de, string> = {
   "settings.ntp": "NTP server",
   "settings.decodeMaxAge": "Hide decodes after (minutes, 0 = never)",
   "settings.logDecodes": "Write all decodes to a log file",
+  "settings.txWatchdog": "TX watchdog: stop repeating after (minutes, 0 = never)",
   "settings.save": "Save",
   "settings.saved": "Saved",
   "settings.testWavelog": "Test Wavelog",
@@ -101,7 +105,9 @@ const en: Record<keyof typeof de, string> = {
   "tx.ready": "TX ready",
   "tx.pending": "Waiting for",
   "tx.sending": "TRANSMITTING",
-  "tx.hint": "Double-click a decode to fill in the reply and period. ESC = HALT. Set TX power in SmartSDR.",
+  "tx.watchdog": "TX watchdog stopped",
+  "tx.noCall": "Enter your callsign in the settings first",
+  "tx.hint": "\"Send\" repeats the message in every own period until HALT. Double-click a decode to answer right away (enables TX). ESC = HALT. Set TX power in SmartSDR.",
   "error": "Error",
 };
 
