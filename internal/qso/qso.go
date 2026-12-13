@@ -100,6 +100,10 @@ type Seq struct {
 	// Mode): after the Fox's report the R-report goes out on the Fox's
 	// frequency, and the QSO is complete with the Fox's RR73 (no 73).
 	Hound bool
+
+	// Other is the station worked on the second stream (multi-answer): it is
+	// not queued or taken over by this sequence.
+	Other string
 }
 
 func (q *Seq) grid4() string {
@@ -283,7 +287,7 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 					continue
 				}
 				switch {
-				case p.To == me && !p.CQ && p.From != q.DXCall && (isGrid(p.Extra) || p.Extra == "" || isReport(p.Extra)):
+				case p.To == me && !p.CQ && p.From != q.DXCall && p.From != q.Other && (isGrid(p.Extra) || p.Extra == "" || isReport(p.Extra)):
 					q.noteCaller(p, d, now)
 				case p.To != me && q.queueIndex(p.From) >= 0:
 					q.dropCaller(p.From)
@@ -298,7 +302,7 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 		// finish that QSO first.
 		for _, d := range decodes {
 			for _, p := range ParseAll(d.Message) {
-				if p.To == me && isRReport(p.Extra) {
+				if p.To == me && isRReport(p.Extra) && p.From != q.Other {
 					q.DXCall = p.From
 					a, _ := q.onReply(p, d, now)
 					return a

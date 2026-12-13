@@ -31,6 +31,8 @@ const de = {
   "settings.fakeSplit": "Fake Split: Audio immer 1500–2000 Hz, Sendefrequenz über XIT (überschreibt eigenes XIT)",
   "settings.queueExpiry": "Warteschlange: Anrufer verfallen nach Minuten ohne Signal (0 = nie)",
   "queue.rule": "Antworten an", "queue.first": "Erster Anrufer", "queue.distance": "Größte Entfernung", "queue.strongest": "Stärkstes Signal",
+  "multi.label": "Mehrfach (2)", "multi.hint": "Zweiten Anrufer parallel auf eigenem Stream arbeiten (MSHV-Stil, je −6 dB). Nicht auf den Standard-FT8/FT4-Frequenzen.",
+  "multi.second": "2. QSO",
   "queue.title": "Warteschlange", "queue.empty": "leer", "queue.chipHint": "Klick: entfernen · Doppelklick: als Nächstes",
   "settings.continent": "Eigener Kontinent (für CQ DX / CQ NA …)", "settings.continentAuto": "automatisch aus Rufzeichen",
   "needed.title": "Needed – alle Bänder",
@@ -134,6 +136,8 @@ const en: Record<keyof typeof de, string> = {
   "settings.fakeSplit": "Fake split: audio always 1500–2000 Hz, TX frequency via XIT (overrides your own XIT)",
   "settings.queueExpiry": "Queue: callers expire after minutes not heard (0 = never)",
   "queue.rule": "Answer to", "queue.first": "First caller", "queue.distance": "Max. distance", "queue.strongest": "Strongest signal",
+  "multi.label": "Multi (2)", "multi.hint": "Work a second caller at the same time on its own stream (MSHV style, −6 dB each). Not on the standard FT8/FT4 frequencies.",
+  "multi.second": "2nd QSO",
   "queue.title": "Queue", "queue.empty": "empty", "queue.chipHint": "Click: remove · double-click: next",
   "settings.continent": "Own continent (for CQ DX / CQ NA …)", "settings.continentAuto": "automatic from callsign",
   "needed.title": "Needed – all bands",
@@ -230,5 +234,8 @@ export function t(key: Key): string {
 export function applyTranslations(root: ParentNode = document) {
   root.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
     el.textContent = t(el.dataset.i18n as Key);
+  });
+  root.querySelectorAll<HTMLElement>("[data-i18n-title]").forEach((el) => {
+    el.title = t(el.dataset.i18nTitle as Key);
   });
 }

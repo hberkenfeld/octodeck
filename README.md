@@ -50,7 +50,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 |---|---|
 | MVP | FLEX connection, one slice, FT8 decoding, manual QSO, Wavelog logging |
 | 1 | Multi-slice, FT4, auto-sequencing |
-| 2 | Multi-answer, filters, worked-before, packages for all platforms |
+| 2 | Multi-answer ✓, filters ✓, worked-before ✓, packages for all platforms |
 | 3 | MSK144 |
 | Later | FT2, further modes |
 
@@ -93,6 +93,18 @@ OctoDeck decodes the DXpedition message type (i3=0, n3=1) that a Fox – and MSH
 - **MSHV multi-stream DX** (not Fox/Hound): compound answers are handled like normal ones on your own frequency, with 73 at the end.
 - A Fox call whose hash is not known yet (`<...>`) is accepted as the DX of a running QSO.
 - SuperFox is not decoded yet.
+
+## Multi-answer (MSHV-style, 2 streams)
+
+With **Multi (2)** in the TX bar switched on, OctoDeck works the next caller
+of your CQ from the queue at the same time as the current QSO: the second
+QSO goes out on its own audio stream 60 Hz (FT4: 100 Hz) above the first.
+Both streams share the TX power, so each is sent 6 dB weaker; while a CQ
+runs with multi-answer the level stays at −6 dB per stream. The second QSO
+is logged like any other and ends after its RR73. Like MSHV's multi-stream
+it is **not used on the standard FT8/FT4 frequencies** (it takes more
+bandwidth) – OctoDeck shows a hint there and works single-stream. Default:
+off.
 
 ## Hunting mode (Jagdmodus)
 

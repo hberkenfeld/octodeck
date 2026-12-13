@@ -740,7 +740,7 @@ async function suggestFree() {
 
 type TXState = {
   enabled: boolean; slice: string; transmitting: boolean; pending: boolean;
-  message: string; freqHz: number; mode: string; slot: string; count: number; error: string; warning?: string; txAnt?: string;
+  message: string; freqHz: number; mode: string; slot: string; count: number; error: string; warning?: string; txAnt?: string; multi?: boolean; message2?: string; dxCall2?: string;
   qsoState: string; dxCall: string; cq: boolean; queue?: QueueEntry[] | null;
 };
 
@@ -805,7 +805,8 @@ function refreshTXSlices() {
 function qsoText(st: TXState): string {
   if (!st.qsoState || st.qsoState === "idle") return "";
   const key = ("qso." + st.qsoState) as any;
-  return ` · ${t(key)}${st.dxCall ? " " + st.dxCall : ""}`;
+  const second = st.dxCall2 ? ` · ${t("multi.second" as any)}: ${st.message2 || st.dxCall2}` : "";
+  return ` · ${t(key)}${st.dxCall ? " " + st.dxCall : ""}${second}`;
 }
 
 function showTX(st: TXState) {
@@ -935,6 +936,15 @@ const selRule = $<HTMLSelectElement>("answer-rule");
 selRule.addEventListener("change", () =>
   Service.SetAnswerRule(selRule.value).catch((err: any) => appendLog(`${t("error")}: ${err}`)),
 );
+const chkMulti = $<HTMLInputElement>("multi-answer");
+chkMulti.addEventListener("change", async () => {
+  try {
+    const hint = await Service.SetMultiAnswer(chkMulti.checked);
+    if (hint) appendLog(`⚠ ${hint}`);
+  } catch (err) {
+    appendLog(`${t("error")}: ${err}`);
+  }
+});
 $("btn-tx-halt").addEventListener("click", haltTX);
 $("btn-tx-free").addEventListener("click", suggestFree);
 selParity.addEventListener("change", redrawOccupancy);
@@ -1019,6 +1029,7 @@ async function init() {
     station = cfg.station;
     inTXLevel.value = String(cfg.tx.levelPct || 90);
     selRule.value = (cfg.tx as any).answerRule || "first";
+    chkMulti.checked = !!(cfg.tx as any).multiAnswer;
     elTXLevelVal.textContent = `${inTXLevel.value} %`;
   });
   setInterval(ageDecodes, 10 * 1000);

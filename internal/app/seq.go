@@ -56,6 +56,7 @@ type seqState struct {
 	q      *qso.Seq
 	letter string
 	freqHz float64
+	aux    *qso.Seq // second QSO (multi-answer), nil when none
 }
 
 func (s *Service) newSeq(mode decoder.Mode) (*qso.Seq, error) {
@@ -201,7 +202,7 @@ func (s *Service) Answer(d decoder.Decode, freqHz float64) error {
 	s.seqMu.Unlock()
 	if a.Log != nil {
 		// Double-click on a final message (e.g. "ME DX RR73") completes the QSO.
-		go s.logCompleted(sq, *a.Log)
+		go s.logCompleted(sq, sq.freqHz, *a.Log)
 	}
 	if err := s.startTX(a.Message, freqHz, oppositeParity(mode, d.Slot)); err != nil {
 		s.stopSeq()
@@ -255,18 +256,23 @@ func (s *Service) stopSeq() {
 
 // updateSeqState copies the sequence state into the TX state for the UI.
 func (s *Service) updateSeqState() {
-	state, dx, cq := string(qso.Idle), "", false
+	state, dx, dx2, cq := string(qso.Idle), "", "", false
 	var queue []qso.Caller
 	s.seqMu.Lock()
 	if s.seq != nil {
 		state, dx, cq = string(s.seq.q.State), s.seq.q.DXCall, s.seq.q.CQMode()
 		queue = append(queue, s.seq.q.Queue...)
+		if s.seq.aux != nil {
+			dx2 = s.seq.aux.DXCall
+		}
 	}
 	s.seqMu.Unlock()
+	multi := s.multiActive()
 	s.mu.Lock()
 	if s.tx != nil {
 		s.tx.state.QSOState, s.tx.state.DXCall, s.tx.state.CQ = state, dx, cq
 		s.tx.state.Queue = queue
+		s.tx.state.DXCall2, s.tx.state.Multi = dx2, multi
 	}
 	s.mu.Unlock()
 	s.emitTX()
@@ -281,27 +287,80 @@ func (s *Service) seqOn(letter string) bool {
 
 // seqOnDecodes feeds the decodes of the TX slice into the auto-sequence.
 func (s *Service) seqOnDecodes(letter string, decodes []decoder.Decode) {
+	multiOK := s.multiAllowed() == nil
+	now := s.clock()
 	s.seqMu.Lock()
 	sq := s.seq
-	var a qso.Action
+	var a, a2 qso.Action
+	var aux *qso.Seq
 	if sq != nil && sq.letter == letter {
-		a = sq.q.OnDecodes(decodes, s.clock())
+		a = sq.q.OnDecodes(decodes, now)
+		if sq.aux != nil {
+			aux = sq.aux
+			a2 = aux.OnDecodes(decodes, now)
+		} else if multiOK {
+			if x, act, ok := sq.q.TakeSecond(now); ok {
+				sq.aux, aux, a2 = x, x, act
+			}
+		}
 	}
 	s.seqMu.Unlock()
-	if sq != nil {
-		s.applySeq(sq, a, false)
+	if sq == nil || sq.letter != letter {
+		return
 	}
+	s.applySeq(sq, a, false)
+	if aux != nil {
+		s.applyAux(sq, aux, a2)
+	}
+}
+
+// applyAux carries out an action of the second QSO (multi-answer).
+func (s *Service) applyAux(sq *seqState, aux *qso.Seq, a qso.Action) {
+	if a.Log != nil {
+		s.mu.Lock()
+		f := sq.freqHz
+		if s.tx != nil && s.tx.audio2 > 0 {
+			f += s.tx.audio2 - s.tx.audioHz
+		}
+		s.mu.Unlock()
+		go s.logCompleted(sq, f, *a.Log)
+	}
+	if a.Message != "" {
+		if err := s.setTXMessage2(a.Message); err != nil {
+			s.emit(EventRadioStatus, "multi-answer: "+err.Error())
+		}
+	}
+	if a.Stop {
+		s.seqMu.Lock()
+		if sq.aux == aux {
+			sq.aux = nil
+			sq.q.Other = ""
+		}
+		s.seqMu.Unlock()
+		if err := s.setTXMessage2(""); err != nil {
+			s.emit(EventRadioStatus, "multi-answer: "+err.Error())
+		}
+	}
+	s.updateSeqState()
 }
 
 // afterTransmit is called by the TX loop after each transmission. It
 // returns true if transmitting should stop. stale means the slot went out
 // with an older message than the sequence now wants; it is not counted.
-func (s *Service) afterTransmit(t *txCtl, gen int, stale bool) bool {
+func (s *Service) afterTransmit(t *txCtl, gen int, stale, stale2 bool) bool {
 	s.seqMu.Lock()
 	sq := s.seq
-	var a qso.Action
+	var a, a2 qso.Action
+	var aux *qso.Seq
+	if sq != nil && sq.aux != nil && !stale2 {
+		aux = sq.aux
+		a2 = aux.OnTransmitted()
+	}
 	if stale {
 		s.seqMu.Unlock()
+		if aux != nil {
+			s.applyAux(sq, aux, a2)
+		}
 		return false
 	}
 	if sq != nil {
@@ -317,13 +376,16 @@ func (s *Service) afterTransmit(t *txCtl, gen int, stale bool) bool {
 	if sq == nil {
 		return false
 	}
+	if aux != nil {
+		s.applyAux(sq, aux, a2)
+	}
 	s.applySeq(sq, a, true)
 	return a.Stop
 }
 
 func (s *Service) applySeq(sq *seqState, a qso.Action, fromTXLoop bool) {
 	if a.Log != nil {
-		go s.logCompleted(sq, *a.Log)
+		go s.logCompleted(sq, sq.freqHz, *a.Log)
 	}
 	if a.FreqHz > 0 {
 		// Hound: the R-report goes out where the Fox called us.
@@ -345,7 +407,7 @@ func (s *Service) applySeq(sq *seqState, a qso.Action, fromTXLoop bool) {
 	s.updateSeqState()
 }
 
-func (s *Service) logCompleted(sq *seqState, l qso.Logged) {
+func (s *Service) logCompleted(sq *seqState, freqHz float64, l qso.Logged) {
 	s.mu.Lock()
 	var dial float64
 	if s.tx != nil {
@@ -354,7 +416,7 @@ func (s *Service) logCompleted(sq *seqState, l qso.Logged) {
 	emit := s.emit
 	s.mu.Unlock()
 
-	freq := int64(math.Round(dial*1e6 + sq.freqHz))
+	freq := int64(math.Round(dial*1e6 + freqHz))
 	entry := QSOLogEntry{
 		Call: l.Call, Grid: l.Grid, Mode: string(l.Mode), Band: wavelog.BandForHz(freq),
 		RSTSent: l.RSTSent, RSTRcvd: l.RSTRcvd, TimeOff: l.TimeOff.UTC().Format(time.RFC3339),

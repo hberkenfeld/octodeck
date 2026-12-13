@@ -28,14 +28,14 @@ func TestStaleTransmissionNotCounted(t *testing.T) {
 		t.Fatalf("after R-report: %+v %s", a, q.State)
 	}
 	// The slot that just ended still carried the report.
-	if s.afterTransmit(nil, 0, true) {
+	if s.afterTransmit(nil, 0, true, false) {
 		t.Fatal("stale slot stopped TX")
 	}
 	if q.State != qso.SentRR73 {
 		t.Fatalf("stale slot counted: state %s", q.State)
 	}
 	// Now RR73 really went out: back to CQ.
-	s.afterTransmit(nil, 0, false)
+	s.afterTransmit(nil, 0, false, false)
 	if q.State != qso.CallingCQ {
 		t.Errorf("after RR73 sent: %s", q.State)
 	}

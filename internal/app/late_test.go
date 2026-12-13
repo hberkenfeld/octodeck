@@ -83,7 +83,7 @@ func TestGaveUpRecorded(t *testing.T) {
 	q.Answer(decoder.Decode{Message: "CQ DL1ABC JO62"}, s.clock())
 	s.seq = &seqState{q: q, letter: "B", freqHz: 1700}
 	for i := 0; i < qso.MaxRepeats; i++ {
-		s.afterTransmit(nil, 0, false)
+		s.afterTransmit(nil, 0, false, false)
 	}
 	if s.late.call != "DL1ABC" || s.late.letter != "B" || s.late.freqHz != 1700 {
 		t.Errorf("give-up not recorded: %+v", s.late)
