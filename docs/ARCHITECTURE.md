@@ -8,9 +8,9 @@ FLEX 6000/8000 ── TCP 4992: commands / status ──┐
                                                  ▼
                                    ┌────────── Go backend ──────────┐
                                    │ internal/flex     radio API     │
-                                   │ internal/audio    VITA-49 → PCM │  (planned)
+                                   │ internal/rx       DAX → slots   │
                                    │ internal/decoder  FT8/FT4/MSK   │
-                                   │ internal/qso      sequencer, TX │  (planned)
+                                   │ internal/qso      sequencer     │
                                    │ internal/wavelog  Wavelog API   │
                                    │ internal/clock    NTP check     │
                                    │ internal/config   settings      │
@@ -29,7 +29,7 @@ FLEX 6000/8000 ── TCP 4992: commands / status ──┐
 | `internal/flex` (VITA/UDP) | ✅ | VITA-49 parser, `client udpport`, DAX audio (24 kHz int16 mono with `send_reduced_bw_dax`, or 48 kHz float stereo). |
 | `internal/rx` | ✅ | Decimation to 12 kHz, cutting the stream into slots (sample count + wall clock, re-aligned on drift). |
 | `internal/decoder` | ✅ FT8/FT4 | `Decoder` interface, slot timing. `decoder/ftx`: [ft8_lib](https://github.com/kgoba/ft8_lib) (MIT) vendored in `csrc/`, compiled via cgo. MSK144 later. |
-| `internal/qso` | planned | Auto-sequencing, auto-CQ, multi-answer, TX scheduling on slot boundaries. |
+| `internal/qso` | ✅ | Auto-sequence (S&P and CQ), caller queue with answer rules, Hound mode (Fox/Hound), multi-answer second QSO (`TakeSecond`). TX timing and the two-stream mix are in `internal/app/tx.go`. |
 | `internal/wavelog` | ✅ | ADIF record builder, `POST /index.php/api/qso`, key check via `/api/version`. |
 | `internal/cty` | ✅ | AD1C country file (`cty.dat`): parser with overrides (`=`, `()`, `[]`, `{}`, `<>`, `~~`), lookup for portable forms (`KH6/DL1T`, `UA1ABC/9`, `/P`, `/QRP`; `/MM` and `/AM` have no entity). WAE-only entities (`*`, e.g. Sicily) are skipped, so lookups give the ARRL DXCC entity. Embedded copy plus weekly download of `bigcty/cty.dat` into the settings directory; a download replaces the file only after it parses with ≥300 entities. |
 | `internal/worked` | ✅ | Worked-before sets (call, call+band, call+band+mode, entity all time / per band / per mode / per year, CQ zone all time / per year) and the check that returns the reasons a station is new. |
