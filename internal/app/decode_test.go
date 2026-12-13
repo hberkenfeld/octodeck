@@ -21,6 +21,8 @@ import (
 type fakeRadio struct {
 	mu   sync.Mutex
 	cmds []string
+
+	noXITStatus bool // do not report XIT changes (radio ignoring them)
 }
 
 func (f *fakeRadio) commands() []string {
@@ -60,6 +62,12 @@ func (f *fakeRadio) serve(t *testing.T) string {
 				reply = "04000008"
 			case command == "stream create type=dax_tx":
 				reply = "84000001"
+			case strings.HasPrefix(command, "slice set 0 xit_"):
+				// Like the radio: echo the new XIT in a slice status.
+				kv := strings.TrimPrefix(command, "slice set 0 ")
+				if !f.noXITStatus {
+					conn.Write([]byte("S3BC57EBD|slice 0 " + kv + "\n"))
+				}
 			}
 			conn.Write([]byte("R" + seq + "|0|" + reply + "\n"))
 		}
