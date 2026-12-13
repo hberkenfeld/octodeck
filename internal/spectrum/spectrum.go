@@ -205,3 +205,34 @@ func (o *Occupancy) Free(lowHz, highHz, minWidthHz, sigWidthHz float64) (freq fl
 	f := gapLow + (gapWidth-sigWidthHz)/2
 	return math.Round(f/10) * 10, true
 }
+
+// Quietest returns the start frequency of the quietest stretch of
+// sigWidthHz between lowHz and highHz. It is the fallback when the band is
+// too busy for a free gap: the least occupied place is still better than
+// staying on top of another signal.
+func (o *Occupancy) Quietest(lowHz, highHz, sigWidthHz float64) (freq float64, ok bool) {
+	if len(o.power) == 0 {
+		return 0, false
+	}
+	prof := o.Profile()
+	lo, hi := BinOf(lowHz), BinOf(highHz-BinHz)
+	if lo < 0 || hi < 0 {
+		return 0, false
+	}
+	n := int(math.Ceil(sigWidthHz/BinHz)) + 1 // signal plus a guard bin
+	if hi-lo+1 < n {
+		return 0, false
+	}
+	best, bestSum := -1, math.Inf(1)
+	for b := lo; b+n-1 <= hi; b++ {
+		sum := 0.0
+		for i := b; i < b+n; i++ {
+			sum += prof[i]
+		}
+		if sum < bestSum {
+			best, bestSum = b, sum
+		}
+	}
+	f := StartHz + float64(best)*BinHz + (float64(n)*BinHz-sigWidthHz)/2
+	return math.Round(f/10) * 10, true
+}
