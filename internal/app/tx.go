@@ -18,8 +18,6 @@ const EventTXState = "tx:state"
 
 const (
 	txRate = 24000 // DAX TX sample rate (reduced bandwidth)
-	// txLevel is the TX audio amplitude (0–1). Power is set in SmartSDR.
-	txLevel = 0.5
 	// txKeyAt is when PTT is keyed and the audio stream starts, relative to
 	// the slot start. The FT8/FT4 signal itself starts at 0.5 s.
 	txKeyAt = 200 * time.Millisecond
@@ -398,13 +396,16 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 		return false
 	}
 	// Audio timeline starts at keyAt: silence until the signal start.
+	// TX audio level from the settings: the FLEX's output power follows the
+	// DAX audio level, so 100 % gives the power set in SmartSDR.
+	level := float32(s.GetConfig().TX.LevelPct) / 100
 	lead := 0
 	if d := slot.Add(txSignalAt).Sub(keyAt); d > 0 {
 		lead = int(d.Seconds() * txRate)
 	}
 	audio := make([]float32, lead+len(signal)+txRate/10)
 	for i, v := range signal {
-		audio[lead+i] = v * txLevel
+		audio[lead+i] = v * level
 	}
 
 	cmdCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
@@ -459,4 +460,15 @@ func sleepUntil(ctx context.Context, clock func() time.Time, t time.Time) bool {
 		case <-time.After(d):
 		}
 	}
+}
+
+// SetTXLevel sets the TX audio level in percent (1–100) and saves it. It
+// applies from the next transmission on.
+func (s *Service) SetTXLevel(pct int) error {
+	if pct < 1 || pct > 100 {
+		return fmt.Errorf("TX level %d %% outside 1–100", pct)
+	}
+	cfg := s.GetConfig()
+	cfg.TX.LevelPct = pct
+	return s.SaveConfig(cfg)
 }

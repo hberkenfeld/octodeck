@@ -242,7 +242,7 @@ function readForm() {
       decodeMaxAgeMin: Math.max(0, parseInt(f.decodeMaxAge.value, 10) || 0),
       logDecodes: f.logDecodes.checked,
     },
-    tx: { watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0) },
+    tx: { watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value) },
   };
 }
 
@@ -288,6 +288,8 @@ const inTXFreq = $<HTMLInputElement>("tx-freq");
 const selParity = $<HTMLSelectElement>("tx-parity");
 const inTXMsg = $<HTMLInputElement>("tx-msg");
 const elTXStatus = $("tx-status");
+const inTXLevel = $<HTMLInputElement>("tx-level");
+const elTXLevelVal = $("tx-level-val");
 let txEnabled = false;
 let txSlice = "";
 let station = { callsign: "", grid: "" };
@@ -406,6 +408,14 @@ async function callCQ(letter: string) {
 
 $("btn-tx-send").addEventListener("click", sendTX);
 $("btn-tx-halt").addEventListener("click", haltTX);
+inTXLevel.addEventListener("input", () => { elTXLevelVal.textContent = `${inTXLevel.value} %`; });
+inTXLevel.addEventListener("change", async () => {
+  try {
+    await Service.SetTXLevel(Number(inTXLevel.value));
+  } catch (err) {
+    appendLog(`${t("error")} (TX): ${err}`);
+  }
+});
 inTXMsg.addEventListener("keydown", (e) => { if (e.key === "Enter") sendTX(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") haltTX(); });
 
@@ -449,6 +459,8 @@ async function init() {
   setLang((cfg.language as Lang) || "de");
   applyDisplay(cfg.display);
   station = cfg.station;
+  inTXLevel.value = String(cfg.tx.levelPct || 90);
+  elTXLevelVal.textContent = `${inTXLevel.value} %`;
   setInterval(ageDecodes, 10 * 1000);
   showTX(await Service.TXState());
   showRadio(await Service.RadioState());
