@@ -1,0 +1,336 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/hberkenfeld/octodeck/internal/decoder"
+	"github.com/hberkenfeld/octodeck/internal/decoder/ftx"
+	"github.com/hberkenfeld/octodeck/internal/flex"
+)
+
+// EventTXState carries a TXState whenever transmit state changes.
+const EventTXState = "tx:state"
+
+const (
+	txRate = 24000 // DAX TX sample rate (reduced bandwidth)
+	// txLevel is the TX audio amplitude (0–1). Power is set in SmartSDR.
+	txLevel = 0.5
+	// txKeyAt is when PTT is keyed and the audio stream starts, relative to
+	// the slot start. The FT8/FT4 signal itself starts at 0.5 s.
+	txKeyAt = 200 * time.Millisecond
+	// txSignalAt is the nominal signal start within the slot.
+	txSignalAt = 500 * time.Millisecond
+	// txLead sends audio packets slightly ahead of real time so the
+	// radio's buffer does not run dry.
+	txLead = 40 * time.Millisecond
+)
+
+// TXState is the transmit state shown in the UI.
+type TXState struct {
+	Enabled      bool    `json:"enabled"`
+	Slice        string  `json:"slice"`
+	Transmitting bool    `json:"transmitting"`
+	Pending      bool    `json:"pending"` // waiting for the slot
+	Message      string  `json:"message"`
+	FreqHz       float64 `json:"freqHz"`
+	Mode         string  `json:"mode"`
+	Slot         string  `json:"slot"` // RFC 3339 start of the TX slot
+	Error        string  `json:"error"`
+}
+
+// txCtl is the transmit set-up for one slice. Guarded by Service.mu.
+type txCtl struct {
+	letter   string
+	index    int
+	streamID uint32
+	prevDax  string // "transmit dax" before OctoDeck changed it ("" = unknown)
+
+	cancel context.CancelFunc // current or pending transmission
+	state  TXState
+}
+
+// TXState returns the current transmit state.
+func (s *Service) TXState() TXState {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.tx == nil {
+		return TXState{}
+	}
+	return s.tx.state
+}
+
+func (s *Service) emitTX() {
+	s.mu.Lock()
+	st := TXState{}
+	if s.tx != nil {
+		st = s.tx.state
+	}
+	emit := s.emit
+	s.mu.Unlock()
+	emit(EventTXState, st)
+}
+
+// EnableTX prepares the slice with the given letter for transmitting: makes
+// it the TX slice, switches the TX audio source to DAX and opens a DAX TX
+// stream. The slice must be decoding (it then has a DAX channel) and be in
+// DIGU mode.
+func (s *Service) EnableTX(letter string) error {
+	s.DisableTX()
+
+	s.mu.Lock()
+	c := s.radio
+	var r *rxSlice
+	for _, v := range s.rx {
+		if v.letter == letter {
+			r = v
+		}
+	}
+	var mode string
+	if r != nil {
+		mode = s.slices[r.index].Mode
+	}
+	prevDax := s.transmit["dax"]
+	s.mu.Unlock()
+
+	switch {
+	case c == nil:
+		return errors.New("not connected")
+	case r == nil:
+		return fmt.Errorf("slice %s is not decoding; start decoding first", letter)
+	case mode != "DIGU":
+		return fmt.Errorf("slice %s is in %s mode; FT8/FT4 transmit needs DIGU", letter, mode)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	idx := strconv.Itoa(r.index)
+	if _, err := cmd(ctx, c, "slice set "+idx+" tx=1"); err != nil {
+		return err
+	}
+	if prevDax != "1" {
+		if _, err := cmd(ctx, c, "transmit set dax=1"); err != nil {
+			return err
+		}
+	}
+	// Same as nDAX: mark the slice's DAX channel for TX.
+	_, _ = cmd(ctx, c, fmt.Sprintf("dax audio set %d slice=%s tx=1", r.daxCh, idx))
+	idText, err := cmd(ctx, c, "stream create type=dax_tx")
+	if err != nil {
+		s.restoreTXDax(c, prevDax)
+		return err
+	}
+	id, err := strconv.ParseUint(strings.TrimPrefix(strings.TrimSpace(idText), "0x"), 16, 32)
+	if err != nil {
+		s.restoreTXDax(c, prevDax)
+		return fmt.Errorf("stream create dax_tx: bad stream id %q", idText)
+	}
+
+	s.mu.Lock()
+	s.tx = &txCtl{letter: letter, index: r.index, streamID: uint32(id), prevDax: prevDax,
+		state: TXState{Enabled: true, Slice: letter, Mode: string(r.mode)}}
+	s.mu.Unlock()
+	s.emitTX()
+	return nil
+}
+
+func (s *Service) restoreTXDax(c *flex.Client, prev string) {
+	if prev == "" || prev == "1" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	_, _ = cmd(ctx, c, "transmit set dax="+prev)
+}
+
+// DisableTX stops any transmission, removes the DAX TX stream and restores
+// the TX audio source.
+func (s *Service) DisableTX() {
+	s.HaltTX()
+	s.mu.Lock()
+	t := s.tx
+	s.tx = nil
+	c := s.radio
+	s.mu.Unlock()
+	if t == nil {
+		return
+	}
+	if c != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		_, _ = cmd(ctx, c, fmt.Sprintf("stream remove 0x%08X", t.streamID))
+		cancel()
+		s.restoreTXDax(c, t.prevDax)
+	}
+	s.emitTX()
+}
+
+// HaltTX stops the current or pending transmission immediately.
+func (s *Service) HaltTX() {
+	s.mu.Lock()
+	var cancel context.CancelFunc
+	if s.tx != nil {
+		cancel = s.tx.cancel
+		s.tx.cancel = nil
+	}
+	c := s.radio
+	s.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+	if c != nil {
+		ctx, cc := context.WithTimeout(context.Background(), 2*time.Second)
+		_, _ = c.Command(ctx, "xmit 0")
+		cc()
+	}
+}
+
+// nextSlot returns the start of the next slot with the given parity
+// ("even": first slot of each pair, "odd": second) that begins after
+// earliest.
+func nextSlot(m decoder.Mode, parity string, earliest time.Time) time.Time {
+	p := m.Period()
+	start := m.SlotStart(earliest)
+	if start.Before(earliest) {
+		start = start.Add(p)
+	}
+	day := time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, time.UTC)
+	idx := int64(start.Sub(day) / p)
+	wantOdd := parity == "odd"
+	if (idx%2 == 1) != wantOdd {
+		start = start.Add(p)
+	}
+	return start
+}
+
+// Transmit sends message once on audio frequency freqHz in the next slot of
+// the given parity ("even" or "odd").
+func (s *Service) Transmit(message string, freqHz float64, parity string) error {
+	if freqHz < 200 || freqHz > 3000 {
+		return fmt.Errorf("TX frequency %.0f Hz outside 200–3000 Hz", freqHz)
+	}
+	s.mu.Lock()
+	t := s.tx
+	c := s.radio
+	var mode decoder.Mode
+	if t != nil {
+		if r := s.rx[t.index]; r != nil {
+			mode = r.mode
+		}
+	}
+	s.mu.Unlock()
+	if t == nil || c == nil {
+		return errors.New("TX is not enabled")
+	}
+	if mode == "" {
+		return errors.New("TX slice is no longer decoding")
+	}
+	tones, err := ftx.Encode(mode, message)
+	if err != nil {
+		return err
+	}
+	signal := ftx.Synthesize(mode, tones, freqHz, txRate)
+
+	now := s.clock()
+	slot := nextSlot(mode, parity, now.Add(-txKeyAt+100*time.Millisecond))
+
+	s.HaltTX()
+	ctx, cancel := context.WithCancel(context.Background())
+	s.mu.Lock()
+	if s.tx != t {
+		s.mu.Unlock()
+		cancel()
+		return errors.New("TX was disabled")
+	}
+	t.cancel = cancel
+	t.state.Pending, t.state.Transmitting = true, false
+	t.state.Message, t.state.FreqHz, t.state.Mode = strings.ToUpper(message), freqHz, string(mode)
+	t.state.Slot, t.state.Error = slot.UTC().Format(time.RFC3339), ""
+	streamID := t.streamID
+	s.mu.Unlock()
+	s.emitTX()
+
+	go s.runTX(ctx, c, t, streamID, slot, signal)
+	return nil
+}
+
+func (s *Service) setTXState(t *txCtl, f func(st *TXState)) {
+	s.mu.Lock()
+	if s.tx == t {
+		f(&t.state)
+	}
+	s.mu.Unlock()
+	s.emitTX()
+}
+
+// runTX keys the radio at the slot and streams the audio in real time.
+func (s *Service) runTX(ctx context.Context, c *flex.Client, t *txCtl, streamID uint32, slot time.Time, signal []float32) {
+	defer s.setTXState(t, func(st *TXState) { st.Pending, st.Transmitting = false, false })
+
+	keyAt := slot.Add(txKeyAt)
+	if !sleepUntil(ctx, s.clock, keyAt) {
+		return
+	}
+	// Audio timeline starts at keyAt: silence until the signal start.
+	lead := int((txSignalAt - txKeyAt).Seconds() * txRate)
+	audio := make([]float32, lead+len(signal)+txRate/10)
+	for i, v := range signal {
+		audio[lead+i] = v * txLevel
+	}
+
+	cmdCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	_, err := cmd(cmdCtx, c, "xmit 1")
+	cancel()
+	if err != nil {
+		s.setTXState(t, func(st *TXState) { st.Error = err.Error() })
+		return
+	}
+	s.setTXState(t, func(st *TXState) { st.Pending, st.Transmitting = false, true })
+	defer func() {
+		ctx2, cancel2 := context.WithTimeout(context.Background(), 2*time.Second)
+		_, _ = c.Command(ctx2, "xmit 0")
+		cancel2()
+	}()
+
+	per := flex.DAXTXSamplesPerPacket
+	pktDur := time.Duration(per) * time.Second / txRate
+	var buf []byte
+	for k := 0; k*per < len(audio); k++ {
+		end := min((k+1)*per, len(audio))
+		chunk := audio[k*per : end]
+		if len(chunk) < per {
+			chunk = append(chunk, make([]float32, per-len(chunk))...)
+		}
+		if !sleepUntil(ctx, s.clock, keyAt.Add(time.Duration(k)*pktDur-txLead)) {
+			return
+		}
+		buf = flex.BuildDAXTXPacket(buf, streamID, uint8(k), chunk)
+		if err := c.SendVita(buf); err != nil {
+			s.setTXState(t, func(st *TXState) { st.Error = err.Error() })
+			return
+		}
+	}
+	// Let the radio play out its buffer before unkeying.
+	sleepUntil(ctx, s.clock, keyAt.Add(time.Duration(len(audio))*time.Second/txRate))
+}
+
+// sleepUntil waits until clock() reaches t. It returns false if ctx ends.
+func sleepUntil(ctx context.Context, clock func() time.Time, t time.Time) bool {
+	for {
+		d := t.Sub(clock())
+		if d <= 0 {
+			return ctx.Err() == nil
+		}
+		if d > 50*time.Millisecond {
+			d = 50 * time.Millisecond
+		}
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(d):
+		}
+	}
+}

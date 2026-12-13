@@ -102,7 +102,7 @@ function resetSlices() {
   });
 }
 
-type Decode = { slice: string; slot: string; snr: number; dt: number; freqHz: number; message: string };
+type Decode = { slice: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string };
 
 // Decodes of one slot arrive within a few milliseconds. They are collected
 // briefly and then shown as one block, sorted by audio frequency, with the
@@ -144,6 +144,7 @@ function flushDecodes(letter: string) {
       td.textContent = v;
       tr.appendChild(td);
     }
+    tr.addEventListener("dblclick", () => replyTo(d));
     if (/^CQ\b/.test(d.message)) tr.classList.add("cq");
     if (/^CQ\b/.test(d.message) || /\b(RR)?73$/.test(d.message)) tr.classList.add("cq73");
     body.appendChild(tr);
@@ -248,6 +249,7 @@ async function saveSettings(e: Event) {
     await Service.SaveConfig(cfg as any);
     setLang(cfg.language as Lang);
     applyDisplay(cfg.display);
+    station = cfg.station;
     showRadio(await Service.RadioState());
     elMsg.textContent = t("settings.saved");
     dlgSettings.close();
@@ -264,6 +266,119 @@ async function testWavelog() {
     elMsg.textContent = `${t("error")}: ${err}`;
   }
 }
+
+// ---- Transmit -----------------------------------------------------------
+
+type TXState = {
+  enabled: boolean; slice: string; transmitting: boolean; pending: boolean;
+  message: string; freqHz: number; mode: string; slot: string; error: string;
+};
+
+const selTXSlice = $<HTMLSelectElement>("tx-slice");
+const btnTXEnable = $<HTMLButtonElement>("btn-tx-enable");
+const inTXFreq = $<HTMLInputElement>("tx-freq");
+const selParity = $<HTMLSelectElement>("tx-parity");
+const inTXMsg = $<HTMLInputElement>("tx-msg");
+const elTXStatus = $("tx-status");
+let txEnabled = false;
+let txSlice = "";
+let station = { callsign: "", grid: "" };
+
+function refreshTXSlices() {
+  const current = txEnabled ? txSlice : selTXSlice.value;
+  const letters = Array.from(decoding).sort();
+  selTXSlice.innerHTML = "";
+  for (const l of letters) {
+    const o = document.createElement("option");
+    o.value = o.textContent = l;
+    selTXSlice.appendChild(o);
+  }
+  if (letters.includes(current)) selTXSlice.value = current;
+}
+
+function showTX(st: TXState) {
+  txEnabled = st.enabled;
+  txSlice = st.slice;
+  btnTXEnable.dataset.i18n = st.enabled ? "tx.disable" : "tx.enable";
+  btnTXEnable.textContent = t(btnTXEnable.dataset.i18n as any);
+  btnTXEnable.classList.toggle("on", st.enabled);
+  selTXSlice.disabled = st.enabled;
+  if (st.enabled && st.slice) selTXSlice.value = st.slice;
+  elTXStatus.classList.remove("on", "warn", "tx");
+  if (st.error) {
+    elTXStatus.textContent = `${t("error")}: ${st.error}`;
+    elTXStatus.classList.add("warn");
+  } else if (st.transmitting) {
+    elTXStatus.textContent = `${t("tx.sending")} · ${st.message}`;
+    elTXStatus.classList.add("tx");
+  } else if (st.pending) {
+    const hhmmss = new Date(st.slot).toISOString().substring(11, 19).replace(/:/g, "");
+    elTXStatus.textContent = `${t("tx.pending")} ${hhmmss} · ${st.message}`;
+    elTXStatus.classList.add("on");
+  } else {
+    elTXStatus.textContent = t(st.enabled ? "tx.ready" : "tx.off");
+    if (st.enabled) elTXStatus.classList.add("on");
+  }
+}
+
+async function toggleTX() {
+  try {
+    if (txEnabled) await Service.DisableTX();
+    else if (selTXSlice.value) await Service.EnableTX(selTXSlice.value);
+    else appendLog(`${t("error")}: ${t("slices.empty")}`);
+  } catch (err) {
+    appendLog(`${t("error")} (TX): ${err}`);
+  }
+}
+
+async function sendTX() {
+  const msg = inTXMsg.value.trim().toUpperCase();
+  if (!msg) return;
+  try {
+    await Service.Transmit(msg, Number(inTXFreq.value), selParity.value);
+  } catch (err) {
+    appendLog(`${t("error")} (TX): ${err}`);
+  }
+}
+
+async function haltTX() {
+  try {
+    await Service.HaltTX();
+  } catch (err) {
+    appendLog(`${t("error")} (HALT): ${err}`);
+  }
+}
+
+const GRID = /^[A-R]{2}[0-9]{2}([A-X]{2})?$/;
+
+// Builds the first reply to a decoded message and selects the opposite period.
+function replyTo(d: Decode) {
+  const tok = d.message.split(/\s+/).filter(Boolean);
+  let call = "";
+  if (tok[0] === "CQ") {
+    call = tok.length >= 3 && GRID.test(tok[tok.length - 1]) ? tok[tok.length - 2] : tok[tok.length - 1];
+  } else if (tok.length >= 2) {
+    call = tok[1]; // "TO FROM ..." → answer FROM
+  }
+  if (!call || call.startsWith("<")) return;
+  const grid = station.grid.substring(0, 4).toUpperCase();
+  inTXMsg.value = [call, station.callsign || "MYCALL", grid].filter(Boolean).join(" ");
+  const slotIdx = Math.floor(new Date(d.slot).getTime() / (d.mode === "FT4" ? 7500 : 15000));
+  selParity.value = slotIdx % 2 === 0 ? "odd" : "even";
+  if (!txEnabled && decoding.has(d.slice)) selTXSlice.value = d.slice;
+}
+
+function fillCQ() {
+  const grid = station.grid.substring(0, 4).toUpperCase();
+  inTXMsg.value = ["CQ", station.callsign || "MYCALL", grid].filter(Boolean).join(" ");
+}
+
+btnTXEnable.addEventListener("click", toggleTX);
+$("btn-tx-send").addEventListener("click", sendTX);
+$("btn-tx-halt").addEventListener("click", haltTX);
+$("btn-tx-cq").addEventListener("click", fillCQ);
+inTXMsg.addEventListener("keydown", (e) => { if (e.key === "Enter") sendTX(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") haltTX(); });
 
 // ---- Wiring -------------------------------------------------------------
 
@@ -283,7 +398,11 @@ form.addEventListener("submit", saveSettings);
 Events.On("radio:state", (ev) => showRadio(ev.data as RadioState));
 Events.On("radio:status", (ev) => appendLog(ev.data as string));
 Events.On("decode", (ev) => addDecode(ev.data as Decode));
-Events.On("slice:update", (ev) => updateSlice(ev.data as SliceInfo));
+Events.On("slice:update", (ev) => {
+  updateSlice(ev.data as SliceInfo);
+  refreshTXSlices();
+});
+Events.On("tx:state", (ev) => showTX(ev.data as TXState));
 
 function applyDisplay(d: { decodeMaxAgeMin: number }) {
   maxAgeMs = d.decodeMaxAgeMin * 60 * 1000;
@@ -295,9 +414,12 @@ async function init() {
   const cfg = await Service.GetConfig();
   setLang((cfg.language as Lang) || "de");
   applyDisplay(cfg.display);
+  station = cfg.station;
   setInterval(ageDecodes, 10 * 1000);
+  showTX(await Service.TXState());
   showRadio(await Service.RadioState());
   for (const s of await Service.Slices()) updateSlice(s);
+  refreshTXSlices();
   tickUtc();
   setInterval(tickUtc, 1000);
   checkClock();

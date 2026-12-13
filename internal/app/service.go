@@ -57,6 +57,8 @@ type Service struct {
 	clients   map[string]map[string]string // client handle (hex, upper) → status
 	boundTo   string                       // handle of the GUI client we are bound to
 	rx        map[int]*rxSlice             // slice index → decoder state
+	tx        *txCtl                       // transmit set-up, nil when TX is off
+	transmit  map[string]string            // last "transmit" status values
 
 	streams streamTable // DAX stream ID → slice, read by the UDP goroutine
 
@@ -207,6 +209,8 @@ func (s *Service) Connect() error {
 			return err
 		}
 	}
+	// Transmit status (for the DAX TX audio source); not essential.
+	_, _ = c.Command(ctx, "sub tx all")
 	// DAX audio as 24 kHz 16-bit mono instead of 48 kHz float stereo.
 	_, _ = c.Command(ctx, "client set send_reduced_bw_dax=true")
 
@@ -233,6 +237,11 @@ func (s *Service) forwardStatus(c *flex.Client, host string) {
 		s.mu.Lock()
 		emit := s.emit
 		s.applyClientStatusLocked(l.Text)
+		if obj, kv := flex.ParseStatus(l.Text); len(obj) == 1 && obj[0] == "transmit" {
+			for k, v := range kv {
+				s.transmit[k] = v
+			}
+		}
 		si, isSlice := applySliceStatus(l.Text, s.slices)
 		var stop string
 		if isSlice {
@@ -274,7 +283,12 @@ func (s *Service) resetRadioLocked() {
 	s.rx = map[int]*rxSlice{}
 	s.slices = map[int]SliceInfo{}
 	s.clients = map[string]map[string]string{}
+	s.transmit = map[string]string{}
 	s.boundTo = ""
+	if s.tx != nil && s.tx.cancel != nil {
+		s.tx.cancel()
+	}
+	s.tx = nil
 	if s.udpCancel != nil {
 		s.udpCancel()
 		s.udpCancel = nil
@@ -283,6 +297,7 @@ func (s *Service) resetRadioLocked() {
 
 // Disconnect stops all decoding and closes the radio connection, if any.
 func (s *Service) Disconnect() {
+	s.DisableTX()
 	s.mu.Lock()
 	var letters []string
 	for _, r := range s.rx {

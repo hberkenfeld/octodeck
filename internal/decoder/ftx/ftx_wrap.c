@@ -8,6 +8,7 @@
 #include <stdbool.h>
 
 #include <ft8/decode.h>
+#include <ft8/encode.h>
 #include <ft8/message.h>
 #include <common/monitor.h>
 
@@ -160,4 +161,25 @@ int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int pro
     hashtable_cleanup(10);
     monitor_free(&mon);
     return n_out;
+}
+
+// ---- Encode --------------------------------------------------------------
+
+int od_ftx_encode(const char* text, int protocol, unsigned char* tones, int max_tones)
+{
+    ftx_message_t msg;
+    ftx_message_rc_t rc = ftx_message_encode(&msg, &hash_if, text);
+    if (rc != FTX_MESSAGE_RC_OK)
+        return -1 - (int)rc;
+    if (protocol == FTX_PROTOCOL_FT4)
+    {
+        if (max_tones < FT4_NN)
+            return -100;
+        ft4_encode(msg.payload, tones);
+        return FT4_NN;
+    }
+    if (max_tones < FT8_NN)
+        return -100;
+    ft8_encode(msg.payload, tones);
+    return FT8_NN;
 }

@@ -48,6 +48,18 @@ Each pipeline decimates to 12 kHz and cuts the audio into slots. 0.5 s before ea
 
 **Note:** ft8_lib finds fewer weak signals than WSJT-X (on its busy 20 m test file: 18 vs. 24 decodes) and reports a sync score instead of a real SNR.
 
+## Transmit
+
+TX is switched on for one decoding slice in DIGU mode ("Enable TX"):
+
+1. `slice set <n> tx=1`
+2. `transmit set dax=1` (TX audio from DAX), restored to the previous value when TX is switched off (read from `sub tx all` status)
+3. `dax audio set <ch> slice=<n> tx=1`, `stream create type=dax_tx`
+
+A transmission (`Transmit(message, freq, period)`) encodes the text with ft8_lib, synthesises GFSK audio at 24 kHz (port of ft8_lib's `synth_gfsk`), keys the radio with `xmit 1` at slot + 0.2 s and streams the audio as reduced-bandwidth DAX TX packets (128 samples, 16-bit, same layout as nDAX) to UDP 4991, paced in real time with 40 ms lead. The signal starts at slot + 0.5 s. `xmit 0` follows when the audio has played out. HALT (button or ESC) cancels immediately and sends `xmit 0`.
+
+Not yet verified on a real radio: TX latency of the DAX path and the audio level (`txLevel` = 0.5; RF power is set in SmartSDR).
+
 ## Timing
 
 All slot and TX timing is done in the backend from the system clock. The UI only displays. The clock offset is checked at startup and every 10 minutes.
@@ -60,6 +72,7 @@ All slot and TX timing is done in the backend from the system clock. The UI only
 | `radio:status` | raw status line (debug view) |
 | `decode` | `decoder.Decode` |
 | `slice:update` | `app.SliceInfo` |
+| `tx:state` | `app.TXState` |
 
 ## License note
 

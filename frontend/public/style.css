@@ -93,3 +93,20 @@ dialog input, dialog select {
 .slice.cq-only tbody.slot tr:not(.cq73) { display: none; }
 .slice-filter { display: flex; align-items: center; gap: .2rem; font-size: .75rem; color: var(--muted); cursor: pointer; }
 dialog label.check { display: flex; align-items: center; gap: .4rem; }
+
+/* Transmit bar */
+.txbar { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: .5rem .75rem; }
+.txrow { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.txrow label { display: flex; align-items: center; gap: .3rem; font-size: .8rem; color: var(--muted); }
+.txrow input, .txrow select {
+  background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: .3rem .4rem; font: inherit;
+}
+#tx-freq { width: 5.5rem; }
+#tx-msg { flex: 1 1 14rem; min-width: 12rem; text-transform: uppercase; }
+button.on { border-color: var(--ok); color: var(--ok); }
+button.halt { background: #5a1d1d; border-color: var(--err); color: #fff; font-weight: 700; }
+.chip.tx { color: #fff; background: #8a1f1f; border-color: var(--err); }
+.hint { margin: .35rem 0 0; font-size: .75rem; color: var(--muted); }
+.decodes tbody.slot tr { cursor: default; }
+.decodes tbody.slot tr:hover td { background: #22283a; }

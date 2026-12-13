@@ -50,3 +50,17 @@ func TestParseVitaShort(t *testing.T) {
 		t.Error("expected error for truncated packet")
 	}
 }
+
+func TestBuildDAXTXPacketMatchesNDAX(t *testing.T) {
+	in := []int16{16384, -16384, 0, 32767}
+	want := buildDAXPacket(0x84000001, 3, in)
+	f := []float32{16384.0 / 32767, -16384.0 / 32767, 0, 1}
+	got := BuildDAXTXPacket(nil, 0x84000001, 3, f)
+	if !bytes.Equal(got, want) {
+		t.Errorf("got  % x\nwant % x", got, want)
+	}
+	p, err := ParseVita(got)
+	if err != nil || p.StreamID != 0x84000001 || p.PacketClass != ClassDAXReduced || len(p.Payload) != 8 {
+		t.Errorf("parse back: %+v %v", p, err)
+	}
+}

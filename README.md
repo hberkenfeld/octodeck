@@ -18,7 +18,8 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Audio via network streams (VITA-49), no DAX driver | ✅ RX |
 | Multi-slice decoding (up to 8 slices on a FLEX-6700) | ✅ |
 | FT8, FT4 decoding | ✅ (ft8_lib) |
-| Transmit (TX audio stream, PTT via API) | ⏳ next |
+| Transmit (TX audio via DAX TX stream, PTT via API), manual messages | ✅ first version |
+| QSO automation (auto-sequence, auto-CQ, logging after 73) | ⏳ next |
 | MSK144 | ⏳ planned |
 | Auto-sequencing, auto-CQ, multi-answer, filters, worked-before (as in MSHV / WSJT-Z) | ⏳ planned |
 | Direct Wavelog logging via API | ✅ backend ready |

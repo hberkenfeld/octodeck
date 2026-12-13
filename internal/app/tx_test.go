@@ -1,0 +1,184 @@
+package app
+
+import (
+	"encoding/binary"
+	"net"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/hberkenfeld/octodeck/internal/config"
+	"github.com/hberkenfeld/octodeck/internal/decoder"
+	"github.com/hberkenfeld/octodeck/internal/decoder/ftx"
+	"github.com/hberkenfeld/octodeck/internal/flex"
+	"github.com/hberkenfeld/octodeck/internal/rx"
+)
+
+func TestNextSlot(t *testing.T) {
+	at := time.Date(2026, 12, 13, 12, 0, 7, 0, time.UTC)
+	if got := nextSlot(decoder.FT8, "odd", at); !got.Equal(time.Date(2026, 12, 13, 12, 0, 15, 0, time.UTC)) {
+		t.Errorf("FT8 odd = %v", got)
+	}
+	if got := nextSlot(decoder.FT8, "even", at); !got.Equal(time.Date(2026, 12, 13, 12, 0, 30, 0, time.UTC)) {
+		t.Errorf("FT8 even = %v", got)
+	}
+	if got := nextSlot(decoder.FT4, "even", at); !got.Equal(time.Date(2026, 12, 13, 12, 0, 15, 0, time.UTC)) {
+		t.Errorf("FT4 even = %v", got)
+	}
+	exact := time.Date(2026, 12, 13, 12, 0, 30, 0, time.UTC)
+	if got := nextSlot(decoder.FT8, "even", exact); !got.Equal(exact) {
+		t.Errorf("FT8 even at boundary = %v", got)
+	}
+}
+
+// TestTransmitFT4 keys a fake radio, captures the DAX TX packets on UDP
+// port 4991 and decodes the received audio.
+func TestTransmitFT4(t *testing.T) {
+	udp, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: flex.VitaPort})
+	if err != nil {
+		t.Skipf("UDP port %d not available: %v", flex.VitaPort, err)
+	}
+	defer udp.Close()
+
+	var pmu sync.Mutex
+	var packets [][]byte
+	go func() {
+		buf := make([]byte, 2048)
+		for {
+			n, _, err := udp.ReadFromUDP(buf)
+			if err != nil {
+				return
+			}
+			pmu.Lock()
+			packets = append(packets, append([]byte(nil), buf[:n]...))
+			pmu.Unlock()
+		}
+	}()
+
+	radio := &fakeRadio{}
+	var emu sync.Mutex
+	var states []TXState
+	s, err := New(filepath.Join(t.TempDir(), "c.json"), func(name string, data any) {
+		if name == EventTXState {
+			emu.Lock()
+			states = append(states, data.(TXState))
+			emu.Unlock()
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := s.GetConfig()
+	cfg.Radio = config.Radio{Host: radio.serve(t)}
+	cfg.Display.LogDecodes = false
+	if err := s.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+
+	var clockOffset atomic.Int64
+	s.now = func() time.Time { return time.Now().Add(time.Duration(clockOffset.Load())) }
+
+	if err := s.Connect(); err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	deadline := time.Now().Add(2 * time.Second)
+	for len(s.Slices()) == 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := s.StartDecode("A", "FT4"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.EnableTX("A"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Shift the clock so that the next FT4 slot starts in 0.4 s.
+	real := time.Now()
+	slotLen := decoder.FT4.Period()
+	next := decoder.FT4.SlotStart(real).Add(slotLen)
+	offset := next.Sub(real) - 400*time.Millisecond
+	clockOffset.Store(int64(offset))
+	slotStart := decoder.FT4.SlotStart(s.clock().Add(time.Second))
+	day := time.Date(slotStart.Year(), slotStart.Month(), slotStart.Day(), 0, 0, 0, 0, time.UTC)
+	parity := "even"
+	if int64(slotStart.Sub(day)/slotLen)%2 == 1 {
+		parity = "odd"
+	}
+	if err := s.Transmit("CQ DA2E JO31", 1200, parity); err != nil {
+		t.Fatal(err)
+	}
+
+	// Wait for the transmission to finish.
+	deadline = time.Now().Add(15 * time.Second)
+	for time.Now().Before(deadline) {
+		st := s.TXState()
+		if !st.Pending && !st.Transmitting && st.Message != "" {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	time.Sleep(200 * time.Millisecond)
+
+	cmds := strings.Join(radio.commands(), "\n")
+	for _, want := range []string{"slice set 0 tx=1", "transmit set dax=1", "stream create type=dax_tx", "xmit 1", "xmit 0"} {
+		if !strings.Contains(cmds, want) {
+			t.Errorf("command %q not sent", want)
+		}
+	}
+	if i1, i0 := strings.Index(cmds, "xmit 1"), strings.LastIndex(cmds, "xmit 0"); i1 < 0 || i0 < i1 {
+		t.Errorf("xmit order wrong:\n%s", cmds)
+	}
+
+	pmu.Lock()
+	defer pmu.Unlock()
+	if len(packets) < 900 { // ~5.3 s at 187.5 packets/s
+		t.Fatalf("only %d TX packets", len(packets))
+	}
+	var pcm24 []float32
+	for i, raw := range packets {
+		p, err := flex.ParseVita(raw)
+		if err != nil || p.StreamID != 0x84000001 || p.PacketClass != flex.ClassDAXReduced {
+			t.Fatalf("packet %d: %+v %v", i, p, err)
+		}
+		if int(p.Count) != i%16 {
+			t.Fatalf("packet %d has count %d", i, p.Count)
+		}
+		for j := 0; j+2 <= len(p.Payload); j += 2 {
+			pcm24 = append(pcm24, float32(int16(binary.BigEndian.Uint16(p.Payload[j:])))/32768)
+		}
+	}
+	// Audio starts at slot+0.2 s; rebuild the slot for the decoder.
+	pcm12 := rx.NewDecimator(24000).Process(nil, pcm24)
+	slot := make([]float32, int(rx.Window(decoder.FT4).Seconds()*rx.OutRate))
+	copy(slot[int(0.2*rx.OutRate):], pcm12)
+	d, _ := ftx.New(decoder.FT4)
+	res, _ := d.Decode(slot, rx.OutRate, slotStart)
+	found := false
+	for _, r := range res {
+		if r.Message == "CQ DA2E JO31" {
+			found = true
+			if r.FreqHz < 1195 || r.FreqHz > 1205 {
+				t.Errorf("freq %.1f", r.FreqHz)
+			}
+		}
+	}
+	if !found {
+		t.Errorf("transmitted audio did not decode: %+v", res)
+	}
+
+	emu.Lock()
+	sawTX := false
+	for _, st := range states {
+		if st.Transmitting {
+			sawTX = true
+		}
+	}
+	emu.Unlock()
+	if !sawTX {
+		t.Error("no transmitting state emitted")
+	}
+}

@@ -18,6 +18,12 @@ func (c *Client) StartUDP(ctx context.Context, handle func(p VitaPacket)) error 
 		return fmt.Errorf("flex: UDP listen: %w", err)
 	}
 	port := conn.LocalAddr().(*net.UDPAddr).Port
+	host, _, _ := net.SplitHostPort(c.conn.RemoteAddr().String())
+	dest, err := net.ResolveUDPAddr("udp", net.JoinHostPort(host, fmt.Sprint(VitaPort)))
+	if err != nil {
+		conn.Close()
+		return err
+	}
 	cmdCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	r, err := c.Command(cmdCtx, fmt.Sprintf("client udpport %d", port))
@@ -29,6 +35,10 @@ func (c *Client) StartUDP(ctx context.Context, handle func(p VitaPacket)) error 
 		conn.Close()
 		return fmt.Errorf("flex: client udpport: %08X %s", r.Code, r.Text)
 	}
+
+	c.mu.Lock()
+	c.udp, c.udpDest = conn, dest
+	c.mu.Unlock()
 
 	go func() {
 		select {
@@ -50,4 +60,20 @@ func (c *Client) StartUDP(ctx context.Context, handle func(p VitaPacket)) error 
 		}
 	}()
 	return nil
+}
+
+// VitaPort is the radio's UDP port for VITA-49 streams.
+const VitaPort = 4991
+
+// SendVita sends a VITA-49 packet to the radio from the socket opened by
+// StartUDP.
+func (c *Client) SendVita(pkt []byte) error {
+	c.mu.Lock()
+	conn, dest := c.udp, c.udpDest
+	c.mu.Unlock()
+	if conn == nil {
+		return fmt.Errorf("flex: UDP not started")
+	}
+	_, err := conn.WriteToUDP(pkt, dest)
+	return err
 }
