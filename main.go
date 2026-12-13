@@ -25,6 +25,7 @@ func init() {
 	application.RegisterEvent[app.RadioState](app.EventRadioState)
 	application.RegisterEvent[string](app.EventRadioStatus)
 	application.RegisterEvent[decoder.Decode](app.EventDecode)
+	application.RegisterEvent[app.SliceInfo](app.EventSliceUpdate)
 }
 
 func main() {
