@@ -20,6 +20,13 @@ type Config struct {
 	Wavelog  Wavelog `json:"wavelog"`
 	Clock    Clock   `json:"clock"`
 	Display  Display `json:"display"`
+	TX       TX      `json:"tx"`
+}
+
+type TX struct {
+	// WatchdogMin stops repeated transmissions after this many minutes.
+	// 0 disables the watchdog.
+	WatchdogMin int `json:"watchdogMin"`
 }
 
 type Station struct {
@@ -55,6 +62,7 @@ func Default() Config {
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org"},
 		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true},
+		TX:       TX{WatchdogMin: 6},
 	}
 }
 

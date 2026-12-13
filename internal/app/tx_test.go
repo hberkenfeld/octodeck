@@ -112,16 +112,19 @@ func TestTransmitFT4(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Wait for the transmission to finish.
+	// Wait for the first transmission, then stop the repetition.
 	deadline = time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		st := s.TXState()
-		if !st.Pending && !st.Transmitting && st.Message != "" {
-			break
-		}
+	for time.Now().Before(deadline) && s.TXState().Count < 1 {
 		time.Sleep(50 * time.Millisecond)
 	}
+	if st := s.TXState(); st.Count != 1 || !st.Pending {
+		t.Errorf("after first transmission: %+v (want count 1, pending next)", st)
+	}
+	s.HaltTX()
 	time.Sleep(200 * time.Millisecond)
+	if st := s.TXState(); st.Pending || st.Transmitting {
+		t.Errorf("after HALT: %+v", st)
+	}
 
 	cmds := strings.Join(radio.commands(), "\n")
 	for _, want := range []string{"slice set 0 tx=1", "transmit set dax=1", "stream create type=dax_tx", "xmit 1", "xmit 0"} {
