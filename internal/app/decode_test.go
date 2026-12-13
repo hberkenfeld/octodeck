@@ -1,0 +1,219 @@
+package app
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/binary"
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/hberkenfeld/octodeck/internal/config"
+	"github.com/hberkenfeld/octodeck/internal/decoder"
+	"github.com/hberkenfeld/octodeck/internal/flex"
+)
+
+// fakeRadio answers commands like a FLEX with one GUI client owning slice A.
+type fakeRadio struct {
+	mu   sync.Mutex
+	cmds []string
+}
+
+func (f *fakeRadio) commands() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.cmds...)
+}
+
+func (f *fakeRadio) serve(t *testing.T) string {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		conn.Write([]byte("V1.4.0.0\nH0000ABCD\n"))
+		sc := bufio.NewScanner(conn)
+		for sc.Scan() {
+			seq, command, _ := strings.Cut(strings.TrimPrefix(sc.Text(), "C"), "|")
+			f.mu.Lock()
+			f.cmds = append(f.cmds, command)
+			f.mu.Unlock()
+			reply := ""
+			switch {
+			case command == "sub client all":
+				conn.Write([]byte("S3BC57EBD|client 0x3BC57EBD connected local_ptt=1 client_id=11111111-2222-3333-4444-555555555555 program=SmartSDR-Win station=DA2E\n"))
+			case command == "sub slice all":
+				conn.Write([]byte("S3BC57EBD|slice 0 in_use=1 RF_frequency=14.074000 client_handle=0x3BC57EBD index_letter=A mode=DIGU dax=0\n"))
+			case strings.HasPrefix(command, "stream create type=dax_rx"):
+				reply = "04000008"
+			}
+			conn.Write([]byte("R" + seq + "|0|" + reply + "\n"))
+		}
+	}()
+	return ln.Addr().String()
+}
+
+// readWAV16 reads a 16-bit mono PCM WAV file.
+func readWAV16(t *testing.T, path string) []int16 {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pos := 12
+	for pos+8 <= len(data) {
+		size := int(binary.LittleEndian.Uint32(data[pos+4:]))
+		if string(data[pos:pos+4]) == "data" {
+			out := make([]int16, size/2)
+			for i := range out {
+				out[i] = int16(binary.LittleEndian.Uint16(data[pos+8+2*i:]))
+			}
+			return out
+		}
+		pos += 8 + size + size%2
+	}
+	t.Fatal("no data chunk")
+	return nil
+}
+
+func daxPacket(streamID uint32, count int, samples []int16) []byte {
+	var b bytes.Buffer
+	b.WriteByte(0x18)
+	b.WriteByte(0xd0 | byte(count&0xf))
+	binary.Write(&b, binary.BigEndian, uint16(len(samples)*2/4+7))
+	binary.Write(&b, binary.BigEndian, streamID)
+	binary.Write(&b, binary.BigEndian, uint64(0x00001c2d534c0123))
+	binary.Write(&b, binary.BigEndian, uint32(0))
+	binary.Write(&b, binary.BigEndian, uint64(0))
+	for _, s := range samples {
+		binary.Write(&b, binary.BigEndian, s)
+	}
+	return b.Bytes()
+}
+
+// TestDecodePipeline runs a recorded FT8 slot through the whole receive
+// path: DAX setup commands, VITA-49 packets (24 kHz), decimation, slot
+// cutting and decoding.
+func TestDecodePipeline(t *testing.T) {
+	radio := &fakeRadio{}
+	var mu sync.Mutex
+	var decodes []decoder.Decode
+	emit := func(name string, data any) {
+		if name == EventDecode {
+			mu.Lock()
+			decodes = append(decodes, data.(decoder.Decode))
+			mu.Unlock()
+		}
+	}
+	s, err := New(filepath.Join(t.TempDir(), "c.json"), emit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := s.GetConfig()
+	cfg.Radio = config.Radio{Host: radio.serve(t)}
+	if err := s.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+
+	// Simulated clock: starts at a slot boundary and advances with the audio.
+	t0 := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+	var clockMu sync.Mutex
+	now := t0
+	s.now = func() time.Time { clockMu.Lock(); defer clockMu.Unlock(); return now }
+
+	if err := s.Connect(); err != nil {
+		t.Fatal(err)
+	}
+	defer s.Disconnect()
+
+	// Wait until the slice and client status lines are processed.
+	deadline := time.Now().Add(2 * time.Second)
+	for len(s.Slices()) == 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := s.StartDecode("A", "FT8"); err != nil {
+		t.Fatal(err)
+	}
+
+	cmds := strings.Join(radio.commands(), "\n")
+	for _, want := range []string{
+		"client set send_reduced_bw_dax=true",
+		"client bind client_id=11111111-2222-3333-4444-555555555555",
+		"slice set 0 dax=1",
+		"stream create type=dax_rx dax_channel=1",
+	} {
+		if !strings.Contains(cmds, want) {
+			t.Errorf("command %q not sent; got:\n%s", want, cmds)
+		}
+	}
+	sl := s.Slices()
+	if len(sl) != 1 || !sl[0].Decoding || sl[0].DecodeMode != "FT8" {
+		t.Errorf("slice state = %+v", sl)
+	}
+
+	// Upsample the 12 kHz recording to 24 kHz and send it as DAX packets.
+	pcm12 := readWAV16(t, "../decoder/ftx/testdata/test_01.wav")
+	pcm24 := make([]int16, 0, 2*len(pcm12))
+	for i, v := range pcm12 {
+		next := v
+		if i+1 < len(pcm12) {
+			next = pcm12[i+1]
+		}
+		pcm24 = append(pcm24, v, int16((int32(v)+int32(next))/2))
+	}
+	const per = 128
+	for i, k := 0, 0; i+per <= len(pcm24); i, k = i+per, k+1 {
+		clockMu.Lock()
+		now = t0.Add(time.Duration(i+per) * time.Second / 24000)
+		clockMu.Unlock()
+		p, err := flex.ParseVita(daxPacket(0x04000008, k, pcm24[i:i+per]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.handleVita(p)
+	}
+
+	deadline = time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		mu.Lock()
+		n := len(decodes)
+		mu.Unlock()
+		if n > 0 {
+			time.Sleep(100 * time.Millisecond) // let the batch finish
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	found := false
+	for _, d := range decodes {
+		if d.Slice != "A" || !d.Slot.Equal(t0) {
+			t.Errorf("decode metadata = %+v", d)
+		}
+		if d.Message == "CQ HB9CUZ JN47" {
+			found = true
+		}
+	}
+	if len(decodes) < 12 || !found {
+		t.Errorf("got %d decodes (CQ HB9CUZ found: %v)", len(decodes), found)
+	}
+
+	if err := s.StopDecode("A"); err != nil {
+		t.Fatal(err)
+	}
+	cmds = strings.Join(radio.commands(), "\n")
+	if !strings.Contains(cmds, "stream remove 0x04000008") || !strings.Contains(cmds, "slice set 0 dax=0") {
+		t.Errorf("stop did not clean up; commands:\n%s", cmds)
+	}
+}

@@ -46,11 +46,26 @@ type Service struct {
 	emit       Emitter
 	configPath string
 
-	mu     sync.Mutex
-	cfg    config.Config
-	radio  *flex.Client
-	state  RadioState
-	slices map[int]SliceInfo
+	mu        sync.Mutex
+	cfg       config.Config
+	radio     *flex.Client
+	udpCancel context.CancelFunc
+	state     RadioState
+	slices    map[int]SliceInfo
+	clients   map[string]map[string]string // client handle (hex, upper) → status
+	boundTo   string                       // handle of the GUI client we are bound to
+	rx        map[int]*rxSlice             // slice index → decoder state
+
+	streams streamTable // DAX stream ID → slice, read by the UDP goroutine
+
+	now func() time.Time // wall clock; replaced in tests
+}
+
+func (s *Service) clock() time.Time {
+	if s.now != nil {
+		return s.now()
+	}
+	return time.Now()
 }
 
 // New loads the settings from configPath and returns the service.
@@ -62,7 +77,9 @@ func New(configPath string, emit Emitter) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{emit: emit, configPath: configPath, cfg: cfg, slices: map[int]SliceInfo{}}, nil
+	s := &Service{emit: emit, configPath: configPath, cfg: cfg}
+	s.resetRadioLocked()
+	return s, nil
 }
 
 // SetEmitter replaces the event emitter (used once the Wails app exists).
@@ -170,7 +187,19 @@ func (s *Service) Connect() error {
 		s.setState(RadioState{Host: host, Error: err.Error()})
 		return err
 	}
-	if _, err := c.Command(ctx, "sub slice all"); err != nil {
+	for _, sub := range []string{"sub client all", "sub slice all"} {
+		if _, err := c.Command(ctx, sub); err != nil {
+			c.Close()
+			s.setState(RadioState{Host: host, Error: err.Error()})
+			return err
+		}
+	}
+	// DAX audio as 24 kHz 16-bit mono instead of 48 kHz float stereo.
+	_, _ = c.Command(ctx, "client set send_reduced_bw_dax=true")
+
+	udpCtx, udpCancel := context.WithCancel(context.Background())
+	if err := c.StartUDP(udpCtx, s.handleVita); err != nil {
+		udpCancel()
 		c.Close()
 		s.setState(RadioState{Host: host, Error: err.Error()})
 		return err
@@ -178,6 +207,7 @@ func (s *Service) Connect() error {
 
 	s.mu.Lock()
 	s.radio = c
+	s.udpCancel = udpCancel
 	s.mu.Unlock()
 	s.setState(RadioState{Connected: true, Host: host, Version: c.Version()})
 
@@ -189,17 +219,29 @@ func (s *Service) forwardStatus(c *flex.Client, host string) {
 	for l := range c.Status() {
 		s.mu.Lock()
 		emit := s.emit
+		s.applyClientStatusLocked(l.Text)
 		si, isSlice := applySliceStatus(l.Text, s.slices)
+		var stop string
+		if isSlice {
+			if r := s.rx[si.Index]; r != nil && !si.InUse {
+				stop = r.letter
+			}
+			si = s.sliceViewLocked(si)
+		}
 		s.mu.Unlock()
 		emit(EventRadioStatus, l.Text)
 		if isSlice {
 			emit(EventSliceUpdate, si)
+		}
+		if stop != "" {
+			go s.StopDecode(stop)
 		}
 	}
 	s.mu.Lock()
 	current := s.radio == c
 	if current {
 		s.radio = nil
+		s.resetRadioLocked()
 	}
 	s.mu.Unlock()
 	if current {
@@ -211,12 +253,37 @@ func (s *Service) forwardStatus(c *flex.Client, host string) {
 	}
 }
 
-// Disconnect closes the radio connection, if any.
+// resetRadioLocked forgets all per-connection state. s.mu must be held.
+func (s *Service) resetRadioLocked() {
+	for _, r := range s.rx {
+		s.streams.set(r.streamID, nil)
+	}
+	s.rx = map[int]*rxSlice{}
+	s.slices = map[int]SliceInfo{}
+	s.clients = map[string]map[string]string{}
+	s.boundTo = ""
+	if s.udpCancel != nil {
+		s.udpCancel()
+		s.udpCancel = nil
+	}
+}
+
+// Disconnect stops all decoding and closes the radio connection, if any.
 func (s *Service) Disconnect() {
+	s.mu.Lock()
+	var letters []string
+	for _, r := range s.rx {
+		letters = append(letters, r.letter)
+	}
+	s.mu.Unlock()
+	for _, l := range letters {
+		s.StopDecode(l) // removes streams and restores DAX channels
+	}
+
 	s.mu.Lock()
 	c := s.radio
 	s.radio = nil
-	s.slices = map[int]SliceInfo{}
+	s.resetRadioLocked()
 	s.mu.Unlock()
 	if c != nil {
 		c.Close()

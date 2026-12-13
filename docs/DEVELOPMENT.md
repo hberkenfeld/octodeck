@@ -4,6 +4,10 @@
 
 - Go (version as in `go.mod`)
 - Node.js 20+ and npm
+- A C compiler for cgo (the FT8/FT4 decoder is C code from ft8_lib):
+  - **Windows:** `winget install --id BrechtSanders.WinLibs.POSIX.UCRT -e`, then open a new terminal and check `gcc --version`. If `gcc` is not found, add the WinLibs `bin` folder to the user PATH.
+  - **macOS:** `xcode-select --install`
+  - **Debian/Ubuntu/Mint:** `sudo apt install build-essential`
 - Wails v3 CLI:
   ```sh
   go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0

@@ -18,6 +18,13 @@ type SliceInfo struct {
 	FreqMHz float64 `json:"freqMHz"`
 	Mode    string  `json:"mode"`
 	RxAnt   string  `json:"rxAnt"`
+
+	ClientHandle string `json:"clientHandle"` // GUI client that owns the slice
+	Dax          int    `json:"dax"`          // DAX channel, 0 = none
+
+	// Set by OctoDeck, not by the radio.
+	Decoding   bool   `json:"decoding"`
+	DecodeMode string `json:"decodeMode"` // "FT8" / "FT4"
 }
 
 // applySliceStatus merges a status body like
@@ -54,6 +61,14 @@ func applySliceStatus(body string, prev map[int]SliceInfo) (SliceInfo, bool) {
 	if v, ok := kv["rxant"]; ok {
 		s.RxAnt = v
 	}
+	if v, ok := kv["client_handle"]; ok {
+		s.ClientHandle = v
+	}
+	if v, ok := kv["dax"]; ok {
+		if n, err := strconv.Atoi(v); err == nil {
+			s.Dax = n
+		}
+	}
 	prev[idx] = s
 	return s, true
 }
@@ -64,7 +79,7 @@ func (s *Service) Slices() []SliceInfo {
 	defer s.mu.Unlock()
 	out := make([]SliceInfo, 0, len(s.slices))
 	for _, v := range s.slices {
-		out = append(out, v)
+		out = append(out, s.sliceViewLocked(v))
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Index < out[j].Index })
 	return out

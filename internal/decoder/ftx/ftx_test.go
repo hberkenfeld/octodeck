@@ -1,0 +1,92 @@
+package ftx
+
+import (
+	"encoding/binary"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/hberkenfeld/octodeck/internal/decoder"
+)
+
+// loadWAV reads a 16-bit mono PCM WAV file.
+func loadWAV(t *testing.T, path string) ([]float32, int) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data[0:4]) != "RIFF" || string(data[8:12]) != "WAVE" {
+		t.Fatal("not a WAV file")
+	}
+	var rate int
+	pos := 12
+	for pos+8 <= len(data) {
+		id := string(data[pos : pos+4])
+		size := int(binary.LittleEndian.Uint32(data[pos+4 : pos+8]))
+		body := data[pos+8:]
+		switch id {
+		case "fmt ":
+			if binary.LittleEndian.Uint16(body[0:2]) != 1 || binary.LittleEndian.Uint16(body[2:4]) != 1 ||
+				binary.LittleEndian.Uint16(body[14:16]) != 16 {
+				t.Fatal("need 16-bit mono PCM")
+			}
+			rate = int(binary.LittleEndian.Uint32(body[4:8]))
+		case "data":
+			n := size / 2
+			out := make([]float32, n)
+			for i := range out {
+				out[i] = float32(int16(binary.LittleEndian.Uint16(body[2*i:]))) / 32768
+			}
+			return out, rate
+		}
+		pos += 8 + size + size%2
+	}
+	t.Fatal("no data chunk")
+	return nil, 0
+}
+
+func TestDecodeFT8WAV(t *testing.T) {
+	// Busy 20 m recording from ft8_lib's test set; test_01.txt holds the
+	// WSJT-X reference output (24 messages).
+	samples, rate := loadWAV(t, "testdata/test_01.wav")
+	d, err := New(decoder.FT8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := d.Decode(samples, rate, time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, r := range res {
+		t.Logf("%+3d %+4.1f %4.0f %s", r.SNR, r.DT, r.FreqHz, r.Message)
+		if r.Message == "CQ HB9CUZ JN47" { // WSJT-X: DT 0.8, 1124 Hz
+			found = true
+			if r.FreqHz < 1115 || r.FreqHz > 1135 {
+				t.Errorf("freq = %.1f, want about 1124", r.FreqHz)
+			}
+			if r.DT < 0.6 || r.DT > 1.0 {
+				t.Errorf("DT = %.2f, want about 0.8", r.DT)
+			}
+		}
+	}
+	if !found {
+		t.Error("CQ HB9CUZ JN47 not decoded")
+	}
+	if len(res) < 15 {
+		t.Errorf("only %d decodes, want at least 15 (ft8_lib demo: 18, WSJT-X: 24)", len(res))
+	}
+	for _, r := range res {
+		if strings.Contains(r.Message, "Error") {
+			t.Errorf("unpack error: %q", r.Message)
+		}
+	}
+}
+
+func TestUnsupportedMode(t *testing.T) {
+	if _, err := New(decoder.MSK144); err == nil {
+		t.Error("expected error for MSK144")
+	}
+}
