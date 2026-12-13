@@ -42,7 +42,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Decode list per slice: CQ/73 filter, old decodes dimmed and removed after N minutes | ✅ |
 | All decodes written to monthly log files | ✅ |
 | UI in German and English | ✅ |
-| Windows, macOS (Intel + Apple Silicon), Linux (Ubuntu, Debian, Mint) | 🟡 builds via Wails |
+| Windows, macOS (Intel + Apple Silicon), Linux (Ubuntu, Debian, Mint) | ✅ installer / dmg / AppImage on the Releases page |
 
 ## Roadmap
 
@@ -50,7 +50,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 |---|---|
 | MVP | FLEX connection, one slice, FT8 decoding, manual QSO, Wavelog logging |
 | 1 | Multi-slice, FT4, auto-sequencing |
-| 2 | Multi-answer ✓, filters ✓, worked-before ✓, packages for all platforms |
+| 2 | Multi-answer ✓, filters ✓, worked-before ✓, packages for all platforms ✓ |
 | 3 | MSK144 |
 | Later | FT2, further modes |
 
@@ -134,7 +134,21 @@ TX status also shows the TX antenna of the TX slice.
 
 ## Installation
 
-No releases yet. Packages (`.exe`, `.dmg`, `.deb`, AppImage) will follow.
+Download the package for your system from the
+[Releases](https://github.com/hberkenfeld/octodeck/releases) page:
+
+| System | File | Notes |
+|---|---|---|
+| Windows 10/11 (x64) | `OctoDeck-X.Y.Z-windows-amd64-setup.exe` | Installer. Not code-signed: SmartScreen may warn → "More info" → "Run anyway". Installs the WebView2 runtime if missing. |
+| macOS 11+ (Apple Silicon and Intel) | `OctoDeck-X.Y.Z-macos-universal.dmg` | Drag OctoDeck to Applications. Not notarized: first start via right-click → Open (or System Settings → Privacy & Security → "Open anyway"). |
+| Linux x86_64 | `OctoDeck-X.Y.Z-linux-x86_64.AppImage` | `chmod +x OctoDeck-*.AppImage && ./OctoDeck-*.AppImage`. Needs GTK 4 / WebKitGTK 6.0 (Ubuntu 24.04+, Mint 22+, Debian 13+); AppImages also need FUSE (`sudo apt install libfuse2t64`). |
+
+Settings, the local ADIF log and the decode logs are kept in the user
+config directory (Windows `%AppData%\octodeck`, macOS
+`~/Library/Application Support/octodeck`, Linux `~/.config/octodeck`).
+
+Releases are built by `.github/workflows/release.yml` when a tag `vX.Y.Z`
+is pushed.
 
 ## Development
 
