@@ -519,6 +519,7 @@ async function openSettings() {
   f.huntIdle.value = String(c.hunt?.idleMin ?? 15);
   f.txNarrow.checked = c.tx.narrowFilter;
   f.autoFreeCQ.checked = c.tx.autoFreeCQ;
+  f.autoFreeAnswer.checked = c.tx.autoFreeAnswer ?? true;
   elMsg.textContent = "";
   dlgSettings.showModal();
 }
@@ -551,7 +552,7 @@ function readForm() {
       blockMin: Math.max(0, parseInt(f.huntBlock.value, 10) || 0),
       idleMin: Math.max(0, parseInt(f.huntIdle.value, 10) || 0),
     },
-    tx: { ...c.tx, watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked, autoFreeCQ: f.autoFreeCQ.checked },
+    tx: { ...c.tx, watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked, autoFreeCQ: f.autoFreeCQ.checked, autoFreeAnswer: f.autoFreeAnswer.checked },
   };
 }
 
@@ -680,7 +681,8 @@ function showTX(st: TXState) {
   txSlice = st.slice;
   cqActive = st.enabled && st.cq && (st.pending || st.transmitting);
   // The backend may have moved the CQ to a free frequency.
-  if (cqActive && st.freqHz && document.activeElement !== inTXFreq) inTXFreq.value = String(Math.round(st.freqHz));
+  // Show the frequency OctoDeck picked (CQ or answer on a free frequency).
+  if ((st.pending || st.transmitting) && st.freqHz && document.activeElement !== inTXFreq) inTXFreq.value = String(Math.round(st.freqHz));
   setTimeout(redrawOccupancy, 0);
   refreshTXSlices();
   elTXStatus.classList.remove("on", "warn", "tx");

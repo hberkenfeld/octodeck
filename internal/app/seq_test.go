@@ -10,6 +10,7 @@ import (
 
 	"github.com/hberkenfeld/octodeck/internal/config"
 	"github.com/hberkenfeld/octodeck/internal/decoder"
+	"github.com/hberkenfeld/octodeck/internal/spectrum"
 )
 
 // TestAutoSequenceInService drives a search-and-pounce QSO through the
@@ -51,10 +52,28 @@ func TestAutoSequenceInService(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Band occupancy: 1500 Hz is busy in both periods, so the answer to a
+	// CQ moves to a free frequency.
+	s.mu.Lock()
+	r := s.rx[0]
+	s.mu.Unlock()
+	r.mu.Lock()
+	for p := range r.occ {
+		power := make([]float64, spectrum.NumBins)
+		for i := range power {
+			power[i] = -100
+		}
+		r.occ[p].Add(power, []float64{1400, 1450, 1500, 1550}, 50)
+	}
+	r.mu.Unlock()
+
 	slot := decoder.FT8.SlotStart(time.Now()) // even or odd, Answer picks the other
 	err = s.Answer(decoder.Decode{Slice: "A", Mode: decoder.FT8, Slot: slot, SNR: -8, Message: "CQ DL1ABC JO62"}, 1500)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if f := s.TXState().FreqHz; f >= 1400 && f <= 1600 {
+		t.Errorf("answer on busy %v Hz, want a free frequency", f)
 	}
 	if st := s.TXState(); st.Message != "DL1ABC DA2E JO31" || st.QSOState != "sent_grid" || st.DXCall != "DL1ABC" {
 		t.Fatalf("after answer: %+v", st)
