@@ -80,7 +80,6 @@ func TestAutoSequenceInService(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	mu.Lock()
-	defer mu.Unlock()
 	if len(logged) != 1 {
 		t.Fatalf("logged = %+v", logged)
 	}
@@ -88,9 +87,25 @@ func TestAutoSequenceInService(t *testing.T) {
 	if l.Call != "DL1ABC" || l.Grid != "JO62" || l.RSTSent != "-05" || l.RSTRcvd != "-12" || l.Band != "20m" || l.Logged {
 		t.Errorf("log entry = %+v (Wavelog not configured, so Logged=false)", l)
 	}
+	mu.Unlock()
 
 	if s.TXState().CQ {
 		t.Error("S&P QSO reported as CQ")
+	}
+
+	// The DX did not get our 73 and the QSO completes again: no second log.
+	if err := s.Answer(decoder.Decode{Slice: "A", Mode: decoder.FT8, Slot: slot, SNR: -8, Message: "DA2E DL1ABC RR73"}, 1500); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond)
+	mu.Lock()
+	if len(logged) != 2 || !logged[1].Duplicate || logged[1].Logged {
+		t.Errorf("second completion: %+v", logged)
+	}
+	mu.Unlock()
+	adi2, _ := os.ReadFile(filepath.Join(cfgDir, "octodeck.adi"))
+	if strings.Count(string(adi2), "<call:6>DL1ABC") != 1 {
+		t.Errorf("duplicate written to local ADIF:\n%s", adi2)
 	}
 	if err := s.CallCQ(1500, "even"); err != nil {
 		t.Fatal(err)

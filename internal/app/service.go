@@ -67,8 +67,9 @@ type Service struct {
 	seqMu sync.Mutex
 	seq   *seqState // auto-sequence, nil when off
 
-	adifMu sync.Mutex // local ADIF log
-	worked workedSet  // calls worked per band and mode
+	adifMu    sync.Mutex           // local ADIF log, recentLog
+	recentLog map[string]time.Time // last log time per call|band|mode
+	worked    workedSet            // calls worked per band and mode
 
 	now func() time.Time // wall clock; replaced in tests
 

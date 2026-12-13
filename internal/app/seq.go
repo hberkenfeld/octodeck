@@ -19,15 +19,36 @@ const EventQSOLogged = "qso:logged"
 
 // QSOLogEntry reports a completed QSO and whether Wavelog accepted it.
 type QSOLogEntry struct {
-	Call    string `json:"call"`
-	Grid    string `json:"grid"`
-	Mode    string `json:"mode"`
-	Band    string `json:"band"`
-	RSTSent string `json:"rstSent"`
-	RSTRcvd string `json:"rstRcvd"`
-	TimeOff string `json:"timeOff"`
-	Logged  bool   `json:"logged"` // sent to Wavelog successfully
-	Error   string `json:"error"`
+	Call      string `json:"call"`
+	Grid      string `json:"grid"`
+	Mode      string `json:"mode"`
+	Band      string `json:"band"`
+	RSTSent   string `json:"rstSent"`
+	RSTRcvd   string `json:"rstRcvd"`
+	TimeOff   string `json:"timeOff"`
+	Logged    bool   `json:"logged"`    // sent to Wavelog successfully
+	Duplicate bool   `json:"duplicate"` // same QSO completed again shortly after; not logged again
+	Error     string `json:"error"`
+}
+
+// dupWindow is how long a logged QSO (call, band, mode) blocks logging the
+// same QSO again.
+const dupWindow = 15 * time.Minute
+
+// recentlyLogged reports whether call/band/mode was logged within dupWindow
+// before t, and otherwise records it.
+func (s *Service) recentlyLogged(call, band, mode string, t time.Time) bool {
+	key := workedKey(call, band, mode)
+	s.adifMu.Lock()
+	defer s.adifMu.Unlock()
+	if s.recentLog == nil {
+		s.recentLog = map[string]time.Time{}
+	}
+	if last, ok := s.recentLog[key]; ok && t.Sub(last) < dupWindow && t.Sub(last) >= -dupWindow {
+		return true
+	}
+	s.recentLog[key] = t
+	return false
 }
 
 // seqState is the auto-sequence of the TX slice. Guarded by Service.seqMu.
@@ -75,9 +96,14 @@ func (s *Service) Answer(d decoder.Decode, freqHz float64) error {
 	if err != nil {
 		return err
 	}
+	sq := &seqState{q: q, letter: d.Slice, freqHz: freqHz}
 	s.seqMu.Lock()
-	s.seq = &seqState{q: q, letter: d.Slice, freqHz: freqHz}
+	s.seq = sq
 	s.seqMu.Unlock()
+	if a.Log != nil {
+		// Double-click on a final message (e.g. "ME DX RR73") completes the QSO.
+		go s.logCompleted(sq, *a.Log)
+	}
 	if err := s.startTX(a.Message, freqHz, oppositeParity(mode, d.Slot)); err != nil {
 		s.stopSeq()
 		return err
@@ -209,6 +235,13 @@ func (s *Service) logCompleted(sq *seqState, l qso.Logged) {
 	q := wavelog.QSO{
 		Call: l.Call, Gridsquare: l.Grid, Mode: string(l.Mode), FreqHz: freq,
 		TimeOn: l.TimeOn, TimeOff: l.TimeOff, RSTSent: l.RSTSent, RSTRcvd: l.RSTRcvd,
+	}
+	// The DX may miss our RR73 and send the R-report again; we answer with
+	// RR73 again, but the QSO must not be logged twice.
+	if s.recentlyLogged(l.Call, entry.Band, string(l.Mode), l.TimeOff) {
+		entry.Duplicate = true
+		emit(EventQSOLogged, entry)
+		return
 	}
 	// Every QSO is also kept in a local ADIF file, so none is lost if
 	// Wavelog is unreachable or rejects it.
