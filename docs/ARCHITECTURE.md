@@ -31,6 +31,7 @@ FLEX 6000/8000 ── TCP 4992: commands / status ──┐
 | `internal/decoder` | ✅ FT8/FT4 | `Decoder` interface, slot timing. `decoder/ftx`: [ft8_lib](https://github.com/kgoba/ft8_lib) (MIT) vendored in `csrc/`, compiled via cgo. MSK144 later. |
 | `internal/qso` | planned | Auto-sequencing, auto-CQ, multi-answer, TX scheduling on slot boundaries. |
 | `internal/wavelog` | ✅ | ADIF record builder, `POST /index.php/api/qso`, key check via `/api/version`. |
+| `internal/cty` | ✅ | AD1C country file (`cty.dat`): parser with overrides (`=`, `()`, `[]`, `{}`, `<>`, `~~`), lookup for portable forms (`KH6/DL1T`, `UA1ABC/9`, `/P`, `/QRP`; `/MM` and `/AM` have no entity). WAE-only entities (`*`, e.g. Sicily) are skipped, so lookups give the ARRL DXCC entity. Embedded copy plus weekly download of `bigcty/cty.dat` into the settings directory; a download replaces the file only after it parses with ≥300 entities. |
 | `internal/clock` | ✅ | SNTP query; warns above ±500 ms. |
 | `internal/decodelog` | ✅ | Every decode is appended to `decodes/decodes-YYYY-MM.txt` in the settings directory (date, time, slice, dial MHz, mode, score, DT, audio Hz, message). Can be switched off in the settings. |
 | `internal/config` | ✅ | JSON settings in the user config dir (file mode 0600; holds the API key). |
@@ -97,7 +98,7 @@ The service feeds the TX slice's decodes into the sequencer after each slot and 
 
 ## Logging
 
-Completed QSOs are appended to `octodeck.adi` in the settings directory (always) and sent to Wavelog. A Wavelog answer counts as success only with `status: created` and at least one imported record (Wavelog answers import errors with HTTP 400 `abort` and messages). CQs from stations in `octodeck.adi` on the same band and mode are marked as worked.
+Completed QSOs are appended to `octodeck.adi` in the settings directory (always) and sent to Wavelog. A Wavelog answer counts as success only with `status: created` and at least one imported record (Wavelog answers import errors with HTTP 400 `abort` and messages). CQs from stations in `octodeck.adi` on the same band and mode are marked as worked. CQ decodes carry the caller's DXCC entity (`country`, `dxcc`, `continent`, `cqZone`, `ituZone`).
 
 ## Timing
 
