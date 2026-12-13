@@ -33,6 +33,7 @@ FLEX 6000/8000 ── TCP 4992: commands / status ──┐
 | `internal/wavelog` | ✅ | ADIF record builder, `POST /index.php/api/qso`, key check via `/api/version`. |
 | `internal/cty` | ✅ | AD1C country file (`cty.dat`): parser with overrides (`=`, `()`, `[]`, `{}`, `<>`, `~~`), lookup for portable forms (`KH6/DL1T`, `UA1ABC/9`, `/P`, `/QRP`; `/MM` and `/AM` have no entity). WAE-only entities (`*`, e.g. Sicily) are skipped, so lookups give the ARRL DXCC entity. Embedded copy plus weekly download of `bigcty/cty.dat` into the settings directory; a download replaces the file only after it parses with ≥300 entities. |
 | `internal/worked` | ✅ | Worked-before sets (call, call+band, call+band+mode, entity all time / per band / per mode / per year, CQ zone all time / per year) and the check that returns the reasons a station is new. |
+| `internal/udplog` | ✅ | Logged QSOs via UDP: N1MM Logger+ `<contactinfo>` XML (freq in 10 Hz, timestamp `YYYY-MM-DD HH:MM:SS`), plain ADIF datagram, WSJT-X message 12 „Logged ADIF“ (magic `0xadbccbda`, schema 2, QByteArray strings). Targets from the setting `udpLog`. |
 | `internal/clock` | ✅ | SNTP query; warns above ±500 ms. |
 | `internal/decodelog` | ✅ | Every decode is appended to `decodes/decodes-YYYY-MM.txt` in the settings directory (date, time, slice, dial MHz, mode, score, DT, audio Hz, message). Can be switched off in the settings. |
 | `internal/config` | ✅ | JSON settings in the user config dir (file mode 0600; holds the API key). |

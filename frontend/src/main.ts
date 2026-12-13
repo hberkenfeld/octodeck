@@ -529,6 +529,7 @@ async function openSettings() {
   f.wavelogUrl.value = c.wavelog.url;
   f.wavelogKey.value = c.wavelog.apiKey;
   f.wavelogStation.value = c.wavelog.stationProfileId;
+  f.udpLog.value = c.udpLog ?? "";
   f.workedStations.value = c.wavelog.workedStationIds ?? "";
   f.workedYear.value = c.display.workedYear ? String(c.display.workedYear) : "";
   f.workedConfirmed.checked = !!c.display.workedConfirmedOnly;
@@ -553,6 +554,7 @@ function readForm() {
   return {
     ...c,
     language: f.language.value,
+    udpLog: f.udpLog.value.trim(),
     station: { ...c.station, callsign: f.callsign.value.trim().toUpperCase(), grid: f.grid.value.trim(), continent: f.continent.value },
     radio: { host: f.radioHost.value.trim() },
     wavelog: {
@@ -592,6 +594,16 @@ async function saveSettings(e: Event) {
     showRadio(await Service.RadioState());
     elMsg.textContent = t("settings.saved");
     dlgSettings.close();
+  } catch (err) {
+    elMsg.textContent = `${t("error")}: ${err}`;
+  }
+}
+
+async function testUDP() {
+  const f = form.elements as any;
+  try {
+    await Service.TestUDPLog(f.udpLog.value.trim());
+    elMsg.textContent = t("settings.udpSent");
   } catch (err) {
     elMsg.textContent = `${t("error")}: ${err}`;
   }
@@ -849,6 +861,7 @@ async function callCQ(letter: string) {
 
 $("btn-tx-send").addEventListener("click", sendTX);
 $("btn-hunt").addEventListener("click", toggleHunt);
+$("btn-test-udp").addEventListener("click", testUDP);
 const selRule = $<HTMLSelectElement>("answer-rule");
 selRule.addEventListener("change", () =>
   Service.SetAnswerRule(selRule.value).catch((err: any) => appendLog(`${t("error")}: ${err}`)),
