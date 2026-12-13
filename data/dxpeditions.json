@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "dxpeditions": [
+    {
+      "call": "A33AA",
+      "name": "Tonga",
+      "dxcc": "A3",
+      "from": "",
+      "to": "",
+      "source": "",
+      "qsl": "LoTW only via Club Log OQRS request; no bureau cards answered",
+      "notes": [
+        "FT8 with MSHV SuperFox; normal FT8 on the standard frequencies when traffic is low",
+        "73 is sent 3 times, then back to CQ: call again",
+        "Two signals on the same band at the same time are possible (e.g. 14.074 and 14.090, 18.100 and 18.095)",
+        "12 stations on all bands at the same time"
+      ],
+      "alsoStandardFT8": true,
+      "frequencies": [
+        {
+          "band": "160m",
+          "mode": "FT8",
+          "kHz": 1840.0,
+          "operation": "superfox"
+        },
+        {
+          "band": "80m",
+          "mode": "FT8",
+          "kHz": 3567.0,
+          "operation": "superfox"
+        },
+        {
+          "band": "80m",
+          "mode": "FT4",
+          "kHz": 3575.0,
+          "operation": "normal"
+        },
+        {
+          "band": "40m",
+          "mode": "FT8",
+          "kHz": 7057.0,
+          "operation": "superfox"
+        },
+        {
+          "band": "40m",
+          "mode": "FT4",
+          "kHz": 7047.5,
+          "operation": "normal"
+        },
+        {
+          "band": "30m",
+          "mode": "FT8",
+          "kHz": 10131.0,
+          "operation": "superfox"
+        },
+        {
+          "band": "30m",
+          "mode": "FT4",
+          "kHz": 10140.0,
+          "operation": "normal"
+        },
+        {
+          "band": "20m",
+          "mode": "FT8",
+          "kHz": 14090.0,
+          "operation": "superfox"
+        },
+        {
+          "band": "20m",
+          "mode": "FT4",
+          "kHz": 14080.0,
+          "operation": "normal"
+        },
+        {
+          "band": "17m",
+          "mode": "FT8",
+          "kHz": 18095.0,
+          "operation": "superfox"
+        },
+        {
+          "band": "17m",
+          "mode": "FT4",
+          "kHz": 18104.0,
+          "operation": "normal"
+        },
+        {
+          "band": "15m",
+          "mode": "FT8",
+          "kHz": 21091.0,
+          "operation": "superfox"
+        },
+        {
+          "band": "15m",
+          "mode": "FT4",
+          "kHz": 21140.0,
+          "operation": "normal"
+        },
+        {
+          "band": "12m",
+          "mode": "FT8",
+          "kHz": 24911.0,
+          "operation": "superfox"
+        },
+        {
+          "band": "12m",
+          "mode": "FT4",
+          "kHz": 24919.0,
+          "operation": "normal"
+        },
+        {
+          "band": "10m",
+          "mode": "FT8",
+          "kHz": 28091.0,
+          "operation": "superfox"
+        },
+        {
+          "band": "10m",
+          "mode": "FT4",
+          "kHz": 28180.0,
+          "operation": "normal"
+        },
+        {
+          "band": "6m",
+          "mode": "FT8",
+          "kHz": 50313.0,
+          "operation": "superfox"
+        },
+        {
+          "band": "160m",
+          "mode": "CW",
+          "kHz": 1822.0
+        },
+        {
+          "band": "80m",
+          "mode": "CW",
+          "kHz": 3502.0
+        },
+        {
+          "band": "40m",
+          "mode": "CW",
+          "kHz": 7002.0
+        },
+        {
+          "band": "30m",
+          "mode": "CW",
+          "kHz": 10106.0
+        },
+        {
+          "band": "20m",
+          "mode": "CW",
+          "kHz": 14002.0
+        },
+        {
+          "band": "17m",
+          "mode": "CW",
+          "kHz": 18072.0
+        },
+        {
+          "band": "15m",
+          "mode": "CW",
+          "kHz": 21002.0
+        },
+        {
+          "band": "12m",
+          "mode": "CW",
+          "kHz": 24892.0
+        },
+        {
+          "band": "10m",
+          "mode": "CW",
+          "kHz": 28002.0
+        },
+        {
+          "band": "6m",
+          "mode": "CW",
+          "kHz": 50105.0
+        },
+        {
+          "band": "80m",
+          "mode": "SSB",
+          "kHz": 3785.0
+        },
+        {
+          "band": "40m",
+          "mode": "SSB",
+          "kHz": 7090.0
+        },
+        {
+          "band": "20m",
+          "mode": "SSB",
+          "kHz": 14190.0
+        },
+        {
+          "band": "17m",
+          "mode": "SSB",
+          "kHz": 18140.0
+        },
+        {
+          "band": "15m",
+          "mode": "SSB",
+          "kHz": 21200.0
+        },
+        {
+          "band": "12m",
+          "mode": "SSB",
+          "kHz": 24940.0
+        },
+        {
+          "band": "10m",
+          "mode": "SSB",
+          "kHz": 28440.0
+        },
+        {
+          "band": "6m",
+          "mode": "SSB",
+          "kHz": 50140.0
+        }
+      ]
+    }
+  ]
+}
