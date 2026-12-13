@@ -49,10 +49,11 @@ func StartCtyUpdate(s *Service) {
 			return
 		}
 		s.cty.Store(db)
+		s.rebuildWorked()
 	}()
 }
 
-// markDXCC sets the DXCC entity of the caller on CQ decodes.
+// markDXCC sets the DXCC entity of the caller on CQ and 73/RR73 decodes.
 func (s *Service) markDXCC(res []decoder.Decode) {
 	db := s.cty.Load()
 	if db == nil {
@@ -60,7 +61,7 @@ func (s *Service) markDXCC(res []decoder.Decode) {
 	}
 	for i := range res {
 		p, ok := qso.Parse(res[i].Message)
-		if !ok || !p.CQ {
+		if !ok || !(p.CQ || p.Extra == "73" || p.Extra == "RR73") {
 			continue
 		}
 		if e, ok := db.Lookup(p.From); ok {

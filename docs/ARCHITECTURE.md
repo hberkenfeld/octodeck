@@ -32,6 +32,7 @@ FLEX 6000/8000 ── TCP 4992: commands / status ──┐
 | `internal/qso` | planned | Auto-sequencing, auto-CQ, multi-answer, TX scheduling on slot boundaries. |
 | `internal/wavelog` | ✅ | ADIF record builder, `POST /index.php/api/qso`, key check via `/api/version`. |
 | `internal/cty` | ✅ | AD1C country file (`cty.dat`): parser with overrides (`=`, `()`, `[]`, `{}`, `<>`, `~~`), lookup for portable forms (`KH6/DL1T`, `UA1ABC/9`, `/P`, `/QRP`; `/MM` and `/AM` have no entity). WAE-only entities (`*`, e.g. Sicily) are skipped, so lookups give the ARRL DXCC entity. Embedded copy plus weekly download of `bigcty/cty.dat` into the settings directory; a download replaces the file only after it parses with ≥300 entities. |
+| `internal/worked` | ✅ | Worked-before sets (call, call+band, call+band+mode, entity all time / per band / per mode / per year, CQ zone all time / per year) and the check that returns the reasons a station is new. |
 | `internal/clock` | ✅ | SNTP query; warns above ±500 ms. |
 | `internal/decodelog` | ✅ | Every decode is appended to `decodes/decodes-YYYY-MM.txt` in the settings directory (date, time, slice, dial MHz, mode, score, DT, audio Hz, message). Can be switched off in the settings. |
 | `internal/config` | ✅ | JSON settings in the user config dir (file mode 0600; holds the API key). |
@@ -98,7 +99,9 @@ The service feeds the TX slice's decodes into the sequencer after each slot and 
 
 ## Logging
 
-Completed QSOs are appended to `octodeck.adi` in the settings directory (always) and sent to Wavelog. A Wavelog answer counts as success only with `status: created` and at least one imported record (Wavelog answers import errors with HTTP 400 `abort` and messages). CQs from stations in `octodeck.adi` on the same band and mode are marked as worked. CQ decodes carry the caller's DXCC entity (`country`, `dxcc`, `continent`, `cqZone`, `ituZone`).
+Completed QSOs are appended to `octodeck.adi` in the settings directory (always) and sent to Wavelog. A Wavelog answer counts as success only with `status: created` and at least one imported record (Wavelog answers import errors with HTTP 400 `abort` and messages). CQs from stations in `octodeck.adi` on the same band and mode are marked as worked. CQ and 73/RR73 decodes carry the caller's DXCC entity (`country`, `dxcc`, `continent`, `cqZone`, `ituZone`) and `new` (reasons: `dxcc`, `zone`, `dxccYear`, `zoneYear`, `dxccBand`, `dxccMode`, `call`, `callBand`).
+
+**Worked-before data:** Wavelog QSOs (`api/get_contacts_adif`, ADIF, pages of 5000 by QSO ID; full reload daily, incremental every 10 min; cached in `wavelog-qsos.json`) plus `octodeck.adi`. The ADIF `DXCC` code of a Wavelog QSO is mapped to a cty.dat entity by majority vote over the calls logged with that code, so log and decodes use the same entity names; QSOs without a code use a cty.dat lookup of the call. CQ zone: ADIF `CQZ`, else cty.dat.
 
 ## Timing
 
@@ -114,6 +117,7 @@ All slot and TX timing is done in the backend from the system clock. The UI only
 | `slice:update` | `app.SliceInfo` |
 | `tx:state` | `app.TXState` |
 | `qso:logged` | `app.QSOLogEntry` |
+| `worked:state` | `app.WorkedState` |
 
 ## License note
 

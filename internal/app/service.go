@@ -17,6 +17,7 @@ import (
 	"github.com/hberkenfeld/octodeck/internal/decodelog"
 	"github.com/hberkenfeld/octodeck/internal/flex"
 	"github.com/hberkenfeld/octodeck/internal/wavelog"
+	"github.com/hberkenfeld/octodeck/internal/worked"
 )
 
 // Event names sent to the UI.
@@ -71,7 +72,13 @@ type Service struct {
 
 	adifMu    sync.Mutex           // local ADIF log, recentLog
 	recentLog map[string]time.Time // last log time per call|band|mode
-	worked    workedSet            // calls worked per band and mode
+
+	workedMu   sync.Mutex
+	wd         workedData                 // QSOs for worked-before, sync state
+	wlog       atomic.Pointer[worked.Log] // worked-before sets
+	workedKick chan struct{}
+	bg         context.Context // cancelled by Close
+	bgCancel   context.CancelFunc
 
 	cty atomic.Pointer[cty.DB] // country file
 
@@ -99,14 +106,17 @@ func New(configPath string, emit Emitter) (*Service, error) {
 	s := &Service{emit: emit, configPath: configPath, cfg: cfg,
 		decLog: &decodelog.Logger{Dir: filepath.Join(filepath.Dir(configPath), "decodes")}}
 	s.resetRadioLocked()
-	_ = s.worked.load(filepath.Join(filepath.Dir(configPath), "octodeck.adi"))
+	s.bg, s.bgCancel = context.WithCancel(context.Background())
+	s.workedKick = make(chan struct{}, 1)
 	s.loadCty()
+	s.loadWorked()
 	return s, nil
 }
 
 // Close stops decoding, disconnects and closes the decode log. It is a
 // function, not a method, so it is not exposed to the UI.
 func Close(s *Service) {
+	s.bgCancel()
 	s.Disconnect()
 	s.decLog.Close()
 }
@@ -135,8 +145,14 @@ func (s *Service) SaveConfig(cfg config.Config) error {
 		return err
 	}
 	s.mu.Lock()
+	old := s.cfg
 	s.cfg = cfg
 	s.mu.Unlock()
+	if old.Wavelog != cfg.Wavelog {
+		s.kickWorkedSync()
+	} else if old.Display.WorkedYear != cfg.Display.WorkedYear || old.Display.WorkedConfirmedOnly != cfg.Display.WorkedConfirmedOnly {
+		s.rebuildWorked()
+	}
 	return nil
 }
 

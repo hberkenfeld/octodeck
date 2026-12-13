@@ -38,7 +38,7 @@ const dupWindow = 15 * time.Minute
 // recentlyLogged reports whether call/band/mode was logged within dupWindow
 // before t, and otherwise records it.
 func (s *Service) recentlyLogged(call, band, mode string, t time.Time) bool {
-	key := workedKey(call, band, mode)
+	key := strings.ToUpper(call) + "|" + band + "|" + strings.ToUpper(mode)
 	s.adifMu.Lock()
 	defer s.adifMu.Unlock()
 	if s.recentLog == nil {
@@ -248,7 +248,7 @@ func (s *Service) logCompleted(sq *seqState, l qso.Logged) {
 	if err := s.appendADIF(q); err != nil {
 		emit(EventRadioStatus, "local ADIF log: "+err.Error())
 	}
-	s.worked.add(l.Call, entry.Band, string(l.Mode))
+	s.addWorked(l.Call, entry.Band, string(l.Mode))
 	if s.GetConfig().Wavelog.URL == "" {
 		entry.Error = "Wavelog is not configured"
 	} else {

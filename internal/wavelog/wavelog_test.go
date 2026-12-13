@@ -105,3 +105,38 @@ func TestClient(t *testing.T) {
 		t.Error("expected error for HTTP 404")
 	}
 }
+
+func TestContactsADIF(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/index.php/api/get_contacts_adif" {
+			t.Errorf("path %s", r.URL.Path)
+		}
+		var body struct {
+			Key       string `json:"key"`
+			StationID []int  `json:"station_id"`
+			From      int    `json:"fetchfromid"`
+			Limit     int    `json:"limit"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatal(err)
+		}
+		if body.Key != "k" || len(body.StationID) != 2 || body.Limit != 100 {
+			t.Errorf("body %+v", body)
+		}
+		if body.From >= 42 {
+			w.Write([]byte(`{"status":"successful","message":"No new QSOs available.","lastfetchedid":42,"exported_qsos":0,"adif":null}`))
+			return
+		}
+		w.Write([]byte(`{"status":"successful","message":"Export successful","lastfetchedid":42,"exported_qsos":1,"adif":"<call:4>DL1T <eor>"}`))
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, APIKey: "k"}
+	p, err := c.ContactsADIF(context.Background(), []int{1, 3}, 0, 100)
+	if err != nil || p.LastID != 42 || p.Count != 1 || p.ADIF == "" {
+		t.Fatalf("page %+v %v", p, err)
+	}
+	p, err = c.ContactsADIF(context.Background(), []int{1, 3}, 42, 100)
+	if err != nil || p.Count != 0 || p.ADIF != "" || p.LastID != 42 {
+		t.Fatalf("empty page %+v %v", p, err)
+	}
+}

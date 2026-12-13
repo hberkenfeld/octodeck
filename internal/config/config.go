@@ -50,6 +50,9 @@ type Wavelog struct {
 	URL              string `json:"url"`
 	APIKey           string `json:"apiKey"`
 	StationProfileID string `json:"stationProfileId"`
+	// WorkedStationIDs lists the station location IDs (comma-separated)
+	// whose QSOs count for worked-before. Empty: StationProfileID.
+	WorkedStationIDs string `json:"workedStationIds"`
 }
 
 type Clock struct {
@@ -65,6 +68,12 @@ type Display struct {
 	// CtyAutoUpdate downloads the current country file (cty.dat) from
 	// country-files.com once a week.
 	CtyAutoUpdate bool `json:"ctyAutoUpdate"`
+	// WorkedYear is the year for the "new this year" marks (DX Marathon).
+	// 0 means the current year.
+	WorkedYear int `json:"workedYear"`
+	// WorkedConfirmedOnly counts only confirmed QSOs (LoTW or QSL) for the
+	// DXCC and zone marks.
+	WorkedConfirmedOnly bool `json:"workedConfirmedOnly"`
 }
 
 // Default returns the settings used on first start.

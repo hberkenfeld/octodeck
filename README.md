@@ -22,9 +22,9 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Auto-sequence (answer on double-click, CQ with automatic replies), QSOs logged to Wavelog | ✅ first version |
 | SNR estimate in dB (calibrated against WSJT-X, ±2 dB) | ✅ |
 | Free-frequency suggestion for CQ, band occupancy strip per slice | ✅ |
-| Worked-before (band + mode) from OctoDeck's own log; local ADIF backup of all QSOs | ✅ |
 | DXCC country, continent and zones of CQ callers in the decode list (AD1C country file, updated weekly) | ✅ |
-| Worked-before / new DXCC per year from Wavelog (DX Marathon) | ⏳ planned (#4) |
+| Worked-before from Wavelog + OctoDeck's own log: badges for new DXCC, new CQ zone, new DXCC / zone in a selectable year (DX Marathon), DXCC new on band / in mode; worked call greyed out | ✅ |
+| Local ADIF backup of all QSOs | ✅ |
 | "Needed" view across all bands (new DXCC / band / zone), click to call, auto-hunt mode | ⏳ planned (#22) |
 | MSK144 | ⏳ planned |
 | Auto-sequencing, auto-CQ, multi-answer, filters, worked-before (as in MSHV / WSJT-Z) | ⏳ planned |
@@ -60,6 +60,16 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - FT8/FT4 decoder: [ft8_lib](https://github.com/kgoba/ft8_lib) by Kārlis Goba (MIT)
 - Country file (cty.dat): [AD1C country files](https://www.country-files.com/) by Jim Reisert AD1C. A copy is embedded; OctoDeck downloads the current "big" file once a week into its settings folder (setting `display.ctyAutoUpdate`, default on).
 - DAX stream setup follows [nDAX](https://github.com/kc2g-flex-tools/nDAX) by Andrew Rodland, KC2G
+
+## Worked-before
+
+OctoDeck loads the QSOs of your Wavelog station locations via `api/get_contacts_adif` (in full once a day, new QSOs every 10 minutes) and keeps a copy in `wavelog-qsos.json` in the settings folder. QSOs from OctoDeck's own `octodeck.adi` count too. Settings:
+
+- **Wavelog stations for worked-before:** station location IDs, e.g. `1, 3` (empty: the logging station).
+- **Year for "new in year":** empty = current year.
+- **Only confirmed QSOs:** DXCC and zone marks count only LoTW/QSL-confirmed QSOs.
+
+A read-only Wavelog API key is enough for loading; logging needs a read/write key. The chip "Log: … QSOs" in the top bar shows the state (hover: last sync or error).
 
 ## Requirements
 

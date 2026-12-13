@@ -48,9 +48,12 @@ type Decode struct {
 	DT      float64   `json:"dt"`     // time offset in seconds
 	FreqHz  float64   `json:"freqHz"` // audio offset in Hz
 	Message string    `json:"message"`
-	// Worked is set by the app for a CQ from a station already worked on
-	// this band and mode.
+	// Worked is set by the app for a station already worked on this band
+	// and mode.
 	Worked bool `json:"worked,omitempty"`
+	// New lists why the caller is new for us (worked.NewDXCC, ...), most
+	// important first. Set for CQ and 73/RR73 messages.
+	New []string `json:"new,omitempty"`
 	// DXCC entity of the calling station, set by the app for CQ calls.
 	Country   string `json:"country,omitempty"`
 	DXCC      string `json:"dxcc,omitempty"` // primary prefix
