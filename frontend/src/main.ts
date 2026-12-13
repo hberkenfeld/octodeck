@@ -428,13 +428,31 @@ function showHunt(h: HuntState) {
   }
 }
 
+// Auto-hunt calls what the Needed view shows: the reasons of the checked
+// filters (new calls are never hunted).
+function huntReasons(): string[] {
+  return Array.from(neededFilter()).filter((r) => r !== "call" && r !== "callBand");
+}
+
+document.querySelectorAll<HTMLInputElement>("#needed input[data-need]").forEach((cb) =>
+  cb.addEventListener("change", async () => {
+    if (!huntOn) return;
+    const reasons = huntReasons();
+    try {
+      showHunt(await Service.SetAutoHunt(reasons.length > 0, reasons));
+    } catch (err) {
+      appendLog(`${t("error")} (hunt): ${err}`);
+    }
+  }),
+);
+
 async function toggleHunt() {
   if (!huntOn && !station.callsign) {
     appendLog(`${t("error")}: ${t("tx.noCall")}`);
     return;
   }
   try {
-    showHunt(await Service.SetAutoHunt(!huntOn, []));
+    showHunt(await Service.SetAutoHunt(!huntOn, huntReasons()));
   } catch (err) {
     appendLog(`${t("error")} (hunt): ${err}`);
   }

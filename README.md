@@ -82,7 +82,8 @@ A read-only Wavelog API key is enough for loading; logging needs a read/write ke
 
 **Auto-hunt** (button in the Needed panel) calls a needed station by itself whenever no QSO, CQ or manual transmission is running:
 
-- Candidates: stations calling CQ or just ending a QSO (73/RR73), not worked on this band and mode, with one of the selected reasons (default: new DXCC, new zone, new DXCC this year, DXCC new on band – setting `hunt.reasons`).
+- Candidates: stations calling CQ or just ending a QSO (73/RR73), not worked on this band and mode, with a reason checked in the Needed filters (DXCC/zone, year, band/mode). Auto-hunt calls what the Needed view shows.
+- After a hunted QSO (logged or not) hunting goes on with the next needed station; the status shows the last result.
 - Priority: new DXCC > new zone > new DXCC this year > new zone this year > band > mode; then SNR. All slices compete.
 - Directed CQs are never answered when they are not for you (see below).
 - TX moves to the station's slice; the reply goes out on a free frequency (as every answer to a CQ or 73, setting `tx.autoFreeAnswer`). A station is not called again for 5 minutes (setting, `hunt.blockMin`).

@@ -51,6 +51,8 @@ type huntCtl struct {
 	cands    []huntCand
 	timer    *time.Timer
 	state    HuntState
+	logged   bool // the QSO with state.Target / lastTarget was logged
+	last     string
 }
 
 // SetAutoHunt switches automatic hunting on or off. Reasons selects what
@@ -61,6 +63,8 @@ func (s *Service) SetAutoHunt(on bool, reasons []string) HuntState {
 	}
 	h := &s.hunt
 	h.mu.Lock()
+	keep := h.on && on // only the reasons change: keep the running call
+	prev := h.state
 	h.on = on
 	h.reasons = map[string]bool{}
 	var list []string
@@ -73,6 +77,9 @@ func (s *Service) SetAutoHunt(on bool, reasons []string) HuntState {
 	h.presence = s.clock()
 	h.cands = nil
 	h.state = HuntState{Enabled: on, Reasons: list}
+	if keep {
+		h.state.Target, h.state.Reason, h.state.Slice, h.state.Info = prev.Target, prev.Reason, prev.Slice, prev.Info
+	}
 	st := h.state
 	h.mu.Unlock()
 	s.emitHunt(st)
@@ -232,6 +239,7 @@ func (s *Service) huntDecide() {
 	h.mu.Lock()
 	h.state.Target, h.state.Reason, h.state.Slice = p.From, pick.reason, pick.d.Slice
 	h.state.Info = ""
+	h.last, h.logged = p.From, false
 	st := h.state
 	h.mu.Unlock()
 	s.emitHunt(st)
@@ -263,4 +271,37 @@ func (s *Service) huntCall(d decoder.Decode) error {
 		freq = 1500
 	}
 	return s.Answer(d, freq)
+}
+
+// huntQSOEnded is called when the auto-sequence stops. Hunting goes on: the
+// target is cleared so the next needed station can be called.
+func (s *Service) huntQSOEnded() {
+	h := &s.hunt
+	h.mu.Lock()
+	if h.state.Target == "" {
+		h.mu.Unlock()
+		return
+	}
+	if !h.logged {
+		h.state.Info = h.state.Target + ": no QSO"
+	}
+	h.state.Target, h.state.Reason, h.state.Slice = "", "", ""
+	st := h.state
+	h.mu.Unlock()
+	s.emitHunt(st)
+}
+
+// huntLogged notes a logged QSO with the last hunted station.
+func (s *Service) huntLogged(call string) {
+	h := &s.hunt
+	h.mu.Lock()
+	if !strings.EqualFold(call, h.last) {
+		h.mu.Unlock()
+		return
+	}
+	h.logged = true
+	h.state.Info = h.last + ": QSO logged"
+	st := h.state
+	h.mu.Unlock()
+	s.emitHunt(st)
 }

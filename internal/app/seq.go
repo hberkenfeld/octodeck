@@ -163,6 +163,7 @@ func (s *Service) stopSeq() {
 	s.seqMu.Unlock()
 	if had {
 		s.updateSeqState()
+		s.huntQSOEnded()
 	}
 }
 
@@ -262,6 +263,7 @@ func (s *Service) logCompleted(sq *seqState, l qso.Logged) {
 		emit(EventRadioStatus, "local ADIF log: "+err.Error())
 	}
 	s.addWorked(l.Call, entry.Band, string(l.Mode))
+	s.huntLogged(l.Call)
 	if s.GetConfig().Wavelog.URL == "" {
 		entry.Error = "Wavelog is not configured"
 	} else {

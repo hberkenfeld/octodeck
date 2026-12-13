@@ -119,3 +119,43 @@ func TestHuntStopsWithoutOperator(t *testing.T) {
 		t.Errorf("after HALT: %+v", st)
 	}
 }
+
+// After a hunted QSO ends, hunting goes on with the next station.
+func TestHuntContinuesAfterQSO(t *testing.T) {
+	s, called, mu := newHuntService(t)
+	slot := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+	s.SetAutoHunt(true, []string{worked.NewDXCC, worked.NewDXCCMode})
+	s.huntCallFn = func(d decoder.Decode) error {
+		mu.Lock()
+		*called = append(*called, d.Message)
+		mu.Unlock()
+		// Like Answer: a running sequence.
+		s.seqMu.Lock()
+		s.seq = &seqState{q: &qso.Seq{MyCall: "DA2E", State: qso.SentGrid}, letter: d.Slice}
+		s.seqMu.Unlock()
+		return nil
+	}
+	s.huntOnDecodes([]decoder.Decode{{Slice: "A", Slot: slot, Message: "CQ 7Z1AO LL56", New: []string{worked.NewDXCC}}}, slot)
+	time.Sleep(huntDecideDelay + 200*time.Millisecond)
+	if st := s.HuntState(); st.Target != "7Z1AO" {
+		t.Fatalf("state %+v", st)
+	}
+	s.huntLogged("7Z1AO")
+	s.stopSeq() // the sequence ends after our 73
+	if st := s.HuntState(); !st.Enabled || st.Target != "" || st.Info != "7Z1AO: QSO logged" {
+		t.Errorf("after QSO: %+v", st)
+	}
+	slot2 := slot.Add(15 * time.Second)
+	s.huntOnDecodes([]decoder.Decode{{Slice: "A", Slot: slot2, Message: "CQ EA8ABC IL18", New: []string{worked.NewDXCCMode}}}, slot2)
+	time.Sleep(huntDecideDelay + 200*time.Millisecond)
+	mu.Lock()
+	if len(*called) != 2 || (*called)[1] != "CQ EA8ABC IL18" {
+		t.Errorf("calls %v", *called)
+	}
+	mu.Unlock()
+	// Changing the reasons while a call runs keeps the target.
+	s.SetAutoHunt(true, []string{worked.NewDXCC})
+	if st := s.HuntState(); st.Target != "EA8ABC" || len(st.Reasons) != 1 {
+		t.Errorf("after reason change: %+v", st)
+	}
+}
