@@ -75,6 +75,7 @@ type rxSlice struct {
 	scratch []float32
 	pcm     []float32
 	decoder decoder.Decoder
+	quick   decoder.Decoder // single pass for the running QSO (fast answer)
 
 	occ        [2]spectrum.Occupancy // band occupancy per slot parity (0 even, 1 odd)
 	lastTXSlot time.Time             // last slot we transmitted in (excluded from occupancy)
@@ -221,7 +222,9 @@ func (s *Service) StartDecode(letter, mode string) error {
 		s.mu.Unlock()
 	}
 
-	r := &rxSlice{index: sl.Index, letter: sl.Letter, mode: m, decoder: dec, daxCh: sl.Dax}
+	quick, _ := ftx.New(m)
+	quick.Params = ftx.Params{Passes: 1}
+	r := &rxSlice{index: sl.Index, letter: sl.Letter, mode: m, decoder: dec, quick: quick, daxCh: sl.Dax}
 	idx := strconv.Itoa(sl.Index)
 	if r.daxCh == 0 {
 		for ch := 1; ch <= maxDaxChannel; ch++ {
@@ -334,8 +337,30 @@ func (s *Service) handleVita(p flex.VitaPacket) {
 	}
 }
 
+// slowDecode is when a decode is reported as too slow: answers can then
+// miss the next slot.
+const slowDecode = 1500 * time.Millisecond
+
 func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
+	// A running QSO or CQ on this slice gets a quick single-pass decode
+	// first, so the answer is ready before our slot starts; the full
+	// multi-pass decode follows for the list.
+	if r.quick != nil && s.seqOn(r.letter) {
+		if q, err := r.quick.Decode(slot.Samples, rx.OutRate, slot.Start); err == nil {
+			for i := range q {
+				q[i].Slice = r.letter
+			}
+			s.seqOnDecodes(r.letter, q)
+		}
+	}
+	started := time.Now()
 	res, err := r.decoder.Decode(slot.Samples, rx.OutRate, slot.Start)
+	if d := time.Since(started); d > slowDecode {
+		s.mu.Lock()
+		emit := s.emit
+		s.mu.Unlock()
+		emit(EventRadioStatus, fmt.Sprintf("decode %s took %.1f s (slow PC or many slices?)", r.letter, d.Seconds()))
+	}
 	s.mu.Lock()
 	emit := s.emit
 	active := s.rx[r.index] == r

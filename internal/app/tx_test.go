@@ -53,7 +53,7 @@ func TestTxStartSlotLate(t *testing.T) {
 
 // TestTransmitFT4 keys a fake radio, captures the DAX TX packets on UDP
 // port 4991 and decodes the received audio.
-func TestTransmitFT4(t *testing.T) { testTransmitFT4(t, 0) }
+func TestTransmitFT4(t *testing.T) { testTransmitFT4(t, 0, false) }
 
 // feedRX simulates the TX slice's DAX RX stream (silence) until ctx ends,
 // so the "receive audio alive" check passes.
@@ -119,9 +119,13 @@ func TestNoKeyWithoutRX(t *testing.T) {
 
 // TestTransmitFT4Late starts 0.6 s into the own slot: transmission begins
 // immediately instead of waiting for the next slot.
-func TestTransmitFT4Late(t *testing.T) { testTransmitFT4(t, 600*time.Millisecond) }
+func TestTransmitFT4Late(t *testing.T) { testTransmitFT4(t, 600*time.Millisecond, false) }
 
-func testTransmitFT4(t *testing.T, late time.Duration) {
+// The message changes 0.3 s after keying (decodes of the other slot came
+// late): the new message goes out in the same slot.
+func TestTransmitFT4SwitchAfterKeying(t *testing.T) { testTransmitFT4(t, 0, true) }
+
+func testTransmitFT4(t *testing.T, late time.Duration, switchLate bool) {
 	udp, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: flex.VitaPort})
 	if err != nil {
 		t.Skipf("UDP port %d not available: %v", flex.VitaPort, err)
@@ -218,6 +222,18 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	if err := s.Transmit("CQ DA2E JO31", 1200, parity); err != nil {
 		t.Fatal(err)
 	}
+	want := "CQ DA2E JO31"
+	if switchLate {
+		want = "CQ DA2E JO32"
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) && !s.TXState().Transmitting {
+			time.Sleep(10 * time.Millisecond)
+		}
+		time.Sleep(300 * time.Millisecond)
+		if err := s.setTXMessage(want); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	// Wait for the first transmission, then stop the repetition.
 	deadline = time.Now().Add(15 * time.Second)
@@ -227,7 +243,7 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	if st := s.TXState(); st.Count != 1 || !st.Pending {
 		t.Errorf("after first transmission: %+v (want count 1, pending next)", st)
 	}
-	if late == 0 {
+	if late == 0 && !switchLate {
 		// A message changed while waiting for the next own slot (as the
 		// auto-sequence does) must go out in that slot.
 		if err := s.setTXMessage("CQ DA2E JO32"); err != nil {
@@ -324,13 +340,21 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	res, _ := d.Decode(slot, rx.OutRate, slotStart)
 	found := false
 	for _, r := range res {
-		if r.Message == "CQ DA2E JO31" {
+		if switchLate && r.Message == "CQ DA2E JO31" {
+			t.Errorf("old message still decodable after the switch")
+		}
+		if r.Message == want {
 			found = true
 			if r.FreqHz < 1195 || r.FreqHz > 1205 {
 				t.Errorf("freq %.1f", r.FreqHz)
 			}
 			t.Logf("decoded with DT %.2f", r.DT)
-			if late > 0 && r.DT < 0.05 || late == 0 && (r.DT < -0.15 || r.DT > 0.15) {
+			if switchLate {
+				// Switched at slot+0.5 s, i.e. at the nominal start: DT ≈ 0.
+				if r.DT < -0.15 || r.DT > 0.6 {
+					t.Errorf("switched message DT %.2f, want 0…+0.6", r.DT)
+				}
+			} else if late > 0 && r.DT < 0.05 || late == 0 && (r.DT < -0.15 || r.DT > 0.15) {
 				t.Errorf("unexpected DT %.2f (late=%v)", r.DT, late)
 			}
 		}
@@ -350,7 +374,10 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	if !sawTX {
 		t.Error("no transmitting state emitted")
 	}
-	if len(sent) != 1 || sent[0].Message != "CQ DA2E JO31" || sent[0].Slice != "A" || !sent[0].Slot.Equal(slotStart) {
+	// A switch reports the slot again with the new message (the UI replaces
+	// the line).
+	if len(sent) == 0 || sent[len(sent)-1].Message != want || sent[0].Slice != "A" || !sent[0].Slot.Equal(slotStart) ||
+		!switchLate && len(sent) != 1 {
 		t.Errorf("tx:sent events = %+v (slot %v)", sent, slotStart)
 	}
 }
