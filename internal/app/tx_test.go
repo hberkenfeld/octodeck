@@ -34,9 +34,31 @@ func TestNextSlot(t *testing.T) {
 	}
 }
 
+func TestTxStartSlotLate(t *testing.T) {
+	odd := time.Date(2026, 12, 13, 12, 0, 15, 0, time.UTC)
+	// 1.5 s into an odd slot: start now (late) in the same slot.
+	if got := txStartSlot(decoder.FT8, "odd", odd.Add(1500*time.Millisecond)); !got.Equal(odd) {
+		t.Errorf("late start: %v", got)
+	}
+	// 3 s into the slot: too late, wait for the next odd slot.
+	if got := txStartSlot(decoder.FT8, "odd", odd.Add(3*time.Second)); !got.Equal(odd.Add(30 * time.Second)) {
+		t.Errorf("too late: %v", got)
+	}
+	// Wrong parity: next odd slot.
+	if got := txStartSlot(decoder.FT8, "even", odd.Add(time.Second)); !got.Equal(odd.Add(15 * time.Second)) {
+		t.Errorf("even: %v", got)
+	}
+}
+
 // TestTransmitFT4 keys a fake radio, captures the DAX TX packets on UDP
 // port 4991 and decodes the received audio.
-func TestTransmitFT4(t *testing.T) {
+func TestTransmitFT4(t *testing.T) { testTransmitFT4(t, 0) }
+
+// TestTransmitFT4Late starts 0.6 s into the own slot: transmission begins
+// immediately instead of waiting for the next slot.
+func TestTransmitFT4Late(t *testing.T) { testTransmitFT4(t, 600*time.Millisecond) }
+
+func testTransmitFT4(t *testing.T, late time.Duration) {
 	udp, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: flex.VitaPort})
 	if err != nil {
 		t.Skipf("UDP port %d not available: %v", flex.VitaPort, err)
@@ -96,13 +118,21 @@ func TestTransmitFT4(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Shift the clock so that the next FT4 slot starts in 0.4 s.
+	// Shift the clock so that the next FT4 slot starts in 0.4 s, or (late)
+	// so that the current slot started `late` ago.
 	real := time.Now()
 	slotLen := decoder.FT4.Period()
 	next := decoder.FT4.SlotStart(real).Add(slotLen)
 	offset := next.Sub(real) - 400*time.Millisecond
+	if late > 0 {
+		offset = next.Sub(real) + late
+	}
 	clockOffset.Store(int64(offset))
 	slotStart := decoder.FT4.SlotStart(s.clock().Add(time.Second))
+	if late > 0 {
+		slotStart = decoder.FT4.SlotStart(s.clock())
+	}
+	sendStart := s.clock()
 	day := time.Date(slotStart.Year(), slotStart.Month(), slotStart.Day(), 0, 0, 0, 0, time.UTC)
 	parity := "even"
 	if int64(slotStart.Sub(day)/slotLen)%2 == 1 {
@@ -138,7 +168,7 @@ func TestTransmitFT4(t *testing.T) {
 
 	pmu.Lock()
 	defer pmu.Unlock()
-	if len(packets) < 900 { // ~5.3 s at 187.5 packets/s
+	if late == 0 && len(packets) < 900 || len(packets) < 700 { // ~5.3 s at 187.5 packets/s
 		t.Fatalf("only %d TX packets", len(packets))
 	}
 	var pcm24 []float32
@@ -154,10 +184,15 @@ func TestTransmitFT4(t *testing.T) {
 			pcm24 = append(pcm24, float32(int16(binary.BigEndian.Uint16(p.Payload[j:])))/32768)
 		}
 	}
-	// Audio starts at slot+0.2 s; rebuild the slot for the decoder.
+	// Audio starts at slot+0.2 s (late: right after Transmit); rebuild the
+	// slot for the decoder.
 	pcm12 := rx.NewDecimator(24000).Process(nil, pcm24)
 	slot := make([]float32, int(rx.Window(decoder.FT4).Seconds()*rx.OutRate))
-	copy(slot[int(0.2*rx.OutRate):], pcm12)
+	audioAt := 0.2
+	if late > 0 {
+		audioAt = sendStart.Sub(slotStart).Seconds()
+	}
+	copy(slot[int(audioAt*rx.OutRate):], pcm12)
 	d, _ := ftx.New(decoder.FT4)
 	res, _ := d.Decode(slot, rx.OutRate, slotStart)
 	found := false
@@ -166,6 +201,10 @@ func TestTransmitFT4(t *testing.T) {
 			found = true
 			if r.FreqHz < 1195 || r.FreqHz > 1205 {
 				t.Errorf("freq %.1f", r.FreqHz)
+			}
+			t.Logf("decoded with DT %.2f", r.DT)
+			if late > 0 && r.DT < 0.05 || late == 0 && (r.DT < -0.15 || r.DT > 0.15) {
+				t.Errorf("unexpected DT %.2f (late=%v)", r.DT, late)
 			}
 		}
 	}

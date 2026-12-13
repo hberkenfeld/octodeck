@@ -29,10 +29,6 @@
   <section class="txbar" id="txbar">
     <h2>TX</h2>
     <div class="txrow">
-      <label><span data-i18n="tx.slice"></span>
-        <select id="tx-slice"></select>
-      </label>
-      <button id="btn-tx-enable" data-i18n="tx.enable"></button>
       <label><span data-i18n="tx.freq"></span>
         <input id="tx-freq" type="number" min="200" max="3000" step="1" value="1500" class="mono"/>
       </label>
@@ -43,7 +39,6 @@
         </select>
       </label>
       <input id="tx-msg" class="mono" maxlength="37" placeholder="CQ DA2E JO31" autocomplete="off"/>
-      <button id="btn-tx-cq">CQ</button>
       <button id="btn-tx-send" class="primary" data-i18n="tx.send"></button>
       <button id="btn-tx-halt" class="halt" data-i18n="tx.halt"></button>
       <span id="tx-status" class="chip" data-i18n="tx.off"></span>

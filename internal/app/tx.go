@@ -220,6 +220,27 @@ func nextSlot(m decoder.Mode, parity string, earliest time.Time) time.Time {
 	return start
 }
 
+// lateStartLimit is how far into a slot a transmission may still start
+// (WSJT-X also starts late). The signal then arrives with a positive DT; up
+// to about 2 s is decoded fine by WSJT-X and ft8_lib.
+func lateStartLimit(m decoder.Mode) time.Duration {
+	if m == decoder.FT4 {
+		return 1000 * time.Millisecond
+	}
+	return 2000 * time.Millisecond
+}
+
+// txStartSlot returns the slot to transmit in: the current slot if it has
+// the wanted parity and started at most lateStartLimit ago, otherwise the
+// next slot with that parity.
+func txStartSlot(m decoder.Mode, parity string, now time.Time) time.Time {
+	cur := m.SlotStart(now)
+	if nextSlot(m, parity, cur).Equal(cur) && now.Sub(cur) <= lateStartLimit(m) {
+		return cur
+	}
+	return nextSlot(m, parity, now.Add(-txKeyAt+100*time.Millisecond))
+}
+
 // Transmit sends a manual message on audio frequency freqHz in every slot
 // of the given parity ("even" or "odd"), starting with the next one, until
 // HaltTX or the TX watchdog stops it (as WSJT-X does with "Enable Tx").
@@ -265,7 +286,7 @@ func (s *Service) startTX(message string, freqHz float64, parity string) error {
 	signal := ftx.Synthesize(mode, tones, freqHz, txRate)
 
 	now := s.clock()
-	slot := nextSlot(mode, parity, now.Add(-txKeyAt+100*time.Millisecond))
+	slot := txStartSlot(mode, parity, now)
 
 	s.haltTX()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -370,11 +391,17 @@ func (s *Service) setTXStateGen(t *txCtl, gen int, f func(st *TXState)) {
 // returns false if the transmission was cancelled or failed.
 func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXState)), streamID uint32, slot time.Time, signal []float32) bool {
 	keyAt := slot.Add(txKeyAt)
+	if now := s.clock(); now.After(keyAt) {
+		keyAt = now.Add(20 * time.Millisecond) // late start: key right away
+	}
 	if !sleepUntil(ctx, s.clock, keyAt) {
 		return false
 	}
 	// Audio timeline starts at keyAt: silence until the signal start.
-	lead := int((txSignalAt - txKeyAt).Seconds() * txRate)
+	lead := 0
+	if d := slot.Add(txSignalAt).Sub(keyAt); d > 0 {
+		lead = int(d.Seconds() * txRate)
+	}
 	audio := make([]float32, lead+len(signal)+txRate/10)
 	for i, v := range signal {
 		audio[lead+i] = v * txLevel

@@ -47,8 +47,12 @@ func (d *Decoder) Mode() decoder.Mode { return d.mode }
 // dtOffset converts ft8_lib's candidate time to WSJT-X's DT. Measured on
 // ft8_lib's 20m_busy test set against the WSJT-X reference output: ft8_lib
 // reports 0.62–0.72 s more than WSJT-X (0.5 s nominal start plus the STFT
-// window delay).
-const dtOffset = 0.67
+// window delay). For FT4 the offset is 0.12 s smaller, measured with a
+// synthesised signal starting exactly at 0.5 s.
+const (
+	dtOffset    = 0.67
+	dtOffsetFT4 = 0.55
+)
 
 // Decode implements decoder.Decoder. samples must start at the slot start.
 // DT is reported as in WSJT-X.
@@ -67,6 +71,10 @@ func (d *Decoder) Decode(samples []float32, sampleRate int, slot time.Time) ([]d
 		C.int(sampleRate), protocol, &out[0], maxResults)
 	mu.Unlock()
 
+	off := dtOffset
+	if d.mode == decoder.FT4 {
+		off = dtOffsetFT4
+	}
 	res := make([]decoder.Decode, 0, int(n))
 	for i := 0; i < int(n); i++ {
 		r := out[i]
@@ -74,7 +82,7 @@ func (d *Decoder) Decode(samples []float32, sampleRate int, slot time.Time) ([]d
 			Mode:    d.mode,
 			Slot:    slot,
 			SNR:     int(math.Round(float64(r.snr))),
-			DT:      float64(r.time_sec) - dtOffset,
+			DT:      float64(r.time_sec) - off,
 			FreqHz:  float64(r.freq_hz),
 			Message: strings.TrimSpace(C.GoString(&r.text[0])),
 		})

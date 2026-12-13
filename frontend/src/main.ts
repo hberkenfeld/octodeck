@@ -35,6 +35,7 @@ function renderSlices() {
           <label class="slice-filter" title="CQ / 73"><input type="checkbox" class="slice-cqonly"/> CQ/73</label>
           <select class="slice-dmode"><option>FT8</option><option>FT4</option></select>
           <button class="slice-toggle" data-i18n="slice.decode"></button>
+          <button class="slice-cq" title="CQ">CQ</button>
         </span>
       </header>
       <div class="decodes-wrap">
@@ -47,6 +48,7 @@ function renderSlices() {
       </table>
       </div>`;
     panel.querySelector(".slice-toggle")!.addEventListener("click", () => toggleDecode(s));
+    panel.querySelector(".slice-cq")!.addEventListener("click", () => callCQ(s));
     const cqOnly = panel.querySelector(".slice-cqonly") as HTMLInputElement;
     cqOnly.addEventListener("change", () => panel.classList.toggle("cq-only", cqOnly.checked));
     root.appendChild(panel);
@@ -282,8 +284,6 @@ type QSOLogEntry = {
   timeOff: string; logged: boolean; error: string;
 };
 
-const selTXSlice = $<HTMLSelectElement>("tx-slice");
-const btnTXEnable = $<HTMLButtonElement>("btn-tx-enable");
 const inTXFreq = $<HTMLInputElement>("tx-freq");
 const selParity = $<HTMLSelectElement>("tx-parity");
 const inTXMsg = $<HTMLInputElement>("tx-msg");
@@ -292,16 +292,11 @@ let txEnabled = false;
 let txSlice = "";
 let station = { callsign: "", grid: "" };
 
+// Marks the TX slice panel.
 function refreshTXSlices() {
-  const current = txEnabled ? txSlice : selTXSlice.value;
-  const letters = Array.from(decoding).sort();
-  selTXSlice.innerHTML = "";
-  for (const l of letters) {
-    const o = document.createElement("option");
-    o.value = o.textContent = l;
-    selTXSlice.appendChild(o);
-  }
-  if (letters.includes(current)) selTXSlice.value = current;
+  document.querySelectorAll(".slice").forEach((p) => {
+    p.classList.toggle("txslice", txEnabled && p.id === `slice-${txSlice}`);
+  });
 }
 
 function qsoText(st: TXState): string {
@@ -314,11 +309,7 @@ function showTX(st: TXState) {
   if (st.qsoState && st.qsoState !== "idle" && st.message) inTXMsg.value = st.message;
   txEnabled = st.enabled;
   txSlice = st.slice;
-  btnTXEnable.dataset.i18n = st.enabled ? "tx.disable" : "tx.enable";
-  btnTXEnable.textContent = t(btnTXEnable.dataset.i18n as any);
-  btnTXEnable.classList.toggle("on", st.enabled);
-  selTXSlice.disabled = st.enabled;
-  if (st.enabled && st.slice) selTXSlice.value = st.slice;
+  refreshTXSlices();
   elTXStatus.classList.remove("on", "warn", "tx");
   if (st.error === "watchdog") {
     elTXStatus.textContent = t("tx.watchdog");
@@ -334,24 +325,18 @@ function showTX(st: TXState) {
     elTXStatus.textContent = `${t("tx.pending")} ${hhmmss} · ${st.message}${qsoText(st)}`;
     elTXStatus.classList.add("on");
   } else {
-    elTXStatus.textContent = t(st.enabled ? "tx.ready" : "tx.off");
+    elTXStatus.textContent = st.enabled ? `${t("tx.ready")} · Slice ${st.slice}` : t("tx.off");
     if (st.enabled) elTXStatus.classList.add("on");
-  }
-}
-
-async function toggleTX() {
-  try {
-    if (txEnabled) await Service.DisableTX();
-    else if (selTXSlice.value) await Service.EnableTX(selTXSlice.value);
-    else appendLog(`${t("error")}: ${t("slices.empty")}`);
-  } catch (err) {
-    appendLog(`${t("error")} (TX): ${err}`);
   }
 }
 
 async function sendTX() {
   const msg = inTXMsg.value.trim().toUpperCase();
   if (!msg) return;
+  if (!txEnabled) {
+    appendLog(`${t("error")}: ${t("tx.noSlice")}`);
+    return;
+  }
   try {
     await Service.Transmit(msg, Number(inTXFreq.value), selParity.value);
   } catch (err) {
@@ -401,18 +386,16 @@ async function replyTo(d: Decode) {
 async function ensureTX(letter: string) {
   if (txEnabled && txSlice === letter) return;
   if (txEnabled) await Service.DisableTX();
-  selTXSlice.value = letter;
   await Service.EnableTX(letter);
 }
 
-// Calls CQ with auto-sequence: callers are answered and logged automatically.
-async function callCQ() {
+// Calls CQ on a slice with auto-sequence: callers are answered and logged
+// automatically.
+async function callCQ(letter: string) {
   if (!station.callsign) {
     appendLog(`${t("error")}: ${t("tx.noCall")}`);
     return;
   }
-  const letter = txEnabled ? txSlice : selTXSlice.value;
-  if (!letter) return;
   try {
     await ensureTX(letter);
     await Service.CallCQ(Number(inTXFreq.value), selParity.value);
@@ -421,10 +404,8 @@ async function callCQ() {
   }
 }
 
-btnTXEnable.addEventListener("click", toggleTX);
 $("btn-tx-send").addEventListener("click", sendTX);
 $("btn-tx-halt").addEventListener("click", haltTX);
-$("btn-tx-cq").addEventListener("click", callCQ);
 inTXMsg.addEventListener("keydown", (e) => { if (e.key === "Enter") sendTX(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") haltTX(); });
 
