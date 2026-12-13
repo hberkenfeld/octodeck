@@ -97,11 +97,67 @@ function fillBands(sel: HTMLSelectElement) {
     o.textContent = b.band;
     sel.appendChild(o);
   }
+  // DXpeditions running today with announced FT8/FT4 frequencies.
+  sel.querySelector("optgroup.dxped")?.remove();
+  const group = document.createElement("optgroup");
+  group.className = "dxped";
+  group.label = t("dxped.group");
+  for (const e of dxpeds) {
+    for (const f of e.frequencies ?? []) {
+      if (f.mode !== "FT8" && f.mode !== "FT4") continue;
+      const o = document.createElement("option");
+      o.value = `dx:${f.mode}:${f.kHz}`;
+      const op = f.operation === "superfox" ? " SuperFox" : f.operation === "foxhound" ? " F/H" : "";
+      o.textContent = `${e.call} ${f.band} ${f.mode} ${(f.kHz / 1000).toFixed(4)}${op}`;
+      group.appendChild(o);
+    }
+  }
+  if (group.children.length > 0) sel.appendChild(group);
 }
 
-// Tunes a slice to the usual frequency of the band for its mode.
+type DXFreq = { band: string; mode: string; kHz: number; operation?: string };
+type DXped = {
+  call: string; name: string; from: string; to: string; operator?: string; location?: string; iota?: string;
+  qsl?: string; source?: string; info?: string; notes?: string[]; modes?: string[]; frequencies?: DXFreq[];
+};
+let dxpeds: DXped[] = [];
+const dxpedByCall = new Map<string, DXped>();
+
+async function loadDXpeds() {
+  dxpeds = (await Service.DXpeditions()) as any ?? [];
+  dxpedByCall.clear();
+  for (const e of dxpeds) dxpedByCall.set(e.call, e);
+  document.querySelectorAll<HTMLSelectElement>("select.slice-band").forEach((sel) => {
+    const v = sel.value;
+    fillBands(sel);
+    sel.value = v;
+  });
+}
+
+function dxpedTip(e: DXped): string {
+  const parts = [`${e.call} – ${e.name}${e.iota ? " (" + e.iota + ")" : ""}`, `${e.from} … ${e.to}`];
+  if (e.operator) parts.push(`OP: ${e.operator}`);
+  if (e.modes?.length) parts.push(e.modes.join(" "));
+  if (e.qsl) parts.push(`QSL: ${e.qsl}`);
+  for (const n of e.notes ?? []) parts.push(n);
+  if (e.info) parts.push(e.info);
+  return parts.join("\n");
+}
+
+// Tunes a slice to the usual frequency of the band for its mode, or to a
+// DXpedition frequency ("dx:MODE:kHz").
 async function tuneBand(letter: string, band: string) {
   if (!band) return;
+  if (band.startsWith("dx:")) {
+    const [, mode, khz] = band.split(":");
+    try {
+      await Service.TuneFreq(letter, Number(khz) / 1000);
+      await Service.SetSliceMode(letter, mode);
+    } catch (err) {
+      appendLog(`${t("error")} (${letter}): ${err}`);
+    }
+    return;
+  }
   const panel = document.getElementById(`slice-${letter}`)!;
   const mode = (panel.querySelector(".slice-dmode") as HTMLSelectElement).value;
   try {
@@ -178,6 +234,7 @@ function resetSlices() {
 type Decode = {
   slice: string; band?: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean;
   country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[]; notForMe?: boolean;
+  dxped?: boolean;
 };
 
 // Decodes of one slot arrive within a few milliseconds. They are collected
@@ -260,6 +317,14 @@ function countryCell(d: Decode): HTMLTableCellElement {
     name.className = "name";
     name.textContent = d.country;
     td.appendChild(name);
+  }
+  if (d.dxped) {
+    const e = dxpedByCall.get(callOf(d.message));
+    const span = document.createElement("span");
+    span.className = "badge b-dxped";
+    span.textContent = "DXped";
+    td.appendChild(span);
+    if (e) tips.push(dxpedTip(e));
   }
   for (const code of d.new ?? []) {
     const b = BADGES[code];
@@ -367,9 +432,11 @@ function neededFilter(): Set<string> {
 // One row per call, band and mode; a new decode of the same station
 // replaces its row and moves it to the top.
 function addNeeded(d: Decode) {
-  if (!d.new || d.worked || d.notForMe) return;
+  if (d.worked || d.notForMe) return;
+  const reasons = [...(d.new ?? [])];
+  if (d.dxped) reasons.push("dxped");
   const show = neededFilter();
-  if (!d.new.some((r) => show.has(r))) return;
+  if (!reasons.some((r) => show.has(r))) return;
   const table = document.querySelector<HTMLTableElement>("table.needed-list")!;
   const call = callOf(d.message);
   const key = `${call}|${d.band}|${d.mode}`;
@@ -390,7 +457,7 @@ function addNeeded(d: Decode) {
   tr.appendChild(countryCell(d));
   tr.title = t("needed.dblclick");
   tr.addEventListener("dblclick", () => replyTo(d));
-  if (d.new.includes("dxcc") || d.new.includes("zone")) tr.classList.add("top");
+  if (reasons.includes("dxcc") || reasons.includes("zone") || d.dxped) tr.classList.add("top");
   body.appendChild(tr);
   insertBySlot(table, body);
   const rows = table.querySelectorAll("tbody.needed-row");
@@ -434,7 +501,7 @@ function showHunt(h: HuntState) {
 // Auto-hunt calls what the Needed view shows: the reasons of the checked
 // filters (new calls are never hunted).
 function huntReasons(): string[] {
-  return Array.from(neededFilter()).filter((r) => r !== "call" && r !== "callBand");
+  return Array.from(neededFilter()).filter((r) => r !== "call" && r !== "callBand" && r !== "dxped");
 }
 
 document.querySelectorAll<HTMLInputElement>("#needed input[data-need]").forEach((cb) =>
@@ -961,6 +1028,8 @@ async function init() {
   await step("radio", async () => showRadio(await Service.RadioState()));
   await step("worked", async () => showWorked(await Service.WorkedState()));
   await step("hunt", async () => showHunt(await Service.HuntState()));
+  await step("dxpeditions", loadDXpeds);
+  setInterval(() => loadDXpeds().catch(() => {}), 60 * 60 * 1000);
   await step("slices", async () => {
     for (const s of await Service.Slices()) updateSlice(s);
     refreshTXSlices();
