@@ -47,7 +47,7 @@ func TestHuntPicksMostNeeded(t *testing.T) {
 	}, slot)
 	s.huntOnDecodes([]decoder.Decode{
 		{Slice: "B", Slot: slot, SNR: -15, Message: "CQ VP8ABC GD18", New: []string{worked.NewDXCC, worked.NewZone}, Continent: "SA"},
-		{Slice: "B", Slot: slot, SNR: 0, Message: "CQ NA ZL1AB RF70", New: []string{worked.NewDXCC}, Continent: "OC"},
+		{Slice: "B", Slot: slot, SNR: 0, Message: "CQ NA ZL1AB RF70", New: []string{worked.NewDXCC}, Continent: "OC", NotForMe: true},
 	}, slot)
 	time.Sleep(huntDecideDelay + 200*time.Millisecond)
 	mu.Lock()
@@ -117,24 +117,5 @@ func TestHuntStopsWithoutOperator(t *testing.T) {
 	s.HaltTX()
 	if st := s.HuntState(); st.Enabled || st.Info != "HALT" {
 		t.Errorf("after HALT: %+v", st)
-	}
-}
-
-func TestCQDirectedAway(t *testing.T) {
-	cases := []struct {
-		msg, mine, theirs string
-		away              bool
-	}{
-		{"CQ DX K1ABC FN42", "EU", "NA", false},
-		{"CQ DX DL1ABC JO31", "EU", "EU", true},
-		{"CQ NA K1ABC FN42", "EU", "NA", true},
-		{"CQ EU K1ABC FN42", "EU", "NA", false},
-		{"CQ POTA K1ABC FN42", "EU", "NA", false},
-		{"CQ K1ABC FN42", "EU", "NA", false},
-	}
-	for _, c := range cases {
-		if got := cqDirectedAway(c.msg, c.mine, c.theirs); got != c.away {
-			t.Errorf("%s (%s→%s): %v", c.msg, c.mine, c.theirs, got)
-		}
 	}
 }

@@ -163,23 +163,6 @@ func huntable(d decoder.Decode) bool {
 	return p.Extra == "73" || p.Extra == "RR73"
 }
 
-// cqDirectedAway reports whether a CQ is directed at others ("CQ NA" when
-// we are in EU, "CQ DX" from our own continent).
-func cqDirectedAway(msg, myCont, theirCont string) bool {
-	f := strings.Fields(msg)
-	if len(f) < 3 || f[0] != "CQ" {
-		return false
-	}
-	dir := f[1]
-	switch dir {
-	case "DX":
-		return myCont != "" && myCont == theirCont
-	case "EU", "NA", "SA", "AF", "AS", "OC", "AN":
-		return myCont != "" && dir != myCont
-	}
-	return false
-}
-
 // huntDecide calls the best candidate if no QSO is running.
 func (s *Service) huntDecide() {
 	h := &s.hunt
@@ -200,12 +183,6 @@ func (s *Service) huntDecide() {
 	}
 	if s.qsoBusy() {
 		return
-	}
-	myCont := ""
-	if db := s.cty.Load(); db != nil {
-		if e, ok := db.Lookup(cfg.Station.Callsign); ok {
-			myCont = e.Continent
-		}
 	}
 	now := s.clock()
 	sort.SliceStable(cands, func(i, j int) bool {
@@ -228,7 +205,7 @@ func (s *Service) huntDecide() {
 		if until, ok := h.blocked[p.From]; ok && now.Before(until) {
 			continue
 		}
-		if cqDirectedAway(c.d.Message, myCont, c.d.Continent) {
+		if c.d.NotForMe {
 			continue
 		}
 		pick = c

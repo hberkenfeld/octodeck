@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/hberkenfeld/octodeck/internal/cty"
@@ -53,12 +54,61 @@ func StartCtyUpdate(s *Service) {
 	}()
 }
 
-// markDXCC sets the DXCC entity of the caller on CQ and 73/RR73 decodes.
+// cqDirectedAway reports whether a CQ is directed at others: "CQ NA" when
+// we are not in North America, "CQ DX" from our own continent. Other
+// additions ("CQ POTA", "CQ TEST") are open to everyone. With an unknown
+// continent nothing is blocked.
+func cqDirectedAway(msg, myCont, theirCont string) bool {
+	f := strings.Fields(strings.ToUpper(msg))
+	if len(f) < 3 || f[0] != "CQ" {
+		return false
+	}
+	switch dir := f[1]; dir {
+	case "DX":
+		return myCont != "" && theirCont != "" && myCont == theirCont
+	case "EU", "NA", "SA", "AF", "AS", "OC", "AN":
+		return myCont != "" && dir != myCont
+	}
+	return false
+}
+
+// myContinent returns our continent: the setting, else from our call.
+func (s *Service) myContinent() string {
+	st := s.GetConfig().Station
+	if c := strings.ToUpper(strings.TrimSpace(st.Continent)); c != "" {
+		return c
+	}
+	if db := s.cty.Load(); db != nil {
+		if e, ok := db.Lookup(st.Callsign); ok {
+			return e.Continent
+		}
+	}
+	return ""
+}
+
+// notForMe reports whether a message is a CQ directed at others.
+func (s *Service) notForMe(msg string) bool {
+	p, ok := qso.Parse(msg)
+	if !ok || !p.CQ {
+		return false
+	}
+	theirs := ""
+	if db := s.cty.Load(); db != nil {
+		if e, ok := db.Lookup(p.From); ok {
+			theirs = e.Continent
+		}
+	}
+	return cqDirectedAway(msg, s.myContinent(), theirs)
+}
+
+// markDXCC sets the DXCC entity of the caller on CQ and 73/RR73 decodes,
+// and NotForMe on CQs directed at others.
 func (s *Service) markDXCC(res []decoder.Decode) {
 	db := s.cty.Load()
 	if db == nil {
 		return
 	}
+	myCont := s.myContinent()
 	for i := range res {
 		p, ok := qso.Parse(res[i].Message)
 		if !ok || !(p.CQ || p.Extra == "73" || p.Extra == "RR73") {
@@ -68,5 +118,6 @@ func (s *Service) markDXCC(res []decoder.Decode) {
 			res[i].Country, res[i].DXCC, res[i].Continent = e.Name, e.Prefix, e.Continent
 			res[i].CQZone, res[i].ITUZone = e.CQZone, e.ITUZone
 		}
+		res[i].NotForMe = p.CQ && cqDirectedAway(res[i].Message, myCont, res[i].Continent)
 	}
 }

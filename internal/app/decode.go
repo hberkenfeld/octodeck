@@ -349,8 +349,8 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 		emit(EventRadioStatus, fmt.Sprintf("decode %s: %v", r.letter, err))
 		return
 	}
-	s.markWorked(res, dial)
 	s.markDXCC(res)
+	s.markWorked(res, dial)
 	for i := range res {
 		res[i].Slice = r.letter
 		emit(EventDecode, res[i])
