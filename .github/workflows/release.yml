@@ -1,0 +1,146 @@
+name: Release packages
+
+# Builds the installer packages:
+#   Windows  NSIS installer   octodeck-amd64-installer.exe
+#   macOS    universal .dmg   (unsigned: first start via right-click → Open)
+#   Linux    AppImage         (GTK4 / WebKitGTK 6.0, e.g. Ubuntu 24.04+, Mint 22+)
+# A tag "vX.Y.Z" builds them with that version and publishes a GitHub
+# release. Pull requests that touch the packaging build them as artifacts.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "build/**"
+      - "scripts/set-version.sh"
+      - "Taskfile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  WAILS_VERSION: v3.1.0
+
+jobs:
+  package:
+    name: Package (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+            task: windows:package
+            files: bin/*-installer.exe
+          - name: macos
+            os: macos-latest
+            task: darwin:package:universal darwin:create:dmg
+            files: bin/*.dmg
+          - name: linux
+            os: ubuntu-24.04
+            task: linux:create:appimage
+            files: bin/*.AppImage
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            v="${GITHUB_REF_NAME#v}"
+            scripts/set-version.sh "$v"
+          else
+            v="$(sed -n 's/^  version: "\(.*\)".*/\1/p' build/config.yml)-dev"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev libfuse2t64 file
+
+      - name: NSIS
+        if: runner.os == 'Windows'
+        run: |
+          command -v makensis || choco install nsis -y --no-progress
+          echo "C:/Program Files (x86)/NSIS" >> "$GITHUB_PATH"
+
+      - name: Wails CLI
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Modules
+        run: go mod tidy
+
+      - name: Doctor
+        run: wails3 doctor || true
+
+      - name: Package
+        env:
+          CGO_ENABLED: "1"
+        run: |
+          for t in ${{ matrix.task }}; do
+            wails3 task "$t"
+          done
+          ls -la bin
+
+      - name: Rename with version
+        id: files
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          out=()
+          for f in ${{ matrix.files }}; do
+            base="$(basename "$f")"
+            ext="${base##*.}"
+            case "${{ matrix.name }}" in
+              windows) new="OctoDeck-$v-windows-amd64-setup.exe" ;;
+              macos)   new="OctoDeck-$v-macos-universal.dmg" ;;
+              linux)   new="OctoDeck-$v-linux-x86_64.AppImage" ;;
+            esac
+            mv "$f" "bin/$new"
+            out+=("bin/$new")
+          done
+          echo "list=${out[*]}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: octodeck-${{ matrix.name }}
+          path: ${{ steps.files.outputs.list }}
+          if-no-files-found: error
+
+  release:
+    name: GitHub release
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "OctoDeck ${GITHUB_REF_NAME}" \
+            --generate-notes
