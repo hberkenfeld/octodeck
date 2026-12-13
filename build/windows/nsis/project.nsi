@@ -33,6 +33,13 @@ Unicode true
 ####
 ## Include the wails tools
 ####
+## OctoDeck: install folder vendor (Program Files\hamcloud.net\OctoDeck).
+!define INSTALL_VENDOR "hamcloud.net"
+## Keep the uninstall registry key of the first releases, so an update
+## replaces the existing entry in "Apps & features".
+!define UNINST_KEY_NAME "Holger BerkenfeldOctoDeck"
+## Folder of releases up to 0.1.x, removed on update.
+!define OLD_INSTDIR "$PROGRAMFILES64\Holger Berkenfeld\OctoDeck"
 !include "wails_tools.nsh"
 
 # The version information for this two must consist of 4 parts
@@ -76,7 +83,7 @@ OutFile "..\..\..\bin\${INFO_PROJECTNAME}-${ARCH}-installer.exe" # Name of the i
 !if "${WAILS_INSTALL_SCOPE}" == "user"
     InstallDir "$LOCALAPPDATA\Programs\${INFO_PRODUCTNAME}"
 !else
-    InstallDir "$PROGRAMFILES64\${INFO_COMPANYNAME}\${INFO_PRODUCTNAME}"
+    InstallDir "$PROGRAMFILES64\${INSTALL_VENDOR}\${INFO_PRODUCTNAME}"
 !endif
 ShowInstDetails show # This will always show the installation details.
 
@@ -100,6 +107,14 @@ Section
     !insertmacro wails.associateCustomProtocols
     
     !insertmacro wails.writeUninstaller
+
+    !if "${WAILS_INSTALL_SCOPE}" != "user"
+        ; Update from 0.1.x: remove the old install folder.
+        StrCmp "$INSTDIR" "${OLD_INSTDIR}" +4
+        IfFileExists "${OLD_INSTDIR}\*.*" 0 +3
+            RMDir /r "${OLD_INSTDIR}"
+            RMDir "$PROGRAMFILES64\Holger Berkenfeld"
+    !endif
 SectionEnd
 
 Section "uninstall" 

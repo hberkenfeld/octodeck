@@ -139,7 +139,7 @@ Download the package for your system from the
 
 | System | File | Notes |
 |---|---|---|
-| Windows 10/11 (x64) | `OctoDeck-X.Y.Z-windows-amd64-setup.exe` | Installer. Not code-signed: SmartScreen may warn → "More info" → "Run anyway". Installs the WebView2 runtime if missing. |
+| Windows 10/11 (x64) | `OctoDeck-X.Y.Z-windows-amd64-setup.exe` | Installer into `C:\Program Files\hamcloud.net\OctoDeck` (from 0.1.1; an update removes the old folder `Holger Berkenfeld\OctoDeck`). Not code-signed: SmartScreen may warn → "More info" → "Run anyway". Installs the WebView2 runtime if missing. |
 | macOS 11+ (Apple Silicon and Intel) | `OctoDeck-X.Y.Z-macos-universal.dmg` | Drag OctoDeck to Applications. Not notarized: first start via right-click → Open (or System Settings → Privacy & Security → "Open anyway"). |
 | Linux x86_64 | `OctoDeck-X.Y.Z-linux-x86_64.AppImage` | `chmod +x OctoDeck-*.AppImage && ./OctoDeck-*.AppImage`. Needs GTK 4 / WebKitGTK 6.0 (Ubuntu 24.04+, Mint 22+, Debian 13+); AppImages also need FUSE (`sudo apt install libfuse2t64`). |
 
