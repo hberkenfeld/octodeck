@@ -82,6 +82,7 @@ type Service struct {
 	lateMu     sync.Mutex
 	late       lateReply                  // S&P call given up on, for a late answer
 	dx         atomic.Pointer[dxpedState] // DXpedition list
+	foxes      foxTable                   // stations seen as Fox (Fox/Hound)
 	huntCallFn func(decoder.Decode) error // replaces huntCall in tests
 	bg         context.Context            // cancelled by Close
 	bgCancel   context.CancelFunc

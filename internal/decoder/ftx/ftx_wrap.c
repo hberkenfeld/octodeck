@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ftx_wrap.h"
 
+#include <stdio.h>
+
 #include <string.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -255,10 +257,63 @@ int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int pro
 
 // ---- Encode --------------------------------------------------------------
 
+static uint32_t get_bits(const uint8_t* p, int pos, int n)
+{
+    uint32_t v = 0;
+    for (int i = 0; i < n; ++i)
+        v = (v << 1) | ((p[(pos + i) / 8] >> (7 - (pos + i) % 8)) & 1u);
+    return v;
+}
+
+static void put_bits(uint8_t* p, int pos, int n, uint32_t v)
+{
+    for (int i = 0; i < n; ++i)
+    {
+        int b = pos + i;
+        uint8_t bit = (v >> (n - 1 - i)) & 1u;
+        p[b / 8] = (uint8_t)((p[b / 8] & ~(1u << (7 - b % 8))) | (bit << (7 - b % 8)));
+    }
+}
+
+// encode_dxped packs "CALL1 RR73; CALL2 <DXCALL> -12" (i3=0, n3=1). Only
+// a Fox sends this; OctoDeck uses it to test its Hound decoding.
+static ftx_message_rc_t encode_dxped(ftx_message_t* msg, const char* text)
+{
+    char c1[14], c2[14], dx[14];
+    int rpt;
+    if (sscanf(text, "%13s RR73; %13s <%13[^>]> %d", c1, c2, dx, &rpt) != 4)
+        return FTX_MESSAGE_RC_ERROR_TYPE;
+    char std[48];
+    ftx_message_t m;
+    snprintf(std, sizeof(std), "%s %s RR73", c1, c2);
+    ftx_message_rc_t rc = ftx_message_encode(&m, &hash_if, std);
+    if (rc != FTX_MESSAGE_RC_OK)
+        return rc;
+    uint32_t n28a = get_bits(m.payload, 0, 28), n28b = get_bits(m.payload, 29, 28);
+    snprintf(std, sizeof(std), "CQ %s", dx); // stores the DX call's hash
+    if ((rc = ftx_message_encode(&m, &hash_if, std)) != FTX_MESSAGE_RC_OK)
+        return rc;
+    uint32_t n10 = 0;
+    for (int i = 0; i < HASHTABLE_SIZE; ++i)
+        if (strcmp(hashtable[i].callsign, dx) == 0)
+            n10 = (hashtable[i].hash & 0x3FFFFFu) >> 12;
+    int n5 = (rpt + 30) / 2;
+    if (n5 < 0 || n5 > 31)
+        return FTX_MESSAGE_RC_ERROR_GRID;
+    memset(msg->payload, 0, sizeof(msg->payload));
+    put_bits(msg->payload, 0, 28, n28a);
+    put_bits(msg->payload, 28, 28, n28b);
+    put_bits(msg->payload, 56, 10, n10);
+    put_bits(msg->payload, 66, 5, (uint32_t)n5);
+    put_bits(msg->payload, 71, 3, 1); // n3
+    put_bits(msg->payload, 74, 3, 0); // i3
+    return FTX_MESSAGE_RC_OK;
+}
+
 int od_ftx_encode(const char* text, int protocol, unsigned char* tones, int max_tones)
 {
     ftx_message_t msg;
-    ftx_message_rc_t rc = ftx_message_encode(&msg, &hash_if, text);
+    ftx_message_rc_t rc = strstr(text, "RR73;") ? encode_dxped(&msg, text) : ftx_message_encode(&msg, &hash_if, text);
     if (rc != FTX_MESSAGE_RC_OK)
         return -1 - (int)rc;
     if (protocol == FTX_PROTOCOL_FT4)

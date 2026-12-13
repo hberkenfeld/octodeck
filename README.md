@@ -33,6 +33,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Fake split (setting): TX audio always 1500–2000 Hz, RF offset via the slice's XIT (as WSJT-X "Fake It"); FT8 and FT4 | ✅ |
 | QSOs also via UDP to other loggers, parallel to Wavelog: N1MM+/DXLog XML (`contactinfo`, e.g. hamConnect, port 12060), plain ADIF, WSJT-X "Logged ADIF" (port 2237) | ✅ |
 | DXpeditions: NG3K ADXO feed (as Wavelog's DX calendar) merged with `data/dxpeditions.json` (frequencies, SuperFox/F&H); "DXped" badge, Needed filter, DXpedition frequencies in the slice band menu | ✅ first version (Hound/SuperFox decoding: #36) |
+| Fox/Hound (WSJT-X FT8 DXpedition Mode) as Hound: DXpedition messages decoded („K1ABC RR73; DA2E <FOX> -08“), Fox detected automatically (badge F/H), call above 1000 Hz, R-report on the Fox's frequency, QSO complete with the Fox's RR73. MSHV multi-stream answers handled in normal mode | ✅ first version |
 | Local ADIF backup of all QSOs | ✅ |
 | MSK144 | ⏳ planned |
 | Auto-sequencing, auto-CQ, multi-answer, filters, worked-before (as in MSHV / WSJT-Z) | ⏳ planned |
@@ -82,6 +83,16 @@ A read-only Wavelog API key is enough for loading; logging needs a read/write ke
 ## Directed CQs
 
 `CQ DX` is not answered when the caller is on your continent; `CQ EU`, `NA`, `SA`, `AF`, `AS`, `OC`, `AN` only when you are on that continent. Other additions (`CQ POTA`, `CQ TEST`, …) are open. Your continent comes from your callsign via cty.dat; for portable operation set it in the settings. The check is in the backend (`Answer`), so no way of answering bypasses it.
+
+## Fox/Hound and MSHV multi-stream
+
+OctoDeck decodes the DXpedition message type (i3=0, n3=1) that a Fox – and MSHV in multi-stream mode – uses to finish one QSO and call the next in one signal: `K1ABC RR73; DA2E <A33AA> -08`.
+
+- **Fox detection:** a station sending such messages (or listed with Fox/Hound frequencies in `data/dxpeditions.json` for today) counts as Fox for 30 minutes; its lines get an **F/H** badge.
+- **Hound QSO** (double-click, Needed view or hunting mode on a Fox): the call goes out on a free frequency **above 1000 Hz**; when the Fox sends the report, OctoDeck answers with the R-report **on the frequency the Fox called on** (as WSJT-X Hound); the Fox's RR73 completes and logs the QSO, no 73 is sent.
+- **MSHV multi-stream DX** (not Fox/Hound): compound answers are handled like normal ones on your own frequency, with 73 at the end.
+- A Fox call whose hash is not known yet (`<...>`) is accepted as the DX of a running QSO.
+- SuperFox is not decoded yet.
 
 ## Hunting mode (Jagdmodus)
 

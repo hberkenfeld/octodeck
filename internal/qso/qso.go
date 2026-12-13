@@ -62,6 +62,7 @@ type Action struct {
 	Message string  // new TX message ("" = keep current)
 	Stop    bool    // stop transmitting
 	Log     *Logged // QSO to log
+	FreqHz  float64 // move the TX audio frequency (Hound: to the Fox), 0 = keep
 }
 
 // Seq is the auto-sequence for one QSO at a time.
@@ -94,6 +95,11 @@ type Seq struct {
 	// GaveUp is the station the sequence last gave up on (no answer after
 	// MaxRepeats), so a late answer can still be picked up.
 	GaveUp string
+
+	// Hound works a DXpedition in Fox/Hound mode (WSJT-X FT8 DXpedition
+	// Mode): after the Fox's report the R-report goes out on the Fox's
+	// frequency, and the QSO is complete with the Fox's RR73 (no 73).
+	Hound bool
 }
 
 func (q *Seq) grid4() string {
@@ -161,6 +167,31 @@ func isGrid(s string) bool {
 // Parse splits a decoded message. CQ messages ("CQ [DX|TEST|…] CALL [GRID]")
 // set CQ and From.
 func Parse(text string) (Parsed, bool) {
+	if all := ParseAll(text); len(all) > 0 {
+		return all[len(all)-1], true
+	}
+	return Parsed{}, false
+}
+
+// ParseAll splits a message into its parts. A DXpedition (Fox/Hound or
+// MSHV multi-stream) message "K1ABC RR73; W9XYZ <KH1/KH7Z> -08" gives two
+// parts from the Fox: "K1ABC KH1/KH7Z RR73" and "W9XYZ KH1/KH7Z -08".
+func ParseAll(text string) []Parsed {
+	if first, second, ok := strings.Cut(text, ";"); ok {
+		p2, ok2 := parseOne(second)
+		f := strings.Fields(strings.ToUpper(first))
+		if !ok2 || len(f) != 2 || f[1] != "RR73" {
+			return nil
+		}
+		return []Parsed{{To: clean(f[0]), From: p2.From, Extra: "RR73"}, p2}
+	}
+	if p, ok := parseOne(text); ok {
+		return []Parsed{p}
+	}
+	return nil
+}
+
+func parseOne(text string) (Parsed, bool) {
 	tok := strings.Fields(strings.ToUpper(text))
 	if len(tok) < 2 {
 		return Parsed{}, false
@@ -200,11 +231,16 @@ func isRReport(x string) bool { return len(x) > 1 && x[0] == 'R' && isReport(x[1
 // from a station it calls that station; if the decode is already addressed
 // to us it is processed as a reply.
 func (q *Seq) Answer(d decoder.Decode, now time.Time) (Action, error) {
+	me := strings.ToUpper(q.MyCall)
 	p, ok := Parse(d.Message)
+	for _, part := range ParseAll(d.Message) {
+		if part.To == me {
+			p, ok = part, true
+		}
+	}
 	if !ok || p.From == "" || strings.HasPrefix(p.From, "...") {
 		return Action{}, fmt.Errorf("cannot answer %q", d.Message)
 	}
-	me := strings.ToUpper(q.MyCall)
 	if p.To == me {
 		// A message to us (e.g. an answer to an earlier CQ): continue the
 		// QSO from the matching state.
@@ -242,15 +278,16 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 		// Queue every station calling us (except the current DX); drop
 		// queued stations that now call CQ or work someone else.
 		for _, d := range decodes {
-			p, ok := Parse(d.Message)
-			if !ok || p.From == "" || strings.HasPrefix(p.From, "...") {
-				continue
-			}
-			switch {
-			case p.To == me && !p.CQ && p.From != q.DXCall && (isGrid(p.Extra) || p.Extra == "" || isReport(p.Extra)):
-				q.noteCaller(p, d, now)
-			case p.To != me && q.queueIndex(p.From) >= 0:
-				q.dropCaller(p.From)
+			for _, p := range ParseAll(d.Message) {
+				if p.From == "" || strings.HasPrefix(p.From, "...") {
+					continue
+				}
+				switch {
+				case p.To == me && !p.CQ && p.From != q.DXCall && (isGrid(p.Extra) || p.Extra == "" || isReport(p.Extra)):
+					q.noteCaller(p, d, now)
+				case p.To != me && q.queueIndex(p.From) >= 0:
+					q.dropCaller(p.From)
+				}
 			}
 		}
 		q.expire(now)
@@ -260,10 +297,12 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 		// A station that did not get our RR73 sends its R-report again:
 		// finish that QSO first.
 		for _, d := range decodes {
-			if p, ok := Parse(d.Message); ok && p.To == me && isRReport(p.Extra) {
-				q.DXCall = p.From
-				a, _ := q.onReply(p, d, now)
-				return a
+			for _, p := range ParseAll(d.Message) {
+				if p.To == me && isRReport(p.Extra) {
+					q.DXCall = p.From
+					a, _ := q.onReply(p, d, now)
+					return a
+				}
 			}
 		}
 		c, ok := q.popCaller(now)
@@ -281,10 +320,14 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 	}
 
 	for _, d := range decodes {
-		p, ok := Parse(d.Message)
-		if ok && p.To == me && p.From == q.DXCall {
-			a, _ := q.onReply(p, d, now)
-			return a
+		for _, p := range ParseAll(d.Message) {
+			// "..." is a Fox call whose hash is not known yet: in a QSO it
+			// can only be our DX.
+			if p.To == me && (p.From == q.DXCall || p.From == "...") {
+				p.From = q.DXCall
+				a, _ := q.onReply(p, d, now)
+				return a
+			}
 		}
 	}
 	return Action{}
@@ -293,11 +336,13 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 // onReply handles a message from q.DXCall to us.
 func (q *Seq) onReply(p Parsed, d decoder.Decode, now time.Time) (Action, bool) {
 	x := p.Extra
-	q.myRpt = d.SNR
 	dx := q.DXCall
 	switch {
 	case isGrid(x) || x == "":
 		if q.State == CallingCQ || q.State == SentReport {
+			// The report we send (and log) is their SNR at our end; it is
+			// only taken from messages we answer with a report.
+			q.myRpt = d.SNR
 			// Caller sent their grid: send the report.
 			if isGrid(x) {
 				q.DXGrid = x
@@ -311,6 +356,7 @@ func (q *Seq) onReply(p Parsed, d decoder.Decode, now time.Time) (Action, bool) 
 	case isReport(x):
 		// Report from DX: answer with R-report.
 		q.rcvdRpt = x
+		q.myRpt = d.SNR
 		if q.timeOn.IsZero() {
 			q.timeOn = now
 		}
@@ -319,13 +365,23 @@ func (q *Seq) onReply(p Parsed, d decoder.Decode, now time.Time) (Action, bool) 
 			return Action{Message: q.msg(dx, q.MyCall, report(q.myRpt))}, true
 		}
 		q.setState(SentRRpt)
-		return Action{Message: q.msg(dx, q.MyCall, "R"+report(q.myRpt))}, true
+		a := Action{Message: q.msg(dx, q.MyCall, "R"+report(q.myRpt))}
+		if q.Hound && d.FreqHz > 0 {
+			a.FreqHz = d.FreqHz // R-report on the frequency the Fox called us on
+		}
+		return a, true
 	case isRReport(x):
 		// R-report: QSO is confirmed from their side; send RR73 and log.
 		q.rcvdRpt = x[1:]
 		q.setState(SentRR73)
 		return Action{Message: q.msg(dx, q.MyCall, "RR73"), Log: q.logOnce(now)}, true
 	case x == "RR73" || x == "RRR":
+		if q.Hound {
+			// Fox/Hound: the QSO is complete with the Fox's RR73.
+			a := Action{Log: q.logOnce(now), Stop: true}
+			q.reset(Idle)
+			return a, true
+		}
 		q.setState(Sent73)
 		return Action{Message: q.msg(dx, q.MyCall, "73"), Log: q.logOnce(now)}, true
 	case x == "73":

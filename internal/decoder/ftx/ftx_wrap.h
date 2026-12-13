@@ -3,7 +3,7 @@
 #ifndef OCTODECK_FTX_WRAP_H
 #define OCTODECK_FTX_WRAP_H
 
-#define OD_FTX_MAX_TEXT 36
+#define OD_FTX_MAX_TEXT 48
 
 typedef struct
 {

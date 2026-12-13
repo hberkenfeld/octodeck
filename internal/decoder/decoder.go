@@ -66,6 +66,8 @@ type Decode struct {
 	NotForMe bool `json:"notForMe,omitempty"`
 	// DXped is set for a station of a DXpedition running today.
 	DXped bool `json:"dxped,omitempty"`
+	// Fox is set for a station working Fox/Hound (DXpedition messages).
+	Fox bool `json:"fox,omitempty"`
 }
 
 // Decoder decodes one slot of audio.

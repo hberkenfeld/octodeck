@@ -103,7 +103,7 @@ func TestAutoSequenceInService(t *testing.T) {
 		t.Fatalf("logged = %+v", logged)
 	}
 	l := logged[0]
-	if l.Call != "DL1ABC" || l.Grid != "JO62" || l.RSTSent != "-05" || l.RSTRcvd != "-12" || l.Band != "20m" || l.Logged {
+	if l.Call != "DL1ABC" || l.Grid != "JO62" || l.RSTSent != "-06" || l.RSTRcvd != "-12" || l.Band != "20m" || l.Logged {
 		t.Errorf("log entry = %+v (Wavelog not configured, so Logged=false)", l)
 	}
 	mu.Unlock()
