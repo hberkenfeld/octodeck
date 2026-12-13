@@ -13,12 +13,14 @@
 #include <ft8/message.h>
 #include <common/monitor.h>
 
+// Defaults as in ft8_lib's demo/decode_ft8.c.
 #define K_MIN_SCORE 10
 #define K_MAX_CANDIDATES 140
 #define K_LDPC_ITERATIONS 25
-#define K_MAX_DECODED 50
+#define K_MAX_DECODED 200
 #define K_FREQ_OSR 2
 #define K_TIME_OSR 2
+#define K_CANDIDATES_LIMIT 2000
 
 // ---- Callsign hash table (shared between slots, aged out) ----------------
 
@@ -159,15 +161,26 @@ static float estimate_snr(const ftx_waterfall_t* wf, const ftx_candidate_t* cand
 
 // ---- Decode --------------------------------------------------------------
 
+static int param(int v, int def) { return v > 0 ? v : def; }
+
 int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int protocol,
-                  od_ftx_result_t* out, int max_out)
+                  const od_ftx_params_t* params, od_ftx_result_t* out, int max_out)
 {
+    od_ftx_params_t p = { 0 };
+    if (params)
+        p = *params;
+    int min_score = param(p.min_score, K_MIN_SCORE);
+    int max_candidates = param(p.max_candidates, K_MAX_CANDIDATES);
+    if (max_candidates > K_CANDIDATES_LIMIT)
+        max_candidates = K_CANDIDATES_LIMIT;
+    int ldpc_iterations = param(p.ldpc_iterations, K_LDPC_ITERATIONS);
+
     monitor_config_t cfg = {
         .f_min = 200,
         .f_max = 3000,
         .sample_rate = sample_rate,
-        .time_osr = K_TIME_OSR,
-        .freq_osr = K_FREQ_OSR,
+        .time_osr = param(p.time_osr, K_TIME_OSR),
+        .freq_osr = param(p.freq_osr, K_FREQ_OSR),
         .protocol = (ftx_protocol_t)protocol,
     };
     monitor_t mon;
@@ -177,8 +190,8 @@ int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int pro
         monitor_process(&mon, signal + pos);
 
     const ftx_waterfall_t* wf = &mon.wf;
-    ftx_candidate_t candidates[K_MAX_CANDIDATES];
-    int num_candidates = ftx_find_candidates(wf, K_MAX_CANDIDATES, candidates, K_MIN_SCORE);
+    static ftx_candidate_t candidates[K_CANDIDATES_LIMIT];
+    int num_candidates = ftx_find_candidates(wf, max_candidates, candidates, min_score);
     float noise_db = waterfall_noise_db(wf);
 
     ftx_message_t decoded[K_MAX_DECODED];
@@ -191,7 +204,7 @@ int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int pro
         const ftx_candidate_t* cand = &candidates[i];
         ftx_message_t message;
         ftx_decode_status_t status;
-        if (!ftx_decode_candidate(wf, cand, K_LDPC_ITERATIONS, &message, &status))
+        if (!ftx_decode_candidate(wf, cand, ldpc_iterations, &message, &status))
             continue;
 
         // Drop duplicates of the same message.
@@ -221,6 +234,16 @@ int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int pro
         r->freq_hz = (mon.min_bin + cand->freq_offset + (float)cand->freq_sub / wf->freq_osr) / mon.symbol_period;
         r->time_sec = (cand->time_offset + (float)cand->time_sub / wf->time_osr) * mon.symbol_period;
         r->snr = estimate_snr(wf, cand, &message, noise_db);
+        if (protocol == FTX_PROTOCOL_FT4)
+        {
+            ft4_encode(message.payload, r->tones);
+            r->num_tones = FT4_NN;
+        }
+        else
+        {
+            ft8_encode(message.payload, r->tones);
+            r->num_tones = FT8_NN;
+        }
         strncpy(r->text, text, OD_FTX_MAX_TEXT - 1);
         r->text[OD_FTX_MAX_TEXT - 1] = '\0';
     }
