@@ -27,6 +27,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | "Needed" view across all bands (new DXCC / zone / year / band / mode), double-click calls the station on its slice | ✅ |
 | Auto-hunt: calls needed stations automatically when no QSO is running, only while the operator is active in OctoDeck | ✅ first version |
 | Directed CQs (`CQ DX` from your own continent, `CQ NA`/`SA`/`OC`/`AS`/… elsewhere) are greyed out and never answered – not by double-click, auto-hunt or the auto-sequence | ✅ |
+| Band selection per slice (160 m – 2 m) with the usual FT8/FT4 frequencies (WSJT-X list, IARU R1); FT8 ↔ FT4 moves to the other mode's frequency and restarts decoding | ✅ |
 | Local ADIF backup of all QSOs | ✅ |
 | MSK144 | ⏳ planned |
 | Auto-sequencing, auto-CQ, multi-answer, filters, worked-before (as in MSHV / WSJT-Z) | ⏳ planned |

@@ -97,6 +97,10 @@ The service feeds the TX slice's decodes into the sequencer after each slot and 
 
 `huntOnDecodes` collects candidates per slot from every slice (after the auto-sequence has seen the decodes); 300 ms after the first slice reports, `huntDecide` picks the best one if `qsoBusy()` is false (no sequence beyond idle, no pending or running transmission). It enables TX on the candidate's slice if needed and calls `Answer` with a free frequency of the reply parity. Presence: the UI calls `HuntPresence` on activity at most every 30 s; `huntDecide` switches hunting off after `hunt.idleMin`. `HaltTX`, the watchdog, the RX-alive guard and `Disconnect` call `stopHunt`.
 
+## Band selection
+
+`bands.go` holds the usual dial frequencies (WSJT-X `models/FrequencyList.cpp`, entries for all regions / R1). `TuneBand` sends `slice tune <n> <MHz>` (autopan defaults to on) and `slice set <n> mode=DIGU` if needed; a transmission on that slice is stopped first and the occupancy history is cleared. `SetSliceMode` switches FT8/FT4: if the slice sits within 1 kHz of the old mode's usual frequency it moves to the new one on the same band, and a running decode restarts.
+
 ## Free frequency
 
 `internal/spectrum` computes the band power per 25 Hz bin (200–3000 Hz, Welch FFT) of each decoded slot. Per slice and slot parity the last 4 slots are kept (slots in which we transmitted are skipped). A bin is busy if it is ≥ 3 dB above the noise floor (median) in any of them, or covered by a decoded signal. "Free" picks the centre of the widest free gap of ≥ 100 Hz between 300 and 2800 Hz in the selected TX period. The UI shows the profile as a colour strip per slice (`slice:occupancy` event).
