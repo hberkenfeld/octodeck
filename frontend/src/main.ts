@@ -535,6 +535,7 @@ async function openSettings() {
   f.logDecodes.checked = c.display.logDecodes;
   f.txWatchdog.value = String(c.tx.watchdogMin);
   f.huntBlock.value = String(c.hunt?.blockMin ?? 5);
+  f.queueExpiry.value = String(c.tx.queueExpiryMin ?? 3);
   f.huntIdle.value = String(c.hunt?.idleMin ?? 15);
   f.txNarrow.checked = c.tx.narrowFilter;
   f.autoFreeCQ.checked = c.tx.autoFreeCQ;
@@ -571,7 +572,8 @@ function readForm() {
       blockMin: Math.max(0, parseInt(f.huntBlock.value, 10) || 0),
       idleMin: Math.max(0, parseInt(f.huntIdle.value, 10) || 0),
     },
-    tx: { ...c.tx, watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked, autoFreeCQ: f.autoFreeCQ.checked, autoFreeAnswer: f.autoFreeAnswer.checked },
+    tx: { ...c.tx, watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked, autoFreeCQ: f.autoFreeCQ.checked, autoFreeAnswer: f.autoFreeAnswer.checked,
+      queueExpiryMin: Math.max(0, parseInt(f.queueExpiry.value, 10) || 0), answerRule: selRule.value },
   };
 }
 
@@ -660,8 +662,41 @@ async function suggestFree() {
 type TXState = {
   enabled: boolean; slice: string; transmitting: boolean; pending: boolean;
   message: string; freqHz: number; mode: string; slot: string; count: number; error: string;
-  qsoState: string; dxCall: string; cq: boolean;
+  qsoState: string; dxCall: string; cq: boolean; queue?: QueueEntry[] | null;
 };
+
+type QueueEntry = { call: string; grid?: string; snr: number; distKm: number; first: string; last: string };
+
+// Callers waiting while we work someone (CQ mode). Click removes a caller,
+// double-click makes it the next one.
+function showQueue(list: QueueEntry[]) {
+  const el = $("queue");
+  el.replaceChildren();
+  if (list.length === 0) {
+    const h = document.createElement("span");
+    h.className = "hint";
+    h.textContent = t("queue.empty");
+    el.appendChild(h);
+    return;
+  }
+  for (const c of list) {
+    const chip = document.createElement("span");
+    chip.className = "chip queue-chip mono";
+    const dist = c.distKm > 0 ? ` · ${Math.round(c.distKm).toLocaleString()} km` : "";
+    chip.textContent = `${c.call} ${c.snr > 0 ? "+" : ""}${c.snr}${dist}`;
+    chip.title = t("queue.chipHint");
+    let timer = 0;
+    chip.addEventListener("click", () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => Service.QueueRemove(c.call).catch(() => {}), 250);
+    });
+    chip.addEventListener("dblclick", () => {
+      clearTimeout(timer);
+      Service.QueuePromote(c.call).catch((err: any) => appendLog(`${t("error")}: ${err}`));
+    });
+    el.appendChild(chip);
+  }
+}
 
 type QSOLogEntry = {
   call: string; grid: string; mode: string; band: string; rstSent: string; rstRcvd: string;
@@ -695,6 +730,7 @@ function qsoText(st: TXState): string {
 }
 
 function showTX(st: TXState) {
+  showQueue(st.queue ?? []);
   if (st.qsoState && st.qsoState !== "idle" && st.message) inTXMsg.value = st.message;
   txEnabled = st.enabled;
   txSlice = st.slice;
@@ -809,6 +845,10 @@ async function callCQ(letter: string) {
 
 $("btn-tx-send").addEventListener("click", sendTX);
 $("btn-hunt").addEventListener("click", toggleHunt);
+const selRule = $<HTMLSelectElement>("answer-rule");
+selRule.addEventListener("change", () =>
+  Service.SetAnswerRule(selRule.value).catch((err: any) => appendLog(`${t("error")}: ${err}`)),
+);
 $("btn-tx-halt").addEventListener("click", haltTX);
 $("btn-tx-free").addEventListener("click", suggestFree);
 selParity.addEventListener("change", redrawOccupancy);
@@ -880,6 +920,7 @@ async function init() {
   applyDisplay(cfg.display);
   station = cfg.station;
   inTXLevel.value = String(cfg.tx.levelPct || 90);
+  selRule.value = (cfg.tx as any).answerRule || "first";
   elTXLevelVal.textContent = `${inTXLevel.value} %`;
   setInterval(ageDecodes, 10 * 1000);
   showTX(await Service.TXState());

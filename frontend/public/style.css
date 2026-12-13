@@ -155,3 +155,10 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 .decodes tbody.slot tr.notforme td { color: #59606e; font-style: italic; }
 .decodes tbody.slot tr.notforme td.msg { color: #59606e; }
 .needed-list td.dxcc { max-width: none; }
+
+/* Caller queue */
+.queue-row { margin-top: .4rem; }
+.queue { display: inline-flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.queue-chip { cursor: pointer; color: var(--text, #e6e8ee); }
+.queue-chip:hover { border-color: var(--err); }
+.queue-label { font-size: .8rem; color: var(--muted); }

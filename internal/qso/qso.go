@@ -79,6 +79,17 @@ type Seq struct {
 	timeOn  time.Time
 	sent    int // transmissions in the current state
 	logged  bool
+
+	// Caller queue (CQ mode): stations calling us while we call CQ or work
+	// someone else, worked one after another.
+	Rule        AnswerRule
+	QueueMax    int           // waiting stations kept (0 = no queue)
+	QueueExpiry time.Duration // drop a caller not heard for this long (0 = never)
+	// Distance returns the distance to a station in km (grid may be "").
+	Distance func(call, grid string) float64
+	Queue    []Caller
+	promoted string
+	lastNow  time.Time
 }
 
 func (q *Seq) grid4() string {
@@ -116,7 +127,7 @@ func (q *Seq) reset(state State) {
 func (q *Seq) CQMode() bool { return q.cq }
 
 // Stop ends the sequence.
-func (q *Seq) Stop() { q.reset(Idle); q.cq = false }
+func (q *Seq) Stop() { q.reset(Idle); q.cq = false; q.Queue = nil; q.promoted = "" }
 
 // StartCQ starts calling CQ and returns the CQ message.
 func (q *Seq) StartCQ() string {
@@ -221,25 +232,48 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 		return Action{}
 	}
 	me := strings.ToUpper(q.MyCall)
+	q.lastNow = now
 
-	if q.State == CallingCQ {
-		// Answer the strongest station calling us.
-		var best *decoder.Decode
-		var bestP Parsed
-		for i := range decodes {
-			p, ok := Parse(decodes[i].Message)
-			if ok && !p.CQ && p.To == me && p.From != "" && !strings.HasPrefix(p.From, "...") {
-				if best == nil || decodes[i].SNR > best.SNR {
-					best, bestP = &decodes[i], p
-				}
+	if q.cq {
+		// Queue every station calling us (except the current DX); drop
+		// queued stations that now call CQ or work someone else.
+		for _, d := range decodes {
+			p, ok := Parse(d.Message)
+			if !ok || p.From == "" || strings.HasPrefix(p.From, "...") {
+				continue
+			}
+			switch {
+			case p.To == me && !p.CQ && p.From != q.DXCall && (isGrid(p.Extra) || p.Extra == "" || isReport(p.Extra)):
+				q.noteCaller(p, d, now)
+			case p.To != me && q.queueIndex(p.From) >= 0:
+				q.dropCaller(p.From)
 			}
 		}
-		if best == nil {
+		q.expire(now)
+	}
+
+	if q.State == CallingCQ {
+		// A station that did not get our RR73 sends its R-report again:
+		// finish that QSO first.
+		for _, d := range decodes {
+			if p, ok := Parse(d.Message); ok && p.To == me && isRReport(p.Extra) {
+				q.DXCall = p.From
+				a, _ := q.onReply(p, d, now)
+				return a
+			}
+		}
+		c, ok := q.popCaller(now)
+		q.trimQueue()
+		if !ok {
 			return Action{}
 		}
-		q.DXCall = bestP.From
-		a, _ := q.onReply(bestP, *best, now)
+		q.DXCall = c.Call
+		p := Parsed{To: me, From: c.Call, Extra: c.Extra}
+		a, _ := q.onReply(p, decoder.Decode{SNR: c.SNR}, now)
 		return a
+	}
+	if q.cq {
+		q.trimQueue()
 	}
 
 	for _, d := range decodes {
@@ -293,8 +327,7 @@ func (q *Seq) onReply(p Parsed, d decoder.Decode, now time.Time) (Action, bool) 
 	case x == "73":
 		a := Action{Log: q.logOnce(now)}
 		if q.cq {
-			q.reset(CallingCQ)
-			a.Message = q.cqMessage()
+			a.Message = q.next(now).Message
 		} else {
 			q.reset(Idle)
 			a.Stop = true
@@ -336,18 +369,17 @@ func (q *Seq) OnTransmitted() Action {
 		q.reset(Idle)
 		return Action{Stop: true}
 	case SentRR73:
-		// RR73 sent once; if the DX does not ask again, go on.
+		// RR73 sent once; if the DX does not ask again, go on with the
+		// next caller or CQ.
 		if q.cq {
-			q.reset(CallingCQ)
-			return Action{Message: q.cqMessage()}
+			return q.next(q.lastNow)
 		}
 		q.reset(Idle)
 		return Action{Stop: true}
 	case SentGrid, SentReport, SentRRpt:
 		if q.sent >= MaxRepeats {
 			if q.cq {
-				q.reset(CallingCQ)
-				return Action{Message: q.cqMessage()}
+				return q.next(q.lastNow)
 			}
 			q.reset(Idle)
 			return Action{Stop: true}
