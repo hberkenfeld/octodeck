@@ -5,7 +5,9 @@ name: Release packages
 #   macOS    universal .dmg   (unsigned: first start via right-click → Open)
 #   Linux    AppImage         (GTK4 / WebKitGTK 6.0, e.g. Ubuntu 24.04+, Mint 22+)
 # A tag "vX.Y.Z" builds them with that version and publishes a GitHub
-# release. Pull requests that touch the packaging build them as artifacts.
+# release. "Run workflow" with a version (e.g. 0.2.0) does the same and
+# creates the tag. Pull requests that touch the packaging build them as
+# artifacts only.
 
 on:
   push:
@@ -17,6 +19,11 @@ on:
       - "scripts/set-version.sh"
       - "Taskfile.yml"
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version X.Y.Z (creates tag vX.Y.Z); empty = build only"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -60,8 +67,13 @@ jobs:
 
       - name: Version
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+          if [[ -n "$INPUT_VERSION" ]]; then
+            v="${INPUT_VERSION#v}"
+            scripts/set-version.sh "$v"
+          elif [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
             v="${GITHUB_REF_NAME#v}"
             scripts/set-version.sh "$v"
           else
@@ -127,7 +139,7 @@ jobs:
 
   release:
     name: GitHub release
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' || inputs.version != ''
     needs: package
     runs-on: ubuntu-latest
     steps:
@@ -138,9 +150,21 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           ls -la dist
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "OctoDeck ${GITHUB_REF_NAME}" \
-            --generate-notes
+          if [[ -n "$INPUT_VERSION" ]]; then
+            tag="v${INPUT_VERSION#v}"
+          else
+            tag="$GITHUB_REF_NAME"
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Release created by hand (e.g. in the GitHub UI): add the files.
+            gh release upload "$tag" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "OctoDeck $tag" \
+              --generate-notes
+          fi
