@@ -55,6 +55,7 @@ function renderSlices() {
     root.appendChild(panel);
   }
   applyTranslations(root);
+  layoutSlices();
 }
 
 type SliceInfo = {
@@ -79,6 +80,7 @@ function updateSlice(s: SliceInfo) {
   const panel = document.getElementById(`slice-${s.letter}`);
   if (!panel) return;
   panel.classList.toggle("active", s.inUse);
+  layoutSlices();
   panel.querySelector(".slice-freq")!.textContent = s.inUse && s.freqMHz ? `${s.freqMHz.toFixed(6)} MHz` : "—";
   panel.querySelector(".slice-mode")!.textContent = s.inUse ? [s.mode, s.rxAnt].filter(Boolean).join(" · ") : "—";
   if (s.decoding) decoding.add(s.letter);
@@ -92,6 +94,15 @@ function updateSlice(s: SliceInfo) {
   btn.textContent = t(btn.dataset.i18n as any);
 }
 
+// Shows only slices that exist on the radio, at most 4 side by side (two
+// rows for up to 8 slices).
+function layoutSlices() {
+  const root = $("slices");
+  const n = root.querySelectorAll(".slice.active").length;
+  root.style.setProperty("--cols", String(Math.max(1, Math.min(4, n))));
+  $("slices-none").hidden = n > 0;
+}
+
 function resetSlices() {
   decoding.clear();
   document.querySelectorAll(".slice").forEach((p) => {
@@ -100,6 +111,7 @@ function resetSlices() {
     btn.dataset.i18n = "slice.decode";
     btn.textContent = t("slice.decode");
     (p.querySelector(".slice-dmode") as HTMLSelectElement).disabled = false;
+    layoutSlices();
     p.querySelector(".slice-freq")!.textContent = "—";
     p.querySelector(".slice-mode")!.textContent = "—";
   });
