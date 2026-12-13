@@ -1,0 +1,353 @@
+// Package qso implements the FT8/FT4 auto-sequence for standard QSOs, as in
+// WSJT-X:
+//
+// Answering a CQ (search & pounce):
+//
+//	me → DX:  DX ME GRID
+//	DX → me:  ME DX -12
+//	me → DX:  DX ME R-08
+//	DX → me:  ME DX RR73   (or RRR / 73)
+//	me → DX:  DX ME 73      → QSO complete
+//
+// Calling CQ:
+//
+//	me:       CQ ME GRID
+//	DX → me:  ME DX GRID    (or a report)
+//	me → DX:  DX ME -08
+//	DX → me:  ME DX R-12
+//	me → DX:  DX ME RR73    → QSO complete, back to CQ
+//
+// The sequencer is pure logic: it is fed decodes and "transmitted" events
+// and returns the next message to send and QSOs to log.
+package qso
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/hberkenfeld/octodeck/internal/decoder"
+)
+
+// State of the sequence.
+type State string
+
+const (
+	Idle       State = "idle"
+	CallingCQ  State = "cq"          // sending CQ
+	SentGrid   State = "sent_grid"   // S&P: sent "DX ME GRID"
+	SentReport State = "sent_report" // CQ: sent "DX ME -xx"
+	SentRRpt   State = "sent_r_rpt"  // S&P: sent "DX ME R-xx"
+	SentRR73   State = "sent_rr73"   // CQ: sent "DX ME RR73"
+	Sent73     State = "sent_73"     // S&P: sent "DX ME 73"
+)
+
+// MaxRepeats is how often a message is sent without the expected answer
+// before the sequence gives up (CQ is limited by the TX watchdog instead).
+const MaxRepeats = 4
+
+// Logged is a completed QSO.
+type Logged struct {
+	Call    string
+	Grid    string
+	Mode    decoder.Mode
+	TimeOn  time.Time
+	TimeOff time.Time
+	RSTSent string
+	RSTRcvd string
+}
+
+// Action tells the caller what to do after an event.
+type Action struct {
+	Message string  // new TX message ("" = keep current)
+	Stop    bool    // stop transmitting
+	Log     *Logged // QSO to log
+}
+
+// Seq is the auto-sequence for one QSO at a time.
+type Seq struct {
+	MyCall string
+	MyGrid string // 4 characters are used
+	Mode   decoder.Mode
+
+	State   State
+	DXCall  string
+	DXGrid  string
+	cq      bool // started by calling CQ (return to CQ after the QSO)
+	myRpt   int  // report we send (their SNR at our end)
+	rcvdRpt string
+	timeOn  time.Time
+	sent    int // transmissions in the current state
+	logged  bool
+}
+
+func (q *Seq) grid4() string {
+	g := strings.ToUpper(strings.TrimSpace(q.MyGrid))
+	if len(g) > 4 {
+		g = g[:4]
+	}
+	return g
+}
+
+func report(snr int) string {
+	if snr < -30 {
+		snr = -30
+	}
+	if snr > 49 {
+		snr = 49
+	}
+	return fmt.Sprintf("%+03d", snr)
+}
+
+func (q *Seq) msg(parts ...string) string {
+	return strings.Join(parts, " ")
+}
+
+func (q *Seq) cqMessage() string { return q.msg("CQ", q.MyCall, q.grid4()) }
+
+func (q *Seq) reset(state State) {
+	q.State, q.DXCall, q.DXGrid, q.rcvdRpt = state, "", "", ""
+	q.sent, q.logged = 0, false
+	q.timeOn = time.Time{}
+}
+
+// Stop ends the sequence.
+func (q *Seq) Stop() { q.reset(Idle); q.cq = false }
+
+// StartCQ starts calling CQ and returns the CQ message.
+func (q *Seq) StartCQ() string {
+	q.reset(CallingCQ)
+	q.cq = true
+	return q.cqMessage()
+}
+
+// Parsed is a decoded standard message "TO FROM EXTRA".
+type Parsed struct {
+	To, From, Extra string
+	CQ              bool
+}
+
+func clean(call string) string {
+	return strings.Trim(strings.ToUpper(call), "<>")
+}
+
+func isGrid(s string) bool {
+	if len(s) != 4 || s == "RR73" {
+		return false
+	}
+	return s[0] >= 'A' && s[0] <= 'R' && s[1] >= 'A' && s[1] <= 'R' &&
+		s[2] >= '0' && s[2] <= '9' && s[3] >= '0' && s[3] <= '9'
+}
+
+// Parse splits a decoded message. CQ messages ("CQ [DX|TEST|…] CALL [GRID]")
+// set CQ and From.
+func Parse(text string) (Parsed, bool) {
+	tok := strings.Fields(strings.ToUpper(text))
+	if len(tok) < 2 {
+		return Parsed{}, false
+	}
+	if tok[0] == "CQ" {
+		p := Parsed{CQ: true, To: "CQ"}
+		last := tok[len(tok)-1]
+		if isGrid(last) && len(tok) >= 3 {
+			p.From, p.Extra = clean(tok[len(tok)-2]), last
+		} else {
+			p.From = clean(last)
+		}
+		return p, true
+	}
+	p := Parsed{To: clean(tok[0]), From: clean(tok[1])}
+	if len(tok) >= 3 {
+		p.Extra = tok[2]
+	}
+	return p, true
+}
+
+func isReport(x string) bool {
+	if len(x) < 2 || (x[0] != '+' && x[0] != '-') {
+		return false
+	}
+	for _, c := range x[1:] {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func isRReport(x string) bool { return len(x) > 1 && x[0] == 'R' && isReport(x[1:]) }
+
+// Answer starts a QSO from a double-clicked decode. For a CQ or any message
+// from a station it calls that station; if the decode is already addressed
+// to us it is processed as a reply.
+func (q *Seq) Answer(d decoder.Decode, now time.Time) (Action, error) {
+	p, ok := Parse(d.Message)
+	if !ok || p.From == "" || strings.HasPrefix(p.From, "...") {
+		return Action{}, fmt.Errorf("cannot answer %q", d.Message)
+	}
+	me := strings.ToUpper(q.MyCall)
+	if p.To == me {
+		// A message to us (e.g. an answer to an earlier CQ): continue the
+		// QSO from the matching state.
+		cq := q.cq
+		q.reset(SentGrid)
+		q.cq = cq
+		if isGrid(p.Extra) || p.Extra == "" {
+			q.State = CallingCQ // they called us with their grid
+		}
+		q.DXCall = p.From
+		if a, handled := q.onReply(p, d, now); handled {
+			return a, nil
+		}
+	}
+	q.reset(SentGrid)
+	q.cq = false
+	q.DXCall = p.From
+	if isGrid(p.Extra) {
+		q.DXGrid = p.Extra
+	}
+	q.myRpt = d.SNR
+	q.timeOn = now
+	return Action{Message: q.msg(q.DXCall, q.MyCall, q.grid4())}, nil
+}
+
+// OnDecodes processes the decodes of one slot and returns what to do next.
+func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
+	if q.State == Idle {
+		return Action{}
+	}
+	me := strings.ToUpper(q.MyCall)
+
+	if q.State == CallingCQ {
+		// Answer the strongest station calling us.
+		var best *decoder.Decode
+		var bestP Parsed
+		for i := range decodes {
+			p, ok := Parse(decodes[i].Message)
+			if ok && !p.CQ && p.To == me && p.From != "" && !strings.HasPrefix(p.From, "...") {
+				if best == nil || decodes[i].SNR > best.SNR {
+					best, bestP = &decodes[i], p
+				}
+			}
+		}
+		if best == nil {
+			return Action{}
+		}
+		q.DXCall = bestP.From
+		a, _ := q.onReply(bestP, *best, now)
+		return a
+	}
+
+	for _, d := range decodes {
+		p, ok := Parse(d.Message)
+		if ok && p.To == me && p.From == q.DXCall {
+			a, _ := q.onReply(p, d, now)
+			return a
+		}
+	}
+	return Action{}
+}
+
+// onReply handles a message from q.DXCall to us.
+func (q *Seq) onReply(p Parsed, d decoder.Decode, now time.Time) (Action, bool) {
+	x := p.Extra
+	q.myRpt = d.SNR
+	dx := q.DXCall
+	switch {
+	case isGrid(x) || x == "":
+		if q.State == CallingCQ || q.State == SentReport {
+			// Caller sent their grid: send the report.
+			if isGrid(x) {
+				q.DXGrid = x
+			}
+			if q.timeOn.IsZero() {
+				q.timeOn = now
+			}
+			q.setState(SentReport)
+			return Action{Message: q.msg(dx, q.MyCall, report(q.myRpt))}, true
+		}
+	case isReport(x):
+		// Report from DX: answer with R-report.
+		q.rcvdRpt = x
+		if q.timeOn.IsZero() {
+			q.timeOn = now
+		}
+		if q.State == CallingCQ {
+			q.setState(SentReport) // they skipped the grid
+			return Action{Message: q.msg(dx, q.MyCall, report(q.myRpt))}, true
+		}
+		q.setState(SentRRpt)
+		return Action{Message: q.msg(dx, q.MyCall, "R"+report(q.myRpt))}, true
+	case isRReport(x):
+		// R-report: QSO is confirmed from their side; send RR73 and log.
+		q.rcvdRpt = x[1:]
+		q.setState(SentRR73)
+		return Action{Message: q.msg(dx, q.MyCall, "RR73"), Log: q.logOnce(now)}, true
+	case x == "RR73" || x == "RRR":
+		q.setState(Sent73)
+		return Action{Message: q.msg(dx, q.MyCall, "73"), Log: q.logOnce(now)}, true
+	case x == "73":
+		a := Action{Log: q.logOnce(now)}
+		if q.cq {
+			q.reset(CallingCQ)
+			a.Message = q.cqMessage()
+		} else {
+			q.reset(Idle)
+			a.Stop = true
+		}
+		return a, true
+	}
+	return Action{}, false
+}
+
+func (q *Seq) setState(s State) {
+	if q.State != s {
+		q.sent = 0
+	}
+	q.State = s
+}
+
+func (q *Seq) logOnce(now time.Time) *Logged {
+	if q.logged {
+		return nil
+	}
+	q.logged = true
+	on := q.timeOn
+	if on.IsZero() {
+		on = now
+	}
+	return &Logged{
+		Call: q.DXCall, Grid: q.DXGrid, Mode: q.Mode,
+		TimeOn: on, TimeOff: now,
+		RSTSent: report(q.myRpt), RSTRcvd: q.rcvdRpt,
+	}
+}
+
+// OnTransmitted is called after each completed transmission.
+func (q *Seq) OnTransmitted() Action {
+	q.sent++
+	switch q.State {
+	case Sent73:
+		// 73 sent once: QSO finished.
+		q.reset(Idle)
+		return Action{Stop: true}
+	case SentRR73:
+		// RR73 sent once; if the DX does not ask again, go on.
+		if q.cq {
+			q.reset(CallingCQ)
+			return Action{Message: q.cqMessage()}
+		}
+		q.reset(Idle)
+		return Action{Stop: true}
+	case SentGrid, SentReport, SentRRpt:
+		if q.sent >= MaxRepeats {
+			if q.cq {
+				q.reset(CallingCQ)
+				return Action{Message: q.cqMessage()}
+			}
+			q.reset(Idle)
+			return Action{Stop: true}
+		}
+	}
+	return Action{}
+}

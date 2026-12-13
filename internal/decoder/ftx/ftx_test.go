@@ -2,6 +2,8 @@ package ftx
 
 import (
 	"encoding/binary"
+	"fmt"
+	"math"
 	"os"
 	"strings"
 	"testing"
@@ -88,5 +90,51 @@ func TestDecodeFT8WAV(t *testing.T) {
 func TestUnsupportedMode(t *testing.T) {
 	if _, err := New(decoder.MSK144); err == nil {
 		t.Error("expected error for MSK144")
+	}
+}
+
+// TestSNRAgainstWSJTX compares the SNR estimate with the WSJT-X reference
+// output for the same recording.
+func TestSNRAgainstWSJTX(t *testing.T) {
+	ref := map[string]int{}
+	data, err := os.ReadFile("testdata/test_01.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		f := strings.Fields(line)
+		if len(f) < 6 {
+			continue
+		}
+		var snr int
+		fmt.Sscan(f[1], &snr)
+		msg := strings.Join(f[5:], " ")
+		if i := strings.Index(line, "~"); i >= 0 {
+			msg = strings.TrimSpace(line[i+1:])
+		}
+		ref[msg] = snr
+	}
+	samples, rate := loadWAV(t, "testdata/test_01.wav")
+	d, _ := New(decoder.FT8)
+	res, _ := d.Decode(samples, rate, time.Now())
+	var sum, sumAbs float64
+	n := 0
+	for _, r := range res {
+		want, ok := ref[r.Message]
+		if !ok {
+			continue
+		}
+		diff := float64(r.SNR - want)
+		t.Logf("%-22s ours %+3d  wsjt-x %+3d  diff %+3.0f", r.Message, r.SNR, want, diff)
+		sum += diff
+		sumAbs += math.Abs(diff)
+		n++
+	}
+	if n < 10 {
+		t.Fatalf("only %d matched messages", n)
+	}
+	t.Logf("mean diff %+.1f dB, mean abs diff %.1f dB over %d", sum/float64(n), sumAbs/float64(n), n)
+	if math.Abs(sum/float64(n)) > 2 || sumAbs/float64(n) > 4 {
+		t.Errorf("SNR estimate off: mean %+.1f, mean abs %.1f dB", sum/float64(n), sumAbs/float64(n))
 	}
 }

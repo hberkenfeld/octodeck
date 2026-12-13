@@ -19,7 +19,9 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Multi-slice decoding (up to 8 slices on a FLEX-6700) | ✅ |
 | FT8, FT4 decoding | ✅ (ft8_lib) |
 | Transmit (TX audio via DAX TX stream, PTT via API), manual messages | ✅ first version |
-| QSO automation (auto-sequence, auto-CQ, logging after 73) | ⏳ next |
+| Auto-sequence (answer on double-click, CQ with automatic replies), QSOs logged to Wavelog | ✅ first version |
+| SNR estimate in dB (calibrated against WSJT-X, ±2 dB) | ✅ |
+| Free-frequency suggestion for CQ | ⏳ next |
 | MSK144 | ⏳ planned |
 | Auto-sequencing, auto-CQ, multi-answer, filters, worked-before (as in MSHV / WSJT-Z) | ⏳ planned |
 | Direct Wavelog logging via API | ✅ backend ready |

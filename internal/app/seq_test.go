@@ -1,0 +1,94 @@
+package app
+
+import (
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/hberkenfeld/octodeck/internal/config"
+	"github.com/hberkenfeld/octodeck/internal/decoder"
+)
+
+// TestAutoSequenceInService drives a search-and-pounce QSO through the
+// service: double-click answer, report, RR73, 73 and the log entry.
+func TestAutoSequenceInService(t *testing.T) {
+	radio := &fakeRadio{}
+	var mu sync.Mutex
+	var logged []QSOLogEntry
+	s, err := New(filepath.Join(t.TempDir(), "c.json"), func(name string, data any) {
+		if name == EventQSOLogged {
+			mu.Lock()
+			logged = append(logged, data.(QSOLogEntry))
+			mu.Unlock()
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := s.GetConfig()
+	cfg.Radio = config.Radio{Host: radio.serve(t)}
+	cfg.Station = config.Station{Callsign: "DA2E", Grid: "JO31LK"}
+	cfg.Display.LogDecodes = false
+	if err := s.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Connect(); err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	deadline := time.Now().Add(2 * time.Second)
+	for len(s.Slices()) == 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := s.StartDecode("A", "FT8"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.EnableTX("A"); err != nil {
+		t.Fatal(err)
+	}
+
+	slot := decoder.FT8.SlotStart(time.Now()) // even or odd, Answer picks the other
+	err = s.Answer(decoder.Decode{Slice: "A", Mode: decoder.FT8, Slot: slot, SNR: -8, Message: "CQ DL1ABC JO62"}, 1500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := s.TXState(); st.Message != "DL1ABC DA2E JO31" || st.QSOState != "sent_grid" || st.DXCall != "DL1ABC" {
+		t.Fatalf("after answer: %+v", st)
+	}
+
+	s.seqOnDecodes("A", []decoder.Decode{{Message: "DA2E DL1ABC -12", SNR: -6}})
+	if st := s.TXState(); st.Message != "DL1ABC DA2E R-06" || st.QSOState != "sent_r_rpt" {
+		t.Fatalf("after report: %+v", st)
+	}
+	s.seqOnDecodes("A", []decoder.Decode{{Message: "DA2E DL1ABC RR73", SNR: -5}})
+	if st := s.TXState(); st.Message != "DL1ABC DA2E 73" || st.QSOState != "sent_73" {
+		t.Fatalf("after RR73: %+v", st)
+	}
+
+	deadline = time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		mu.Lock()
+		n := len(logged)
+		mu.Unlock()
+		if n > 0 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(logged) != 1 {
+		t.Fatalf("logged = %+v", logged)
+	}
+	l := logged[0]
+	if l.Call != "DL1ABC" || l.Grid != "JO62" || l.RSTSent != "-05" || l.RSTRcvd != "-12" || l.Band != "20m" || l.Logged {
+		t.Errorf("log entry = %+v (Wavelog not configured, so Logged=false)", l)
+	}
+
+	// HALT ends the sequence.
+	s.HaltTX()
+	if st := s.TXState(); st.QSOState != "idle" || st.Pending {
+		t.Errorf("after HALT: %+v", st)
+	}
+}

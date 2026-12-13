@@ -11,6 +11,7 @@ import "C"
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"sync"
 	"time"
@@ -72,7 +73,7 @@ func (d *Decoder) Decode(samples []float32, sampleRate int, slot time.Time) ([]d
 		res = append(res, decoder.Decode{
 			Mode:    d.mode,
 			Slot:    slot,
-			SNR:     int(r.snr),
+			SNR:     int(math.Round(float64(r.snr))),
 			DT:      float64(r.time_sec) - dtOffset,
 			FreqHz:  float64(r.freq_hz),
 			Message: strings.TrimSpace(C.GoString(&r.text[0])),

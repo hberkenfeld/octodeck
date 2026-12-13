@@ -46,7 +46,7 @@ Decoding is switched on per slice in the UI. For each slice OctoDeck (following 
 
 Each pipeline decimates to 12 kHz and cuts the audio into slots. 0.5 s before each slot boundary the slot (14.5 s for FT8, 7.0 s for FT4) is decoded; decodes go to the UI as `decode` events tagged with the slice letter. The C decoder shares a callsign hash table, so decodes run one after another (about 20 ms per busy FT8 slot).
 
-**Note:** ft8_lib finds fewer weak signals than WSJT-X (on its busy 20 m test file: 18 vs. 24 decodes) and reports a sync score instead of a real SNR.
+**Note:** ft8_lib finds fewer weak signals than WSJT-X (on its busy 20 m test file: 18 vs. 24 decodes).
 
 ## Transmit
 
@@ -59,6 +59,19 @@ TX is switched on for one decoding slice in DIGU mode ("Enable TX"):
 A transmission (`Transmit(message, freq, period)`) encodes the text with ft8_lib, synthesises GFSK audio at 24 kHz (port of ft8_lib's `synth_gfsk`), keys the radio with `xmit 1` at slot + 0.2 s and streams the audio as reduced-bandwidth DAX TX packets (128 samples, 16-bit, same layout as nDAX) to UDP 4991, paced in real time with 40 ms lead. The signal starts at slot + 0.5 s. `xmit 0` follows when the audio has played out. The message is repeated in every own period (every second slot) until HALT (button or ESC), a new message, or the TX watchdog (default 6 minutes, settings). A double-click on a decode enables TX on that slice if needed and starts answering immediately.
 
 Not yet verified on a real radio: TX latency of the DAX path and the audio level (`txLevel` = 0.5; RF power is set in SmartSDR).
+
+## Auto-sequence
+
+`internal/qso` is a pure state machine (unit-tested) for standard QSOs as in WSJT-X:
+
+- **Answering** (double-click): `DX ME GRID` → on `ME DX -12`: `DX ME R-08` → on `RR73`/`RRR`: `DX ME 73` (sent once, then stop). `ME DX R-xx` is answered with `RR73`, `ME DX 73` ends the QSO.
+- **CQ**: `CQ ME GRID` → the strongest station calling us gets `DX ME -08` → on `R-xx`: `DX ME RR73` (sent once), then back to CQ.
+- A message repeated 4 times without the expected answer gives up (S&P stops, CQ resumes calling).
+- The QSO is logged once, when RR73/73 is sent or 73 is received, and sent to Wavelog (`qso:logged` event).
+
+The service feeds the TX slice's decodes into the sequencer after each slot and changes the TX message before the next own slot; the TX loop reports each completed transmission.
+
+**SNR:** the decoder estimates SNR in 2500 Hz bandwidth from the tone-bin power against the median waterfall power, calibrated against the WSJT-X reference output of the test recording (mean deviation 0.4 dB, mean absolute deviation 2.1 dB).
 
 ## Timing
 
@@ -73,6 +86,7 @@ All slot and TX timing is done in the backend from the system clock. The UI only
 | `decode` | `decoder.Decode` |
 | `slice:update` | `app.SliceInfo` |
 | `tx:state` | `app.TXState` |
+| `qso:logged` | `app.QSOLogEntry` |
 
 ## License note
 
