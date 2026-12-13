@@ -29,6 +29,7 @@ func init() {
 	application.RegisterEvent[app.TXState](app.EventTXState)
 	application.RegisterEvent[app.QSOLogEntry](app.EventQSOLogged)
 	application.RegisterEvent[app.TXSent](app.EventTXSent)
+	application.RegisterEvent[app.Occupancy](app.EventOccupancy)
 }
 
 func main() {

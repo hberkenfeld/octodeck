@@ -43,6 +43,9 @@ const de = {
   "tx.disable": "TX sperren",
   "tx.freq": "TX-Freq (Hz)",
   "tx.level": "Pegel",
+  "tx.free": "Frei",
+  "occ.title": "Belegung im gewählten Durchgang, letzte Durchgänge",
+  "occ.none": "Noch keine Belegungsdaten für diesen Durchgang",
   "tx.period": "Durchgang (CQ)",
   "tx.even": "1. (gerade)",
   "tx.odd": "2. (ungerade)",
@@ -65,7 +68,7 @@ const de = {
   "qso.idle": "",
   "qso.logged": "In Wavelog geloggt",
   "qso.notLogged": "Nicht geloggt",
-  "tx.hint": "Doppelklick auf eine Dekodierung startet ein QSO, „CQ“ im Slice ruft CQ (nochmal klicken = Stopp) – beide mit Auto-Sequenz, TX wechselt automatisch auf den Slice; fertige QSOs gehen nach Wavelog. „Senden“ schickt den Text frei (ohne Automatik) in jedem eigenen Durchgang bis HALT. Anrufe an dich sind orange, eigene Aussendungen rot hinterlegt, beide auch bei aktivem CQ/73-Filter. ESC = HALT. Leistung in SmartSDR einstellen; der Pegel (90–100 %) muss hoch genug sein, damit sie erreicht wird.",
+  "tx.hint": "Doppelklick auf eine Dekodierung startet ein QSO, „CQ“ im Slice ruft CQ (nochmal klicken = Stopp) – beide mit Auto-Sequenz, TX wechselt automatisch auf den Slice; fertige QSOs gehen nach Wavelog. „Frei“ setzt die TX-Frequenz in die größte Lücke des gewählten Durchgangs (Balken über der Liste: grün frei, orange/rot belegt). „Senden“ schickt den Text frei (ohne Automatik) in jedem eigenen Durchgang bis HALT. Schon gearbeitete Stationen (Band + Betriebsart) sind grau durchgestrichen und beim CQ/73-Filter ausgeblendet. Anrufe an dich sind orange, eigene Aussendungen rot hinterlegt, beide auch bei aktivem CQ/73-Filter. ESC = HALT. Leistung in SmartSDR einstellen; der Pegel (90–100 %) muss hoch genug sein, damit sie erreicht wird.",
   "error": "Fehler",
 };
 
@@ -111,6 +114,9 @@ const en: Record<keyof typeof de, string> = {
   "tx.disable": "Disable TX",
   "tx.freq": "TX freq (Hz)",
   "tx.level": "Level",
+  "tx.free": "Free",
+  "occ.title": "Occupancy in the selected period, last periods",
+  "occ.none": "No occupancy data for this period yet",
   "tx.period": "Period (CQ)",
   "tx.even": "1st (even)",
   "tx.odd": "2nd (odd)",
@@ -133,7 +139,7 @@ const en: Record<keyof typeof de, string> = {
   "qso.idle": "",
   "qso.logged": "Logged to Wavelog",
   "qso.notLogged": "Not logged",
-  "tx.hint": "Double-click a decode to start a QSO, \"CQ\" in a slice calls CQ (click again to stop) – both with auto-sequence, TX moves to that slice automatically; completed QSOs go to Wavelog. \"Send\" transmits free text (no automation) in every own period until HALT. Calls to you are orange, own transmissions red, both also with the CQ/73 filter on. ESC = HALT. Set TX power in SmartSDR; the level (90–100 %) must be high enough to reach it.",
+  "tx.hint": "Double-click a decode to start a QSO, \"CQ\" in a slice calls CQ (click again to stop) – both with auto-sequence, TX moves to that slice automatically; completed QSOs go to Wavelog. \"Free\" moves the TX frequency to the widest gap in the selected period (strip above the list: green free, orange/red busy). \"Send\" transmits free text (no automation) in every own period until HALT. Stations already worked (band + mode) are grey and struck through, and hidden with the CQ/73 filter. Calls to you are orange, own transmissions red, both also with the CQ/73 filter on. ESC = HALT. Set TX power in SmartSDR; the level (90–100 %) must be high enough to reach it.",
   "error": "Error",
 };
 

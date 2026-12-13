@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -195,13 +197,20 @@ func (s *Service) logCompleted(sq *seqState, l qso.Logged) {
 		Call: l.Call, Grid: l.Grid, Mode: string(l.Mode), Band: wavelog.BandForHz(freq),
 		RSTSent: l.RSTSent, RSTRcvd: l.RSTRcvd, TimeOff: l.TimeOff.UTC().Format(time.RFC3339),
 	}
+	q := wavelog.QSO{
+		Call: l.Call, Gridsquare: l.Grid, Mode: string(l.Mode), FreqHz: freq,
+		TimeOn: l.TimeOn, TimeOff: l.TimeOff, RSTSent: l.RSTSent, RSTRcvd: l.RSTRcvd,
+	}
+	// Every QSO is also kept in a local ADIF file, so none is lost if
+	// Wavelog is unreachable or rejects it.
+	if err := s.appendADIF(q); err != nil {
+		emit(EventRadioStatus, "local ADIF log: "+err.Error())
+	}
+	s.worked.add(l.Call, entry.Band, string(l.Mode))
 	if s.GetConfig().Wavelog.URL == "" {
 		entry.Error = "Wavelog is not configured"
 	} else {
-		err := s.LogQSO(wavelog.QSO{
-			Call: l.Call, Gridsquare: l.Grid, Mode: string(l.Mode), FreqHz: freq,
-			TimeOn: l.TimeOn, TimeOff: l.TimeOff, RSTSent: l.RSTSent, RSTRcvd: l.RSTRcvd,
-		})
+		err := s.LogQSO(q)
 		if err != nil {
 			entry.Error = err.Error()
 		} else {
@@ -209,4 +218,31 @@ func (s *Service) logCompleted(sq *seqState, l qso.Logged) {
 		}
 	}
 	emit(EventQSOLogged, entry)
+}
+
+// appendADIF adds a QSO to octodeck.adi in the settings directory.
+func (s *Service) appendADIF(q wavelog.QSO) error {
+	cfg := s.GetConfig()
+	if q.StationCallsign == "" {
+		q.StationCallsign = cfg.Station.Callsign
+	}
+	if q.MyGridsquare == "" {
+		q.MyGridsquare = cfg.Station.Grid
+	}
+	path := filepath.Join(filepath.Dir(s.configPath), "octodeck.adi")
+	s.adifMu.Lock()
+	defer s.adifMu.Unlock()
+	_, statErr := os.Stat(path)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	if os.IsNotExist(statErr) {
+		if _, err := f.WriteString("OctoDeck ADIF log\n<adif_ver:5>3.1.4 <programid:8>OctoDeck <eoh>\n"); err != nil {
+			return err
+		}
+	}
+	_, err = f.WriteString(q.ADIF() + "\n")
+	return err
 }

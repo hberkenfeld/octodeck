@@ -38,6 +38,7 @@ function renderSlices() {
           <button class="slice-cq" title="CQ">CQ</button>
         </span>
       </header>
+      <canvas class="occ" width="560" height="12" title=""></canvas>
       <div class="decodes-wrap">
       <table class="decodes mono">
         <thead><tr>
@@ -104,7 +105,7 @@ function resetSlices() {
   });
 }
 
-type Decode = { slice: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string };
+type Decode = { slice: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean };
 
 // Decodes of one slot arrive within a few milliseconds. They are collected
 // briefly and then shown as one block, sorted by audio frequency, with the
@@ -148,7 +149,7 @@ function flushDecodes(letter: string) {
     }
     tr.addEventListener("dblclick", () => replyTo(d));
     if (isToMe(d.message)) tr.classList.add("tome");
-    if (/^CQ\b/.test(d.message)) tr.classList.add("cq");
+    if (/^CQ\b/.test(d.message)) tr.classList.add(d.worked ? "worked" : "cq");
     if (/^CQ\b/.test(d.message) || /\b(RR)?73$/.test(d.message)) tr.classList.add("cq73");
     body.appendChild(tr);
   }
@@ -303,6 +304,61 @@ async function testWavelog() {
   }
 }
 
+// ---- Band occupancy -----------------------------------------------------
+
+type Occupancy = { slice: string; parity: string; startHz: number; binHz: number; profile: number[]; slots: number };
+
+// Latest profile per slice and parity.
+const occupancy = new Map<string, Occupancy>();
+
+// Draws the occupancy of the selected TX period as a colour strip: dark =
+// free, orange/red = busy. A white line marks the TX frequency.
+function drawOccupancy(letter: string) {
+  const canvas = document.querySelector<HTMLCanvasElement>(`#slice-${letter} canvas.occ`);
+  if (!canvas) return;
+  const g = canvas.getContext("2d")!;
+  const w = canvas.width, h = canvas.height;
+  g.clearRect(0, 0, w, h);
+  const o = occupancy.get(`${letter}/${selParity.value}`);
+  canvas.title = o ? `${t("occ.title")} (${t(selParity.value === "odd" ? "tx.odd" : "tx.even")}, ${o.slots})` : t("occ.none");
+  if (!o) return;
+  const span = o.profile.length * o.binHz;
+  o.profile.forEach((db, i) => {
+    const v = Math.max(0, Math.min(1, db / 20)); // 0..20 dB above floor
+    const r = Math.round(30 + v * 225), gg = Math.round(40 + v * 80 - (v > 0.5 ? (v - 0.5) * 160 : 0)), b = Math.round(60 - v * 50);
+    g.fillStyle = db < 3 ? "#1b2b22" : `rgb(${r},${gg},${b})`;
+    const x0 = Math.floor((i * o.binHz) / span * w), x1 = Math.ceil(((i + 1) * o.binHz) / span * w);
+    g.fillRect(x0, 0, x1 - x0, h);
+  });
+  if (txEnabled && letter === txSlice) {
+    const f = Number(inTXFreq.value);
+    const x = ((f - o.startHz) / span) * w;
+    g.fillStyle = "#ffffff";
+    g.fillRect(Math.round(x), 0, 2, h);
+  }
+}
+
+function redrawOccupancy() {
+  for (const l of SLICES) drawOccupancy(l);
+}
+
+async function suggestFree() {
+  const letter = txEnabled ? txSlice : Array.from(decoding).sort()[0];
+  if (!letter) {
+    appendLog(`${t("error")}: ${t("tx.noSlice")}`);
+    return;
+  }
+  try {
+    const f = await Service.FreeFrequency(letter, selParity.value);
+    inTXFreq.value = String(Math.round(f));
+    redrawOccupancy();
+    // A running CQ moves to the new frequency right away.
+    if (cqActive && txSlice === letter) await Service.CallCQ(f, selParity.value);
+  } catch (err) {
+    appendLog(`${t("tx.free")}: ${err}`);
+  }
+}
+
 // ---- Transmit -----------------------------------------------------------
 
 type TXState = {
@@ -347,6 +403,7 @@ function showTX(st: TXState) {
   txEnabled = st.enabled;
   txSlice = st.slice;
   cqActive = st.enabled && st.cq && (st.pending || st.transmitting);
+  setTimeout(redrawOccupancy, 0);
   refreshTXSlices();
   elTXStatus.classList.remove("on", "warn", "tx");
   if (st.error === "watchdog" || st.error === "rx audio lost") {
@@ -449,6 +506,9 @@ async function callCQ(letter: string) {
 
 $("btn-tx-send").addEventListener("click", sendTX);
 $("btn-tx-halt").addEventListener("click", haltTX);
+$("btn-tx-free").addEventListener("click", suggestFree);
+selParity.addEventListener("change", redrawOccupancy);
+inTXFreq.addEventListener("input", redrawOccupancy);
 inTXLevel.addEventListener("input", () => { elTXLevelVal.textContent = `${inTXLevel.value} %`; });
 inTXLevel.addEventListener("change", async () => {
   try {
@@ -484,6 +544,11 @@ Events.On("slice:update", (ev) => {
 });
 Events.On("tx:state", (ev) => showTX(ev.data as TXState));
 Events.On("tx:sent", (ev) => addOwnTX(ev.data as TXSent));
+Events.On("slice:occupancy", (ev) => {
+  const o = ev.data as Occupancy;
+  occupancy.set(`${o.slice}/${o.parity}`, o);
+  drawOccupancy(o.slice);
+});
 Events.On("qso:logged", (ev) => {
   const q = ev.data as QSOLogEntry;
   const line = `QSO ${q.call} ${q.grid} ${q.band} ${q.mode} S ${q.rstSent} R ${q.rstRcvd}`;

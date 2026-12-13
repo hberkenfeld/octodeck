@@ -21,7 +21,9 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Transmit (TX audio via DAX TX stream, PTT via API), manual messages | ✅ first version |
 | Auto-sequence (answer on double-click, CQ with automatic replies), QSOs logged to Wavelog | ✅ first version |
 | SNR estimate in dB (calibrated against WSJT-X, ±2 dB) | ✅ |
-| Free-frequency suggestion for CQ | ⏳ next |
+| Free-frequency suggestion for CQ, band occupancy strip per slice | ✅ |
+| Worked-before (band + mode) from OctoDeck's own log; local ADIF backup of all QSOs | ✅ |
+| Worked-before / new DXCC per year from Wavelog (DX Marathon) | ⏳ planned (#4) |
 | MSK144 | ⏳ planned |
 | Auto-sequencing, auto-CQ, multi-answer, filters, worked-before (as in MSHV / WSJT-Z) | ⏳ planned |
 | Direct Wavelog logging via API | ✅ backend ready |

@@ -112,10 +112,16 @@ func TestDecodePipeline(t *testing.T) {
 	radio := &fakeRadio{}
 	var mu sync.Mutex
 	var decodes []decoder.Decode
+	var occ []Occupancy
 	emit := func(name string, data any) {
-		if name == EventDecode {
+		switch name {
+		case EventDecode:
 			mu.Lock()
 			decodes = append(decodes, data.(decoder.Decode))
+			mu.Unlock()
+		case EventOccupancy:
+			mu.Lock()
+			occ = append(occ, data.(Occupancy))
 			mu.Unlock()
 		}
 	}
@@ -213,6 +219,24 @@ func TestDecodePipeline(t *testing.T) {
 	if len(decodes) < 12 || !found {
 		t.Errorf("got %d decodes (CQ HB9CUZ found: %v)", len(decodes), found)
 	}
+
+	if len(occ) != 1 || occ[0].Slice != "A" || occ[0].Parity != "even" || len(occ[0].Profile) != 112 {
+		t.Errorf("occupancy events = %d %+v", len(occ), occ)
+	}
+	mu.Unlock()
+	f, err := s.FreeFrequency("A", "even")
+	t.Logf("free frequency on the busy recording: %.0f Hz (%v)", f, err)
+	if err == nil {
+		for _, d := range decodes {
+			if f+50 > d.FreqHz && f < d.FreqHz+50 {
+				t.Errorf("suggested %.0f Hz overlaps decoded signal at %.0f Hz", f, d.FreqHz)
+			}
+		}
+	}
+	if _, err := s.FreeFrequency("A", "odd"); err == nil {
+		t.Error("odd period has no data yet, expected error")
+	}
+	mu.Lock()
 
 	logged, err := os.ReadFile(filepath.Join(cfgDir, "decodes", "decodes-2026-12.txt"))
 	if err != nil || !strings.Contains(string(logged), "  A   14.074000  FT8") || !strings.Contains(string(logged), "CQ HB9CUZ JN47") {
