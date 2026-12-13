@@ -259,6 +259,13 @@ func (s *Service) updateSeqState() {
 	s.emitTX()
 }
 
+// seqOn reports whether an auto-sequence runs on the slice.
+func (s *Service) seqOn(letter string) bool {
+	s.seqMu.Lock()
+	defer s.seqMu.Unlock()
+	return s.seq != nil && s.seq.letter == letter && s.seq.q.State != qso.Idle
+}
+
 // seqOnDecodes feeds the decodes of the TX slice into the auto-sequence.
 func (s *Service) seqOnDecodes(letter string, decodes []decoder.Decode) {
 	s.seqMu.Lock()
@@ -274,11 +281,16 @@ func (s *Service) seqOnDecodes(letter string, decodes []decoder.Decode) {
 }
 
 // afterTransmit is called by the TX loop after each transmission. It
-// returns true if transmitting should stop.
-func (s *Service) afterTransmit(t *txCtl, gen int) bool {
+// returns true if transmitting should stop. stale means the slot went out
+// with an older message than the sequence now wants; it is not counted.
+func (s *Service) afterTransmit(t *txCtl, gen int, stale bool) bool {
 	s.seqMu.Lock()
 	sq := s.seq
 	var a qso.Action
+	if stale {
+		s.seqMu.Unlock()
+		return false
+	}
 	if sq != nil {
 		a = sq.q.OnTransmitted()
 	}

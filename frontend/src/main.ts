@@ -326,6 +326,8 @@ function addOwnTX(tx: TXSent) {
   const body = document.createElement("tbody");
   body.className = "slot own-slot";
   body.dataset.slot = String(new Date(tx.slot).getTime());
+  // A late message switch reports the slot again: replace the line.
+  table.querySelector(`tbody.own-slot[data-slot="${body.dataset.slot}"]`)?.remove();
   const tr = document.createElement("tr");
   tr.className = "own";
   const time = new Date(tx.slot).toISOString().substring(11, 19).replace(/:/g, "");
