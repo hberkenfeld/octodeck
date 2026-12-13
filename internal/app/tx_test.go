@@ -161,13 +161,22 @@ func testTransmitFT4(t *testing.T, late time.Duration) {
 	}
 
 	cmds := strings.Join(radio.commands(), "\n")
-	for _, want := range []string{"slice set 0 tx=1", "transmit set dax=1", "stream create type=dax_tx", "xmit 1", "xmit 0"} {
+	for _, want := range []string{"slice set 0 tx=1", "transmit set dax=1", "stream create type=dax_tx", "xmit 1", "xmit 0",
+		"transmit set filter_low=1100 filter_high=1350"} {
 		if !strings.Contains(cmds, want) {
 			t.Errorf("command %q not sent", want)
 		}
 	}
 	if i1, i0 := strings.Index(cmds, "xmit 1"), strings.LastIndex(cmds, "xmit 0"); i1 < 0 || i0 < i1 {
 		t.Errorf("xmit order wrong:\n%s", cmds)
+	}
+	if strings.Index(cmds, "filter_low=1100") > strings.Index(cmds, "xmit 1") {
+		t.Errorf("TX filter must be set before keying:\n%s", cmds)
+	}
+	s.DisableTX()
+	cmds = strings.Join(radio.commands(), "\n")
+	if !strings.Contains(cmds, "transmit set filter_low=100 filter_high=2900") {
+		t.Errorf("TX filter not restored:\n%s", cmds)
 	}
 
 	pmu.Lock()
