@@ -274,6 +274,12 @@ async function testWavelog() {
 type TXState = {
   enabled: boolean; slice: string; transmitting: boolean; pending: boolean;
   message: string; freqHz: number; mode: string; slot: string; count: number; error: string;
+  qsoState: string; dxCall: string;
+};
+
+type QSOLogEntry = {
+  call: string; grid: string; mode: string; band: string; rstSent: string; rstRcvd: string;
+  timeOff: string; logged: boolean; error: string;
 };
 
 const selTXSlice = $<HTMLSelectElement>("tx-slice");
@@ -298,7 +304,14 @@ function refreshTXSlices() {
   if (letters.includes(current)) selTXSlice.value = current;
 }
 
+function qsoText(st: TXState): string {
+  if (!st.qsoState || st.qsoState === "idle") return "";
+  const key = ("qso." + st.qsoState) as any;
+  return ` · ${t(key)}${st.dxCall ? " " + st.dxCall : ""}`;
+}
+
 function showTX(st: TXState) {
+  if (st.qsoState && st.qsoState !== "idle" && st.message) inTXMsg.value = st.message;
   txEnabled = st.enabled;
   txSlice = st.slice;
   btnTXEnable.dataset.i18n = st.enabled ? "tx.disable" : "tx.enable";
@@ -314,11 +327,11 @@ function showTX(st: TXState) {
     elTXStatus.textContent = `${t("error")}: ${st.error}`;
     elTXStatus.classList.add("warn");
   } else if (st.transmitting) {
-    elTXStatus.textContent = `${t("tx.sending")} (${st.count + 1}) · ${st.message}`;
+    elTXStatus.textContent = `${t("tx.sending")} (${st.count + 1}) · ${st.message}${qsoText(st)}`;
     elTXStatus.classList.add("tx");
   } else if (st.pending) {
     const hhmmss = new Date(st.slot).toISOString().substring(11, 19).replace(/:/g, "");
-    elTXStatus.textContent = `${t("tx.pending")} ${hhmmss} · ${st.message}`;
+    elTXStatus.textContent = `${t("tx.pending")} ${hhmmss} · ${st.message}${qsoText(st)}`;
     elTXStatus.classList.add("on");
   } else {
     elTXStatus.textContent = t(st.enabled ? "tx.ready" : "tx.off");
@@ -377,26 +390,41 @@ async function replyTo(d: Decode) {
     return;
   }
   try {
-    if (!txEnabled || txSlice !== d.slice) {
-      if (txEnabled) await Service.DisableTX();
-      selTXSlice.value = d.slice;
-      await Service.EnableTX(d.slice);
-    }
-    await sendTX();
+    await ensureTX(d.slice);
+    await Service.Answer(d as any, Number(inTXFreq.value));
   } catch (err) {
     appendLog(`${t("error")} (TX): ${err}`);
   }
 }
 
-function fillCQ() {
-  const grid = station.grid.substring(0, 4).toUpperCase();
-  inTXMsg.value = ["CQ", station.callsign || "MYCALL", grid].filter(Boolean).join(" ");
+// Enables TX on the given slice if it is not already the TX slice.
+async function ensureTX(letter: string) {
+  if (txEnabled && txSlice === letter) return;
+  if (txEnabled) await Service.DisableTX();
+  selTXSlice.value = letter;
+  await Service.EnableTX(letter);
+}
+
+// Calls CQ with auto-sequence: callers are answered and logged automatically.
+async function callCQ() {
+  if (!station.callsign) {
+    appendLog(`${t("error")}: ${t("tx.noCall")}`);
+    return;
+  }
+  const letter = txEnabled ? txSlice : selTXSlice.value;
+  if (!letter) return;
+  try {
+    await ensureTX(letter);
+    await Service.CallCQ(Number(inTXFreq.value), selParity.value);
+  } catch (err) {
+    appendLog(`${t("error")} (CQ): ${err}`);
+  }
 }
 
 btnTXEnable.addEventListener("click", toggleTX);
 $("btn-tx-send").addEventListener("click", sendTX);
 $("btn-tx-halt").addEventListener("click", haltTX);
-$("btn-tx-cq").addEventListener("click", fillCQ);
+$("btn-tx-cq").addEventListener("click", callCQ);
 inTXMsg.addEventListener("keydown", (e) => { if (e.key === "Enter") sendTX(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") haltTX(); });
 
@@ -423,6 +451,11 @@ Events.On("slice:update", (ev) => {
   refreshTXSlices();
 });
 Events.On("tx:state", (ev) => showTX(ev.data as TXState));
+Events.On("qso:logged", (ev) => {
+  const q = ev.data as QSOLogEntry;
+  const line = `QSO ${q.call} ${q.grid} ${q.band} ${q.mode} S ${q.rstSent} R ${q.rstRcvd}`;
+  appendLog(q.logged ? `✔ ${t("qso.logged")}: ${line}` : `✖ ${t("qso.notLogged")}: ${line} – ${q.error}`);
+});
 
 function applyDisplay(d: { decodeMaxAgeMin: number }) {
   maxAgeMs = d.decodeMaxAgeMin * 60 * 1000;

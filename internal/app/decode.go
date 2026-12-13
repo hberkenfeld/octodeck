@@ -311,6 +311,7 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 		res[i].Slice = r.letter
 		emit(EventDecode, res[i])
 	}
+	s.seqOnDecodes(r.letter, res)
 	if logDecodes {
 		if err := s.decLog.Write(res, dial); err != nil {
 			emit(EventRadioStatus, "decode log: "+err.Error())

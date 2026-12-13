@@ -6,6 +6,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <math.h>
 
 #include <ft8/decode.h>
 #include <ft8/encode.h>
@@ -91,6 +92,71 @@ static ftx_callsign_hash_interface_t hash_if = {
     .save_hash = hashtable_add,
 };
 
+// ---- SNR estimate ------------------------------------------------------
+//
+// ft8_lib only reports a sync score. The SNR is estimated like WSJT-X
+// reports it (in 2500 Hz bandwidth): the mean power in the bins of the
+// transmitted tones compared with the median bin power of the waterfall
+// (noise), minus 10*log10(2500 Hz / 6.25 Hz) = 26 dB. SNR_CALIBRATION is
+// fitted against the WSJT-X reference in testdata/test_01.txt.
+
+#define SNR_CALIBRATION (-8.8f)
+
+static float waterfall_noise_db(const ftx_waterfall_t* wf)
+{
+    // WF_ELEM_T is uint8_t (0.5 dB steps): median via histogram.
+    uint32_t hist[256] = { 0 };
+    long total = (long)wf->num_blocks * wf->block_stride;
+    for (long i = 0; i < total; ++i)
+        hist[wf->mag[i]]++;
+    long half = total / 2, acc = 0;
+    for (int v = 0; v < 256; ++v)
+    {
+        acc += hist[v];
+        if (acc >= half)
+            return WF_ELEM_MAG(v);
+    }
+    return -120.0f;
+}
+
+static float estimate_snr(const ftx_waterfall_t* wf, const ftx_candidate_t* cand,
+                          const ftx_message_t* msg, float noise_db)
+{
+    uint8_t tones[FT4_NN > FT8_NN ? FT4_NN : FT8_NN];
+    int n;
+    if (wf->protocol == FTX_PROTOCOL_FT4)
+    {
+        ft4_encode(msg->payload, tones);
+        n = FT4_NN;
+    }
+    else
+    {
+        ft8_encode(msg->payload, tones);
+        n = FT8_NN;
+    }
+    double sum = 0;
+    int count = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        int block = cand->time_offset + i;
+        int bin = cand->freq_offset + tones[i];
+        if (block < 0 || block >= wf->num_blocks || bin < 0 || bin >= wf->num_bins)
+            continue;
+        long idx = (((long)block * wf->time_osr + cand->time_sub) * wf->freq_osr + cand->freq_sub) * wf->num_bins + bin;
+        sum += pow(10.0, WF_ELEM_MAG(wf->mag[idx]) / 10.0);
+        count++;
+    }
+    if (count == 0)
+        return -30.0f;
+    double ratio = (sum / count) / pow(10.0, noise_db / 10.0) - 1.0;
+    if (ratio < 1e-3)
+        ratio = 1e-3;
+    float snr = (float)(10.0 * log10(ratio)) - 26.0f + SNR_CALIBRATION;
+    if (snr < -30.0f)
+        snr = -30.0f;
+    return snr;
+}
+
 // ---- Decode --------------------------------------------------------------
 
 int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int protocol,
@@ -113,6 +179,7 @@ int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int pro
     const ftx_waterfall_t* wf = &mon.wf;
     ftx_candidate_t candidates[K_MAX_CANDIDATES];
     int num_candidates = ftx_find_candidates(wf, K_MAX_CANDIDATES, candidates, K_MIN_SCORE);
+    float noise_db = waterfall_noise_db(wf);
 
     ftx_message_t decoded[K_MAX_DECODED];
     ftx_message_t* decoded_ht[K_MAX_DECODED];
@@ -153,7 +220,7 @@ int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int pro
         od_ftx_result_t* r = &out[n_out++];
         r->freq_hz = (mon.min_bin + cand->freq_offset + (float)cand->freq_sub / wf->freq_osr) / mon.symbol_period;
         r->time_sec = (cand->time_offset + (float)cand->time_sub / wf->time_osr) * mon.symbol_period;
-        r->snr = cand->score * 0.5f; // as in ft8_lib's demo; not a real SNR estimate yet
+        r->snr = estimate_snr(wf, cand, &message, noise_db);
         strncpy(r->text, text, OD_FTX_MAX_TEXT - 1);
         r->text[OD_FTX_MAX_TEXT - 1] = '\0';
     }

@@ -62,6 +62,9 @@ type Service struct {
 
 	streams streamTable // DAX stream ID → slice, read by the UDP goroutine
 
+	seqMu sync.Mutex
+	seq   *seqState // auto-sequence, nil when off
+
 	now func() time.Time // wall clock; replaced in tests
 
 	decLog *decodelog.Logger

@@ -1,0 +1,212 @@
+package app
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+	"time"
+
+	"github.com/hberkenfeld/octodeck/internal/decoder"
+	"github.com/hberkenfeld/octodeck/internal/qso"
+	"github.com/hberkenfeld/octodeck/internal/wavelog"
+)
+
+// EventQSOLogged carries a QSOLogEntry after a completed QSO.
+const EventQSOLogged = "qso:logged"
+
+// QSOLogEntry reports a completed QSO and whether Wavelog accepted it.
+type QSOLogEntry struct {
+	Call    string `json:"call"`
+	Grid    string `json:"grid"`
+	Mode    string `json:"mode"`
+	Band    string `json:"band"`
+	RSTSent string `json:"rstSent"`
+	RSTRcvd string `json:"rstRcvd"`
+	TimeOff string `json:"timeOff"`
+	Logged  bool   `json:"logged"` // sent to Wavelog successfully
+	Error   string `json:"error"`
+}
+
+// seqState is the auto-sequence of the TX slice. Guarded by Service.seqMu.
+type seqState struct {
+	q      *qso.Seq
+	letter string
+	freqHz float64
+}
+
+func (s *Service) newSeq(mode decoder.Mode) (*qso.Seq, error) {
+	st := s.GetConfig().Station
+	if strings.TrimSpace(st.Callsign) == "" {
+		return nil, errors.New("own callsign is not set")
+	}
+	return &qso.Seq{MyCall: strings.ToUpper(st.Callsign), MyGrid: st.Grid, Mode: mode}, nil
+}
+
+func oppositeParity(m decoder.Mode, slot time.Time) string {
+	slot = slot.UTC()
+	day := time.Date(slot.Year(), slot.Month(), slot.Day(), 0, 0, 0, 0, time.UTC)
+	if int64(slot.Sub(day)/m.Period())%2 == 0 {
+		return "odd"
+	}
+	return "even"
+}
+
+// Answer starts an auto-sequenced QSO with the station of a decoded
+// message (double-click). TX must be enabled on the decode's slice.
+func (s *Service) Answer(d decoder.Decode, freqHz float64) error {
+	t, _, mode, err := s.txMode()
+	if err != nil {
+		return err
+	}
+	if t.letter != d.Slice {
+		return fmt.Errorf("TX is enabled on slice %s, not %s", t.letter, d.Slice)
+	}
+	q, err := s.newSeq(mode)
+	if err != nil {
+		return err
+	}
+	if d.Mode == "" {
+		d.Mode = mode
+	}
+	a, err := q.Answer(d, s.clock())
+	if err != nil {
+		return err
+	}
+	s.seqMu.Lock()
+	s.seq = &seqState{q: q, letter: d.Slice, freqHz: freqHz}
+	s.seqMu.Unlock()
+	if err := s.startTX(a.Message, freqHz, oppositeParity(mode, d.Slot)); err != nil {
+		s.stopSeq()
+		return err
+	}
+	s.updateSeqState()
+	return nil
+}
+
+// CallCQ calls CQ in the given period and answers callers automatically.
+func (s *Service) CallCQ(freqHz float64, parity string) error {
+	t, _, mode, err := s.txMode()
+	if err != nil {
+		return err
+	}
+	q, err := s.newSeq(mode)
+	if err != nil {
+		return err
+	}
+	msg := q.StartCQ()
+	s.seqMu.Lock()
+	s.seq = &seqState{q: q, letter: t.letter, freqHz: freqHz}
+	s.seqMu.Unlock()
+	if err := s.startTX(msg, freqHz, parity); err != nil {
+		s.stopSeq()
+		return err
+	}
+	s.updateSeqState()
+	return nil
+}
+
+func (s *Service) stopSeq() {
+	s.seqMu.Lock()
+	had := s.seq != nil
+	s.seq = nil
+	s.seqMu.Unlock()
+	if had {
+		s.updateSeqState()
+	}
+}
+
+// updateSeqState copies the sequence state into the TX state for the UI.
+func (s *Service) updateSeqState() {
+	state, dx := string(qso.Idle), ""
+	s.seqMu.Lock()
+	if s.seq != nil {
+		state, dx = string(s.seq.q.State), s.seq.q.DXCall
+	}
+	s.seqMu.Unlock()
+	s.mu.Lock()
+	if s.tx != nil {
+		s.tx.state.QSOState, s.tx.state.DXCall = state, dx
+	}
+	s.mu.Unlock()
+	s.emitTX()
+}
+
+// seqOnDecodes feeds the decodes of the TX slice into the auto-sequence.
+func (s *Service) seqOnDecodes(letter string, decodes []decoder.Decode) {
+	s.seqMu.Lock()
+	sq := s.seq
+	var a qso.Action
+	if sq != nil && sq.letter == letter {
+		a = sq.q.OnDecodes(decodes, s.clock())
+	}
+	s.seqMu.Unlock()
+	if sq != nil {
+		s.applySeq(sq, a, false)
+	}
+}
+
+// afterTransmit is called by the TX loop after each transmission. It
+// returns true if transmitting should stop.
+func (s *Service) afterTransmit(t *txCtl, gen int) bool {
+	s.seqMu.Lock()
+	sq := s.seq
+	var a qso.Action
+	if sq != nil {
+		a = sq.q.OnTransmitted()
+	}
+	s.seqMu.Unlock()
+	if sq == nil {
+		return false
+	}
+	s.applySeq(sq, a, true)
+	return a.Stop
+}
+
+func (s *Service) applySeq(sq *seqState, a qso.Action, fromTXLoop bool) {
+	if a.Log != nil {
+		go s.logCompleted(sq, *a.Log)
+	}
+	if a.Message != "" {
+		if err := s.setTXMessage(a.Message); err != nil {
+			s.emit(EventRadioStatus, "auto-sequence: "+err.Error())
+		}
+	}
+	if a.Stop {
+		s.stopSeq()
+		if !fromTXLoop {
+			s.haltTX()
+		}
+	}
+	s.updateSeqState()
+}
+
+func (s *Service) logCompleted(sq *seqState, l qso.Logged) {
+	s.mu.Lock()
+	var dial float64
+	if s.tx != nil {
+		dial = s.slices[s.tx.index].FreqMHz
+	}
+	emit := s.emit
+	s.mu.Unlock()
+
+	freq := int64(math.Round(dial*1e6 + sq.freqHz))
+	entry := QSOLogEntry{
+		Call: l.Call, Grid: l.Grid, Mode: string(l.Mode), Band: wavelog.BandForHz(freq),
+		RSTSent: l.RSTSent, RSTRcvd: l.RSTRcvd, TimeOff: l.TimeOff.UTC().Format(time.RFC3339),
+	}
+	if s.GetConfig().Wavelog.URL == "" {
+		entry.Error = "Wavelog is not configured"
+	} else {
+		err := s.LogQSO(wavelog.QSO{
+			Call: l.Call, Gridsquare: l.Grid, Mode: string(l.Mode), FreqHz: freq,
+			TimeOn: l.TimeOn, TimeOff: l.TimeOff, RSTSent: l.RSTSent, RSTRcvd: l.RSTRcvd,
+		})
+		if err != nil {
+			entry.Error = err.Error()
+		} else {
+			entry.Logged = true
+		}
+	}
+	emit(EventQSOLogged, entry)
+}

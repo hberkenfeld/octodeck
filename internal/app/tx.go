@@ -42,6 +42,10 @@ type TXState struct {
 	Slot         string  `json:"slot"`  // RFC 3339 start of the next/current TX slot
 	Count        int     `json:"count"` // transmissions of this message so far
 	Error        string  `json:"error"`
+
+	// Auto-sequence
+	QSOState string `json:"qsoState"` // qso.State, "idle" when off
+	DXCall   string `json:"dxCall"`
 }
 
 // txCtl is the transmit set-up for one slice. Guarded by Service.mu.
@@ -51,9 +55,11 @@ type txCtl struct {
 	streamID uint32
 	prevDax  string // "transmit dax" before OctoDeck changed it ("" = unknown)
 
-	cancel context.CancelFunc // current or pending transmission
-	gen    int                // incremented per Transmit; stale loops do not touch state
-	state  TXState
+	cancel  context.CancelFunc // current or pending transmission
+	gen     int                // incremented per Transmit; stale loops do not touch state
+	signal  []float32          // audio of the current message
+	changed time.Time          // last message change (TX watchdog)
+	state   TXState
 }
 
 // TXState returns the current transmit state.
@@ -170,8 +176,14 @@ func (s *Service) DisableTX() {
 	s.emitTX()
 }
 
-// HaltTX stops the current or pending transmission immediately.
+// HaltTX stops the current or pending transmission immediately and ends
+// the auto-sequence.
 func (s *Service) HaltTX() {
+	s.stopSeq()
+	s.haltTX()
+}
+
+func (s *Service) haltTX() {
 	s.mu.Lock()
 	var cancel context.CancelFunc
 	if s.tx != nil {
@@ -208,13 +220,16 @@ func nextSlot(m decoder.Mode, parity string, earliest time.Time) time.Time {
 	return start
 }
 
-// Transmit sends message on audio frequency freqHz in every slot of the
-// given parity ("even" or "odd"), starting with the next one, until HaltTX
-// or the TX watchdog stops it (as WSJT-X does with "Enable Tx").
+// Transmit sends a manual message on audio frequency freqHz in every slot
+// of the given parity ("even" or "odd"), starting with the next one, until
+// HaltTX or the TX watchdog stops it (as WSJT-X does with "Enable Tx").
+// It ends any running auto-sequence.
 func (s *Service) Transmit(message string, freqHz float64, parity string) error {
-	if freqHz < 200 || freqHz > 3000 {
-		return fmt.Errorf("TX frequency %.0f Hz outside 200–3000 Hz", freqHz)
-	}
+	s.stopSeq()
+	return s.startTX(message, freqHz, parity)
+}
+
+func (s *Service) txMode() (*txCtl, *flex.Client, decoder.Mode, error) {
 	s.mu.Lock()
 	t := s.tx
 	c := s.radio
@@ -226,11 +241,23 @@ func (s *Service) Transmit(message string, freqHz float64, parity string) error 
 	}
 	s.mu.Unlock()
 	if t == nil || c == nil {
-		return errors.New("TX is not enabled")
+		return nil, nil, "", errors.New("TX is not enabled")
 	}
 	if mode == "" {
-		return errors.New("TX slice is no longer decoding")
+		return nil, nil, "", errors.New("TX slice is no longer decoding")
 	}
+	return t, c, mode, nil
+}
+
+func (s *Service) startTX(message string, freqHz float64, parity string) error {
+	if freqHz < 200 || freqHz > 3000 {
+		return fmt.Errorf("TX frequency %.0f Hz outside 200–3000 Hz", freqHz)
+	}
+	t, c, mode, err := s.txMode()
+	if err != nil {
+		return err
+	}
+	message = strings.ToUpper(strings.TrimSpace(message))
 	tones, err := ftx.Encode(mode, message)
 	if err != nil {
 		return err
@@ -240,7 +267,7 @@ func (s *Service) Transmit(message string, freqHz float64, parity string) error 
 	now := s.clock()
 	slot := nextSlot(mode, parity, now.Add(-txKeyAt+100*time.Millisecond))
 
-	s.HaltTX()
+	s.haltTX()
 	ctx, cancel := context.WithCancel(context.Background())
 	s.mu.Lock()
 	if s.tx != t {
@@ -251,8 +278,9 @@ func (s *Service) Transmit(message string, freqHz float64, parity string) error 
 	t.cancel = cancel
 	t.gen++
 	gen := t.gen
+	t.signal, t.changed = signal, slot
 	t.state.Pending, t.state.Transmitting, t.state.Count = true, false, 0
-	t.state.Message, t.state.FreqHz, t.state.Mode = strings.ToUpper(message), freqHz, string(mode)
+	t.state.Message, t.state.FreqHz, t.state.Mode = message, freqHz, string(mode)
 	t.state.Slot, t.state.Error = slot.UTC().Format(time.RFC3339), ""
 	streamID := t.streamID
 	s.mu.Unlock()
@@ -260,24 +288,61 @@ func (s *Service) Transmit(message string, freqHz float64, parity string) error 
 
 	watchdog := time.Duration(s.GetConfig().TX.WatchdogMin) * time.Minute
 	upd := func(f func(st *TXState)) { s.setTXStateGen(t, gen, f) }
-	go s.runTXLoop(ctx, c, upd, streamID, mode, slot, signal, watchdog)
+	go s.runTXLoop(ctx, c, t, gen, upd, streamID, mode, slot, watchdog)
 	return nil
 }
 
-// runTXLoop transmits in every second slot until ctx ends or the watchdog
-// time has passed since the first transmission.
-func (s *Service) runTXLoop(ctx context.Context, c *flex.Client, upd func(func(*TXState)), streamID uint32,
-	mode decoder.Mode, slot time.Time, signal []float32, watchdog time.Duration) {
+// setTXMessage changes the message of the running transmission from the
+// next slot on.
+func (s *Service) setTXMessage(message string) error {
+	t, _, mode, err := s.txMode()
+	if err != nil {
+		return err
+	}
+	message = strings.ToUpper(strings.TrimSpace(message))
+	tones, err := ftx.Encode(mode, message)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	freq := t.state.FreqHz
+	s.mu.Unlock()
+	signal := ftx.Synthesize(mode, tones, freq, txRate)
+	s.mu.Lock()
+	if s.tx == t {
+		t.signal = signal
+		t.changed = s.clock()
+		t.state.Message = message
+		t.state.Count = 0
+	}
+	s.mu.Unlock()
+	s.emitTX()
+	return nil
+}
+
+// runTXLoop transmits in every second slot until ctx ends, the
+// auto-sequence stops, or the message has not changed for the watchdog time.
+func (s *Service) runTXLoop(ctx context.Context, c *flex.Client, t *txCtl, gen int, upd func(func(*TXState)), streamID uint32,
+	mode decoder.Mode, slot time.Time, watchdog time.Duration) {
 	defer upd(func(st *TXState) { st.Pending, st.Transmitting = false, false })
-	first := slot
 	for {
+		s.mu.Lock()
+		signal := t.signal
+		s.mu.Unlock()
 		if !s.runTX(ctx, c, upd, streamID, slot, signal) {
 			return
 		}
 		upd(func(st *TXState) { st.Count++ })
+		if s.afterTransmit(t, gen) {
+			return
+		}
 		slot = slot.Add(2 * mode.Period())
-		if watchdog > 0 && slot.Sub(first) >= watchdog {
+		s.mu.Lock()
+		changed := t.changed
+		s.mu.Unlock()
+		if watchdog > 0 && slot.Sub(changed) >= watchdog {
 			upd(func(st *TXState) { st.Error = "watchdog" })
+			s.stopSeq()
 			return
 		}
 		upd(func(st *TXState) {

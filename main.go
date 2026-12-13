@@ -26,6 +26,8 @@ func init() {
 	application.RegisterEvent[string](app.EventRadioStatus)
 	application.RegisterEvent[decoder.Decode](app.EventDecode)
 	application.RegisterEvent[app.SliceInfo](app.EventSliceUpdate)
+	application.RegisterEvent[app.TXState](app.EventTXState)
+	application.RegisterEvent[app.QSOLogEntry](app.EventQSOLogged)
 }
 
 func main() {
