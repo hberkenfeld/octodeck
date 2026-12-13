@@ -450,7 +450,14 @@ func (s *Service) FreeFrequency(letter, parity string) (float64, error) {
 		return 0, errors.New("no data for this period yet")
 	}
 	if !ok {
-		return 0, errors.New("no free gap of 100 Hz found")
+		// Busy band: no 100 Hz gap. Take the quietest place instead of
+		// failing (CQ and answers would otherwise stay where they are).
+		r.mu.Lock()
+		f, ok = r.occ[p].Quietest(300, 2800, signalWidth(r.mode))
+		r.mu.Unlock()
+		if !ok {
+			return 0, errors.New("no free gap of 100 Hz found")
+		}
 	}
 	return f, nil
 }

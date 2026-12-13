@@ -83,3 +83,26 @@ func TestOccupancyKeepsLastSlots(t *testing.T) {
 		t.Errorf("slots = %d", o.Slots())
 	}
 }
+
+func TestQuietestOnFullBand(t *testing.T) {
+	var o Occupancy
+	// Signals every 25 Hz from 300 to 2800 Hz; those near 2000 Hz are weaker.
+	for slot := 0; slot < 4; slot++ {
+		s := noisy(12000*14, int64(slot))
+		for f := 305.0; f < 2800; f += 25 {
+			amp := 0.03
+			if f > 1960 && f < 2060 {
+				amp = 0.01
+			}
+			addTone(s, f, amp)
+		}
+		o.Add(BandPower(s, 12000), nil, 50)
+	}
+	f, ok := o.Quietest(300, 2800, 50)
+	if !ok {
+		t.Fatal("no quietest place")
+	}
+	if f < 1930 || f > 2070 {
+		t.Errorf("quietest place %.0f Hz, want near the weak signal at ~2000 Hz", f)
+	}
+}
