@@ -6,7 +6,7 @@
         <key>CFBundleName</key>
             <string>OctoDeck</string>
         <key>CFBundleExecutable</key>
-            <string>octodeck.exe</string>
+            <string>octodeck</string>
         <key>CFBundleIdentifier</key>
             <string>net.berkenfeld.octodeck</string>
         <key>CFBundleVersion</key>
