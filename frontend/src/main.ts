@@ -254,6 +254,13 @@ function countryCell(d: Decode): HTMLTableCellElement {
   td.className = "dxcc";
   const tips: string[] = [];
   if (d.country) tips.push(`${d.country} (${d.dxcc}) · ${d.continent} · CQ ${d.cqZone} · ITU ${d.ituZone}`);
+  // Country first, then the badges, so the names line up.
+  if (d.country) {
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = d.country;
+    td.appendChild(name);
+  }
   for (const code of d.new ?? []) {
     const b = BADGES[code];
     if (code === "call" || code === "callBand") {
@@ -266,12 +273,6 @@ function countryCell(d: Decode): HTMLTableCellElement {
     span.textContent = b.year ? `${t(b.key)} '${String(workedYear).slice(-2)}` : t(b.key);
     td.appendChild(span);
     tips.push(t((b.key + "Long") as Key) + (b.year ? ` ${workedYear}` : ""));
-  }
-  if (d.country) {
-    const name = document.createElement("span");
-    name.className = "name";
-    name.textContent = d.country;
-    td.appendChild(name);
   }
   td.title = tips.join("\n");
   return td;
