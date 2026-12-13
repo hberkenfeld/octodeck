@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link rel="stylesheet" href="/style.css"/>
+  <title>OctoDeck</title>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🐙</span>
+    <div>
+      <h1>OctoDeck</h1>
+      <p class="subtitle" data-i18n="app.subtitle"></p>
+    </div>
+  </div>
+
+  <div class="status">
+    <span id="utc" class="chip mono">--:--:--</span>
+    <span id="clock" class="chip" data-i18n="clock.unknown"></span>
+    <span id="radio" class="chip off" data-i18n="radio.disconnected"></span>
+    <button id="btn-connect" data-i18n="radio.connect"></button>
+    <button id="btn-settings" class="icon" title="Settings">⚙</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2 data-i18n="slices.title"></h2>
+    <div id="slices" class="slices"></div>
+  </section>
+
+  <section class="log">
+    <h2 data-i18n="log.title"></h2>
+    <pre id="radio-log" class="mono"></pre>
+  </section>
+</main>
+
+<dialog id="settings">
+  <form id="settings-form" method="dialog">
+    <h2 data-i18n="settings.title"></h2>
+    <label><span data-i18n="settings.language"></span>
+      <select name="language">
+        <option value="de">Deutsch</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+    <label><span data-i18n="settings.callsign"></span><input name="callsign" autocomplete="off"/></label>
+    <label><span data-i18n="settings.grid"></span><input name="grid" autocomplete="off"/></label>
+    <label><span data-i18n="settings.radioHost"></span><input name="radioHost" placeholder="192.168.1.50" autocomplete="off"/></label>
+    <label><span data-i18n="settings.wavelogUrl"></span><input name="wavelogUrl" placeholder="https://log.example.org" autocomplete="off"/></label>
+    <label><span data-i18n="settings.wavelogKey"></span><input name="wavelogKey" type="password" autocomplete="off"/></label>
+    <label><span data-i18n="settings.wavelogStation"></span><input name="wavelogStation" autocomplete="off"/></label>
+    <label><span data-i18n="settings.ntp"></span><input name="ntpServer" autocomplete="off"/></label>
+    <p id="settings-msg" class="msg"></p>
+    <div class="actions">
+      <button type="button" id="btn-test-wavelog" data-i18n="settings.testWavelog"></button>
+      <button type="button" id="btn-check-clock" data-i18n="clock.check"></button>
+      <button type="submit" class="primary" data-i18n="settings.save"></button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

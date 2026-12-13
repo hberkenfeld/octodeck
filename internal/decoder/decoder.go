@@ -1,0 +1,58 @@
+// Package decoder defines the interface between OctoDeck and the mode
+// decoders. The FT8/FT4 implementation will wrap ft8_lib via cgo; MSK144
+// follows later.
+package decoder
+
+import (
+	"time"
+)
+
+// Mode is a digital mode.
+type Mode string
+
+const (
+	FT8    Mode = "FT8"
+	FT4    Mode = "FT4"
+	MSK144 Mode = "MSK144"
+)
+
+// Period returns the T/R period of a mode.
+func (m Mode) Period() time.Duration {
+	switch m {
+	case FT4:
+		return 7500 * time.Millisecond
+	case FT8, MSK144:
+		return 15 * time.Second
+	}
+	return 0
+}
+
+// SlotStart returns the start of the T/R slot that contains t.
+func (m Mode) SlotStart(t time.Time) time.Time {
+	p := m.Period()
+	if p == 0 {
+		return t
+	}
+	t = t.UTC()
+	day := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+	since := t.Sub(day)
+	return day.Add(since - since%p)
+}
+
+// Decode is one decoded message.
+type Decode struct {
+	Slice   string    `json:"slice"` // slice letter, "A".."H"
+	Mode    Mode      `json:"mode"`
+	Slot    time.Time `json:"slot"`   // slot start (UTC)
+	SNR     int       `json:"snr"`    // dB
+	DT      float64   `json:"dt"`     // time offset in seconds
+	FreqHz  float64   `json:"freqHz"` // audio offset in Hz
+	Message string    `json:"message"`
+}
+
+// Decoder decodes one slot of audio.
+type Decoder interface {
+	Mode() Mode
+	// Decode processes mono samples covering one slot, starting at slot.
+	Decode(samples []float32, sampleRate int, slot time.Time) ([]Decode, error)
+}

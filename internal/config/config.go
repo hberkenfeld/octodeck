@@ -1,0 +1,89 @@
+// Package config loads and saves OctoDeck settings as JSON in the user's
+// configuration directory (e.g. ~/.config/octodeck on Linux,
+// %AppData%\octodeck on Windows, ~/Library/Application Support/octodeck on
+// macOS).
+package config
+
+import (
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+)
+
+// Config holds all user settings.
+type Config struct {
+	Language string  `json:"language"` // "de" or "en"
+	Station  Station `json:"station"`
+	Radio    Radio   `json:"radio"`
+	Wavelog  Wavelog `json:"wavelog"`
+	Clock    Clock   `json:"clock"`
+}
+
+type Station struct {
+	Callsign string `json:"callsign"`
+	Grid     string `json:"grid"`
+}
+
+type Radio struct {
+	Host string `json:"host"` // IP or hostname of the FLEX
+}
+
+type Wavelog struct {
+	URL              string `json:"url"`
+	APIKey           string `json:"apiKey"`
+	StationProfileID string `json:"stationProfileId"`
+}
+
+type Clock struct {
+	NTPServer string `json:"ntpServer"`
+}
+
+// Default returns the settings used on first start.
+func Default() Config {
+	return Config{
+		Language: "de",
+		Clock:    Clock{NTPServer: "pool.ntp.org"},
+	}
+}
+
+// Path returns the location of the settings file.
+func Path() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "octodeck", "config.json"), nil
+}
+
+// Load reads the settings from path. A missing file yields Default().
+func Load(path string) (Config, error) {
+	cfg := Default()
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return cfg, nil
+	}
+	if err != nil {
+		return cfg, err
+	}
+	err = json.Unmarshal(data, &cfg)
+	return cfg, err
+}
+
+// Save writes the settings to path. The file holds the Wavelog API key, so
+// it is readable by the owner only.
+func Save(path string, cfg Config) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}

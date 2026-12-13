@@ -1,0 +1,71 @@
+// OctoDeck – FT8/FT4/MSK144 client for FlexRadio.
+//
+// Copyright (C) 2026 Holger Berkenfeld, DF1QR
+// SPDX-License-Identifier: GPL-3.0-or-later
+package main
+
+import (
+	"embed"
+	"log"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/hberkenfeld/octodeck/internal/app"
+	"github.com/hberkenfeld/octodeck/internal/config"
+	"github.com/hberkenfeld/octodeck/internal/decoder"
+)
+
+// The built frontend (frontend/dist) is embedded into the binary.
+//
+//go:embed all:frontend/dist
+var assets embed.FS
+
+func init() {
+	// Typed events: the binding generator creates TS types for these.
+	application.RegisterEvent[app.RadioState](app.EventRadioState)
+	application.RegisterEvent[string](app.EventRadioStatus)
+	application.RegisterEvent[decoder.Decode](app.EventDecode)
+}
+
+func main() {
+	cfgPath, err := config.Path()
+	if err != nil {
+		log.Fatal(err)
+	}
+	svc, err := app.New(cfgPath, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	wapp := application.New(application.Options{
+		Name:        "OctoDeck",
+		Description: "FT8/FT4/MSK144 client for FlexRadio",
+		Services: []application.Service{
+			application.NewService(svc),
+		},
+		Assets: application.AssetOptions{
+			Handler: application.AssetFileServerFS(assets),
+		},
+		Mac: application.MacOptions{
+			ApplicationShouldTerminateAfterLastWindowClosed: true,
+		},
+	})
+
+	svc.SetEmitter(func(name string, data any) {
+		wapp.Event.Emit(name, data)
+	})
+
+	wapp.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:            "OctoDeck",
+		Width:            1280,
+		Height:           800,
+		BackgroundColour: application.NewRGB(15, 17, 23),
+		URL:              "/",
+	})
+
+	err = wapp.Run()
+	svc.Disconnect()
+	if err != nil {
+		log.Fatal(err)
+	}
+}

@@ -1,0 +1,58 @@
+# Development
+
+## Prerequisites
+
+- Go (version as in `go.mod`)
+- Node.js 20+ and npm
+- Wails v3 CLI:
+  ```sh
+  go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+  wails3 doctor
+  ```
+  `wails3 doctor` lists missing platform dependencies (WebKitGTK on Linux, Xcode command line tools on macOS, WebView2 on Windows).
+
+## First-time setup
+
+The repository holds the app code but not yet the Wails build assets (`build/`, `Taskfile.yml`) or `go.sum`. Create them once and commit them:
+
+```sh
+# 1. Modules
+go mod tidy
+
+# 2. Wails build assets (Taskfiles, icons, installer configs per platform).
+#    Check the available options first:
+wails3 generate build-assets --help
+#    Then generate into ./build with the project name "octodeck",
+#    product name "OctoDeck" and identifier e.g. "net.berkenfeld.octodeck".
+
+# 3. Frontend dependencies
+cd frontend && npm install && cd ..
+```
+
+If `Taskfile.yml` is missing in the project root, run `wails3 init -n octodeck -t vanilla` in an empty directory and copy `Taskfile.yml` and `build/` from there.
+
+## Run and build
+
+```sh
+wails3 dev      # hot reload; also generates frontend/bindings
+wails3 build    # binary in ./bin
+wails3 package  # installer/package for the current platform
+```
+
+## Tests
+
+The backend packages do not depend on Wails and can be tested on their own:
+
+```sh
+go vet ./internal/...
+go test ./internal/...
+```
+
+## Translations
+
+UI strings live in `frontend/src/i18n.ts`. Every key must exist in German and English; TypeScript enforces this.
+
+## Conventions
+
+- Backend logic goes into `internal/…` packages without Wails imports; `main.go` only wires things up.
+- Work on branches, merge to `main` via pull request.

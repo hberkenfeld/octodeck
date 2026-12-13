@@ -1,0 +1,219 @@
+// Package app holds the OctoDeck backend service that the UI calls.
+// It does not import Wails, so it can be tested on its own; main.go
+// registers it as a Wails service and passes in an event emitter.
+package app
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"time"
+
+	"github.com/hberkenfeld/octodeck/internal/clock"
+	"github.com/hberkenfeld/octodeck/internal/config"
+	"github.com/hberkenfeld/octodeck/internal/flex"
+	"github.com/hberkenfeld/octodeck/internal/wavelog"
+)
+
+// Event names sent to the UI.
+const (
+	EventRadioState  = "radio:state"  // RadioState
+	EventRadioStatus = "radio:status" // string: raw status line (debug view)
+	EventDecode      = "decode"       // decoder.Decode
+)
+
+// Emitter sends an event to the UI.
+type Emitter func(name string, data any)
+
+// RadioState is the connection state shown in the UI.
+type RadioState struct {
+	Connected bool   `json:"connected"`
+	Host      string `json:"host"`
+	Version   string `json:"version"`
+	Error     string `json:"error"`
+}
+
+// ClockStatus is the result of a clock check, in milliseconds for the UI.
+type ClockStatus struct {
+	Server   string  `json:"server"`
+	OffsetMs float64 `json:"offsetMs"`
+	RTTMs    float64 `json:"rttMs"`
+	Warn     bool    `json:"warn"`
+}
+
+// Service is the backend facade bound to the UI.
+type Service struct {
+	emit       Emitter
+	configPath string
+
+	mu    sync.Mutex
+	cfg   config.Config
+	radio *flex.Client
+	state RadioState
+}
+
+// New loads the settings from configPath and returns the service.
+func New(configPath string, emit Emitter) (*Service, error) {
+	if emit == nil {
+		emit = func(string, any) {}
+	}
+	cfg, err := config.Load(configPath)
+	if err != nil {
+		return nil, err
+	}
+	return &Service{emit: emit, configPath: configPath, cfg: cfg}, nil
+}
+
+// SetEmitter replaces the event emitter (used once the Wails app exists).
+func (s *Service) SetEmitter(emit Emitter) {
+	s.mu.Lock()
+	s.emit = emit
+	s.mu.Unlock()
+}
+
+// GetConfig returns the current settings.
+func (s *Service) GetConfig() config.Config {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cfg
+}
+
+// SaveConfig stores new settings.
+func (s *Service) SaveConfig(cfg config.Config) error {
+	if cfg.Language != "de" && cfg.Language != "en" {
+		cfg.Language = "en"
+	}
+	if err := config.Save(s.configPath, cfg); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.cfg = cfg
+	s.mu.Unlock()
+	return nil
+}
+
+// CheckClock measures the system clock offset against the NTP server.
+func (s *Service) CheckClock() (ClockStatus, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	r, err := clock.Query(ctx, s.GetConfig().Clock.NTPServer)
+	if err != nil {
+		return ClockStatus{}, err
+	}
+	abs := r.Offset
+	if abs < 0 {
+		abs = -abs
+	}
+	return ClockStatus{
+		Server:   r.Server,
+		OffsetMs: float64(r.Offset) / float64(time.Millisecond),
+		RTTMs:    float64(r.RTT) / float64(time.Millisecond),
+		Warn:     abs > clock.WarnThreshold,
+	}, nil
+}
+
+func (s *Service) wavelogClient() *wavelog.Client {
+	w := s.GetConfig().Wavelog
+	return &wavelog.Client{BaseURL: w.URL, APIKey: w.APIKey, StationProfileID: w.StationProfileID}
+}
+
+// TestWavelog checks URL and API key and returns the Wavelog version.
+func (s *Service) TestWavelog() (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return s.wavelogClient().Version(ctx)
+}
+
+// LogQSO sends a QSO to Wavelog.
+func (s *Service) LogQSO(q wavelog.QSO) error {
+	cfg := s.GetConfig()
+	if q.StationCallsign == "" {
+		q.StationCallsign = cfg.Station.Callsign
+	}
+	if q.MyGridsquare == "" {
+		q.MyGridsquare = cfg.Station.Grid
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return s.wavelogClient().AddQSO(ctx, q)
+}
+
+// RadioState returns the current connection state.
+func (s *Service) RadioState() RadioState {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.state
+}
+
+func (s *Service) setState(st RadioState) {
+	s.mu.Lock()
+	s.state = st
+	emit := s.emit
+	s.mu.Unlock()
+	emit(EventRadioState, st)
+}
+
+// Connect opens the command connection to the radio configured in the
+// settings and subscribes to slice status.
+func (s *Service) Connect() error {
+	host := s.GetConfig().Radio.Host
+	if host == "" {
+		return errors.New("no radio host configured")
+	}
+	s.Disconnect()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	c, err := flex.Dial(ctx, host)
+	if err != nil {
+		s.setState(RadioState{Host: host, Error: err.Error()})
+		return err
+	}
+	if _, err := c.Command(ctx, "sub slice all"); err != nil {
+		c.Close()
+		s.setState(RadioState{Host: host, Error: err.Error()})
+		return err
+	}
+
+	s.mu.Lock()
+	s.radio = c
+	s.mu.Unlock()
+	s.setState(RadioState{Connected: true, Host: host, Version: c.Version()})
+
+	go s.forwardStatus(c, host)
+	return nil
+}
+
+func (s *Service) forwardStatus(c *flex.Client, host string) {
+	for l := range c.Status() {
+		s.mu.Lock()
+		emit := s.emit
+		s.mu.Unlock()
+		emit(EventRadioStatus, l.Text)
+	}
+	s.mu.Lock()
+	current := s.radio == c
+	if current {
+		s.radio = nil
+	}
+	s.mu.Unlock()
+	if current {
+		st := RadioState{Host: host}
+		if err := c.Err(); err != nil {
+			st.Error = err.Error()
+		}
+		s.setState(st)
+	}
+}
+
+// Disconnect closes the radio connection, if any.
+func (s *Service) Disconnect() {
+	s.mu.Lock()
+	c := s.radio
+	s.radio = nil
+	s.mu.Unlock()
+	if c != nil {
+		c.Close()
+		s.setState(RadioState{})
+	}
+}
