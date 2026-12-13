@@ -135,7 +135,7 @@ func TestDecodePipeline(t *testing.T) {
 	if err := s.Connect(); err != nil {
 		t.Fatal(err)
 	}
-	defer s.Disconnect()
+	defer Close(s) // before TempDir cleanup: Windows cannot delete open files
 
 	// Wait until the slice and client status lines are processed.
 	deadline := time.Now().Add(2 * time.Second)

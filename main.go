@@ -65,7 +65,7 @@ func main() {
 	})
 
 	err = wapp.Run()
-	svc.Disconnect()
+	app.Close(svc)
 	if err != nil {
 		log.Fatal(err)
 	}

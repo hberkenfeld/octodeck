@@ -87,6 +87,13 @@ func New(configPath string, emit Emitter) (*Service, error) {
 	return s, nil
 }
 
+// Close stops decoding, disconnects and closes the decode log. It is a
+// function, not a method, so it is not exposed to the UI.
+func Close(s *Service) {
+	s.Disconnect()
+	s.decLog.Close()
+}
+
 // SetEmitter replaces the service's event emitter (used once the Wails app
 // exists). It is a function, not a method, so it is not exposed to the UI.
 func SetEmitter(s *Service, emit Emitter) {
