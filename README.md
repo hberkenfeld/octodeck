@@ -18,8 +18,8 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Audio via network streams (VITA-49), no DAX driver | ✅ RX |
 | Multi-slice decoding (up to 8 slices on a FLEX-6700) | ✅ |
 | FT8, FT4 decoding | ✅ ft8_lib + own multi-pass signal subtraction: 82 % of WSJT-X decodes on a busy band (ft8_lib alone: 64 %) |
-| Transmit (TX audio via DAX TX stream, PTT via API), manual messages | ✅ first version |
-| Auto-sequence (answer on double-click, CQ with automatic replies), QSOs logged to Wavelog | ✅ first version |
+| Transmit (TX audio via DAX TX stream, PTT via API), manual messages; warns when the radio transmits another program's DAX TX stream | ✅ |
+| Auto-sequence (answer on double-click, auto-CQ: CQ with automatic replies and back to CQ after each QSO), QSOs logged to Wavelog | ✅ |
 | SNR estimate in dB (calibrated against WSJT-X, ±2 dB) | ✅ |
 | Free-frequency suggestion (never below 500 Hz) for CQ, band occupancy strip per slice; CQ and answers to CQ / 73 go out on a free frequency automatically (settings) | ✅ |
 | DXCC country, continent and zones of CQ callers in the decode list (AD1C country file, updated weekly) | ✅ |
@@ -36,8 +36,8 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Fox/Hound (WSJT-X FT8 DXpedition Mode) as Hound: DXpedition messages decoded („K1ABC RR73; DA2E <FOX> -08“), Fox detected automatically (badge F/H), call above 1000 Hz, R-report on the Fox's frequency, QSO complete with the Fox's RR73. MSHV multi-stream answers handled in normal mode | ✅ first version |
 | Local ADIF backup of all QSOs | ✅ |
 | MSK144 | ⏳ planned |
-| Auto-sequencing, auto-CQ, multi-answer, filters, worked-before (as in MSHV / WSJT-Z) | ⏳ planned |
-| Direct Wavelog logging via API | ✅ backend ready |
+| Multi-answer (MSHV style): second caller of a CQ on its own stream, 2 streams at −6 dB each, not on the standard frequencies (switch, default off) | ✅ first version |
+| Direct Wavelog logging via API | ✅ |
 | Clock check (NTP offset, warning) | ✅ |
 | Decode list per slice: CQ/73 filter, old decodes dimmed and removed after N minutes | ✅ |
 | All decodes written to monthly log files | ✅ |
