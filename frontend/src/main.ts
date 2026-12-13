@@ -382,7 +382,7 @@ type TXState = {
 
 type QSOLogEntry = {
   call: string; grid: string; mode: string; band: string; rstSent: string; rstRcvd: string;
-  timeOff: string; logged: boolean; error: string;
+  timeOff: string; logged: boolean; duplicate: boolean; error: string;
 };
 
 const inTXFreq = $<HTMLInputElement>("tx-freq");
@@ -567,7 +567,8 @@ Events.On("slice:occupancy", (ev) => {
 Events.On("qso:logged", (ev) => {
   const q = ev.data as QSOLogEntry;
   const line = `QSO ${q.call} ${q.grid} ${q.band} ${q.mode} S ${q.rstSent} R ${q.rstRcvd}`;
-  appendLog(q.logged ? `✔ ${t("qso.logged")}: ${line}` : `✖ ${t("qso.notLogged")}: ${line} – ${q.error}`);
+  if (q.duplicate) appendLog(`• ${t("qso.duplicate")}: ${line}`);
+  else appendLog(q.logged ? `✔ ${t("qso.logged")}: ${line}` : `✖ ${t("qso.notLogged")}: ${line} – ${q.error}`);
 });
 
 function applyDisplay(d: { decodeMaxAgeMin: number }) {
