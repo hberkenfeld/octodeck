@@ -82,6 +82,14 @@ The service feeds the TX slice's decodes into the sequencer after each slot and 
 
 **SNR:** the decoder estimates SNR in 2500 Hz bandwidth from the tone-bin power against the median waterfall power, calibrated against the WSJT-X reference output of the test recording (mean deviation 0.4 dB, mean absolute deviation 2.1 dB).
 
+## Free frequency
+
+`internal/spectrum` computes the band power per 25 Hz bin (200–3000 Hz, Welch FFT) of each decoded slot. Per slice and slot parity the last 4 slots are kept (slots in which we transmitted are skipped). A bin is busy if it is ≥ 3 dB above the noise floor (median) in any of them, or covered by a decoded signal. "Free" picks the centre of the widest free gap of ≥ 100 Hz between 300 and 2800 Hz in the selected TX period. The UI shows the profile as a colour strip per slice (`slice:occupancy` event).
+
+## Logging
+
+Completed QSOs are appended to `octodeck.adi` in the settings directory (always) and sent to Wavelog. A Wavelog answer counts as success only with `status: created` and at least one imported record (Wavelog answers import errors with HTTP 400 `abort` and messages). CQs from stations in `octodeck.adi` on the same band and mode are marked as worked.
+
 ## Timing
 
 All slot and TX timing is done in the backend from the system clock. The UI only displays. The clock offset is checked at startup and every 10 minutes.

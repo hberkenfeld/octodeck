@@ -88,16 +88,45 @@ func (c *Client) Version(ctx context.Context) (string, error) {
 	return r.Version, nil
 }
 
-// AddQSO logs one QSO.
+// qsoResponse is Wavelog's answer to api/qso (see Api.php: status
+// "created" with HTTP 201, or "abort"/"failed" with reasons).
+type qsoResponse struct {
+	Status     string   `json:"status"`
+	Reason     string   `json:"reason"`
+	AdifCount  int      `json:"adif_count"`
+	AdifErrors int      `json:"adif_errors"`
+	Messages   []string `json:"messages"`
+}
+
+// AddQSO logs one QSO. It fails unless Wavelog reports the record as
+// created.
 func (c *Client) AddQSO(ctx context.Context, q QSO) error {
 	if c.StationProfileID == "" {
 		return errors.New("wavelog: station profile ID is required")
 	}
-	_, err := c.post(ctx, "qso", map[string]string{
+	data, err := c.post(ctx, "qso", map[string]string{
 		"key":                c.APIKey,
 		"station_profile_id": c.StationProfileID,
 		"type":               "adif",
 		"string":             q.ADIF(),
 	})
-	return err
+	var r qsoResponse
+	if jerr := json.Unmarshal(data, &r); jerr == nil && (r.Reason != "" || len(r.Messages) > 0) {
+		detail := strings.TrimSpace(r.Reason + " " + strings.Join(r.Messages, " "))
+		if err != nil {
+			return fmt.Errorf("wavelog: %s (%v)", detail, err)
+		}
+		if r.Status != "created" || r.AdifErrors > 0 || r.AdifCount == 0 {
+			return fmt.Errorf("wavelog: QSO not created: status=%q count=%d errors=%d %s",
+				r.Status, r.AdifCount, r.AdifErrors, detail)
+		}
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if r.Status != "created" || r.AdifCount == 0 {
+		return fmt.Errorf("wavelog: QSO not created: %s", strings.TrimSpace(string(data)))
+	}
+	return nil
 }

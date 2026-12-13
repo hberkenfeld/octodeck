@@ -90,7 +90,8 @@ dialog input, dialog select {
 .decodes thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
 
 /* "CQ/73" view filter: hide everything except CQ calls and 73/RR73. */
-.slice.cq-only tbody.slot tr:not(.cq73):not(.tome):not(.own) { display: none; }
+.slice.cq-only tbody.slot tr:not(.cq73):not(.tome):not(.own),
+.slice.cq-only tbody.slot tr.worked { display: none; }
 .slice-filter { display: flex; align-items: center; gap: .2rem; font-size: .75rem; color: var(--muted); cursor: pointer; }
 dialog label.check { display: flex; align-items: center; gap: .4rem; }
 
@@ -123,3 +124,9 @@ button.halt { background: #5a1d1d; border-color: var(--err); color: #fff; font-w
 /* Messages to us and own transmissions (as in WSJT-X) */
 .decodes tbody.slot tr.tome td { background: #6b3f0e; color: #ffe0b0; font-weight: 600; }
 .decodes tbody.slot tr.own td { background: #3d1717; color: #ffb3b3; }
+
+canvas.occ { display: block; width: 100%; height: 12px; border-bottom: 1px solid var(--border); }
+.slice:not(.decoding) canvas.occ { visibility: hidden; }
+/* CQ from a station already worked on this band and mode */
+.decodes tbody.slot tr.worked td { color: #6b7385; }
+.decodes tbody.slot tr.worked td:last-child { text-decoration: line-through; }

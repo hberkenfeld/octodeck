@@ -67,6 +67,9 @@ type Service struct {
 	seqMu sync.Mutex
 	seq   *seqState // auto-sequence, nil when off
 
+	adifMu sync.Mutex // local ADIF log
+	worked workedSet  // calls worked per band and mode
+
 	now func() time.Time // wall clock; replaced in tests
 
 	decLog *decodelog.Logger
@@ -91,6 +94,7 @@ func New(configPath string, emit Emitter) (*Service, error) {
 	s := &Service{emit: emit, configPath: configPath, cfg: cfg,
 		decLog: &decodelog.Logger{Dir: filepath.Join(filepath.Dir(configPath), "decodes")}}
 	s.resetRadioLocked()
+	_ = s.worked.load(filepath.Join(filepath.Dir(configPath), "octodeck.adi"))
 	return s, nil
 }
 

@@ -1,7 +1,9 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -16,7 +18,8 @@ func TestAutoSequenceInService(t *testing.T) {
 	radio := &fakeRadio{}
 	var mu sync.Mutex
 	var logged []QSOLogEntry
-	s, err := New(filepath.Join(t.TempDir(), "c.json"), func(name string, data any) {
+	cfgDir := t.TempDir()
+	s, err := New(filepath.Join(cfgDir, "c.json"), func(name string, data any) {
 		if name == EventQSOLogged {
 			mu.Lock()
 			logged = append(logged, data.(QSOLogEntry))
@@ -94,6 +97,12 @@ func TestAutoSequenceInService(t *testing.T) {
 	}
 	if st := s.TXState(); !st.CQ || st.QSOState != "cq" || st.Message != "CQ DA2E JO31" {
 		t.Errorf("after CallCQ: %+v", st)
+	}
+
+	adi, err := os.ReadFile(filepath.Join(cfgDir, "octodeck.adi"))
+	if err != nil || !strings.Contains(string(adi), "<eoh>") || !strings.Contains(string(adi), "<call:6>DL1ABC") ||
+		!strings.Contains(string(adi), "<station_callsign:4>DA2E") {
+		t.Errorf("local ADIF log: %v\n%s", err, adi)
 	}
 
 	// HALT ends the sequence.

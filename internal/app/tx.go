@@ -39,9 +39,15 @@ func (s *Service) recordTX(slot time.Time) {
 	}
 	st := s.tx.state
 	dial := s.slices[s.tx.index].FreqMHz
+	r := s.rx[s.tx.index]
 	emit := s.emit
 	logIt := s.cfg.Display.LogDecodes
 	s.mu.Unlock()
+	if r != nil {
+		r.mu.Lock()
+		r.lastTXSlot = slot
+		r.mu.Unlock()
+	}
 	sent := TXSent{Slice: st.Slice, Mode: st.Mode, Slot: slot, FreqHz: st.FreqHz, Message: st.Message}
 	emit(EventTXSent, sent)
 	if logIt {

@@ -57,8 +57,20 @@ func TestClient(t *testing.T) {
 			w.Write([]byte(`{"status":"ok","version":"2.1"}`))
 		case "/index.php/api/qso":
 			json.NewDecoder(r.Body).Decode(&gotQSO)
+			if strings.Contains(gotQSO["string"], "<call:4>DUPE") {
+				// Wavelog answers import errors with HTTP 400 and "abort".
+				w.WriteHeader(http.StatusBadRequest)
+				w.Write([]byte(`{"status":"abort","adif_count":1,"adif_errors":1,"messages":["","Duplicate for DUPE"]}`))
+				return
+			}
+			if strings.Contains(gotQSO["string"], "<call:4>NONE") {
+				// Created, but no record imported.
+				w.WriteHeader(http.StatusCreated)
+				w.Write([]byte(`{"status":"created","adif_count":0,"adif_errors":0,"messages":[""]}`))
+				return
+			}
 			w.WriteHeader(http.StatusCreated)
-			w.Write([]byte(`{"status":"created"}`))
+			w.Write([]byte(`{"status":"created","type":"adif","string":"","adif_count":1,"adif_errors":0,"messages":[""]}`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -78,6 +90,14 @@ func TestClient(t *testing.T) {
 	if gotQSO["key"] != "wl123" || gotQSO["station_profile_id"] != "2" || gotQSO["type"] != "adif" ||
 		!strings.Contains(gotQSO["string"], "<call:4>DA2E") {
 		t.Errorf("QSO request = %v", gotQSO)
+	}
+
+	err = c.AddQSO(ctx, QSO{Call: "DUPE", Mode: "FT8", TimeOn: time.Now()})
+	if err == nil || !strings.Contains(err.Error(), "Duplicate for DUPE") {
+		t.Errorf("import error not reported: %v", err)
+	}
+	if err := c.AddQSO(ctx, QSO{Call: "NONE", Mode: "FT8", TimeOn: time.Now()}); err == nil {
+		t.Error("zero imported records not reported")
 	}
 
 	c.BaseURL = srv.URL + "/missing"

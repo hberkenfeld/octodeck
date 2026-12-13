@@ -13,7 +13,44 @@ import (
 	"github.com/hberkenfeld/octodeck/internal/decoder/ftx"
 	"github.com/hberkenfeld/octodeck/internal/flex"
 	"github.com/hberkenfeld/octodeck/internal/rx"
+	"github.com/hberkenfeld/octodeck/internal/spectrum"
 )
+
+// EventOccupancy carries an Occupancy profile after each decoded slot.
+const EventOccupancy = "slice:occupancy"
+
+// Occupancy is the band occupancy of one slice and slot parity: dB above
+// the noise floor per 25 Hz bin from 200 to 3000 Hz.
+type Occupancy struct {
+	Slice   string    `json:"slice"`
+	Parity  string    `json:"parity"` // "even" / "odd"
+	StartHz float64   `json:"startHz"`
+	BinHz   float64   `json:"binHz"`
+	Profile []float64 `json:"profile"`
+	Slots   int       `json:"slots"`
+}
+
+// slotParity returns 0 for even and 1 for odd slots.
+func slotParity(m decoder.Mode, slot time.Time) int {
+	slot = slot.UTC()
+	day := time.Date(slot.Year(), slot.Month(), slot.Day(), 0, 0, 0, 0, time.UTC)
+	return int(int64(slot.Sub(day)/m.Period()) % 2)
+}
+
+func parityName(p int) string {
+	if p == 1 {
+		return "odd"
+	}
+	return "even"
+}
+
+// signalWidth is the bandwidth of a signal above its base frequency.
+func signalWidth(m decoder.Mode) float64 {
+	if m == decoder.FT4 {
+		return 85
+	}
+	return 50
+}
 
 // daxGain is the DAX audio level (0–100), as nDAX uses by default.
 const daxGain = 50
@@ -38,6 +75,9 @@ type rxSlice struct {
 	scratch []float32
 	pcm     []float32
 	decoder decoder.Decoder
+
+	occ        [2]spectrum.Occupancy // band occupancy per slot parity (0 even, 1 odd)
+	lastTXSlot time.Time             // last slot we transmitted in (excluded from occupancy)
 }
 
 // streamTable maps stream IDs to slices for the UDP goroutine.
@@ -309,11 +349,13 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 		emit(EventRadioStatus, fmt.Sprintf("decode %s: %v", r.letter, err))
 		return
 	}
+	s.markWorked(res, dial)
 	for i := range res {
 		res[i].Slice = r.letter
 		emit(EventDecode, res[i])
 	}
 	s.seqOnDecodes(r.letter, res)
+	s.updateOccupancy(r, slot, res)
 	if logDecodes {
 		if err := s.decLog.Write(res, dial); err != nil {
 			emit(EventRadioStatus, "decode log: "+err.Error())
@@ -326,4 +368,62 @@ func (r *rxSlice) rxAlive(now time.Time, within time.Duration) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return !r.lastRX.IsZero() && now.Sub(r.lastRX) <= within
+}
+
+// updateOccupancy adds a decoded slot to the slice's band occupancy and
+// sends the profile to the UI. Slots in which we transmitted are skipped:
+// our own signal would make our TX frequency look busy.
+func (s *Service) updateOccupancy(r *rxSlice, slot rx.Slot, res []decoder.Decode) {
+	power := spectrum.BandPower(slot.Samples, rx.OutRate)
+	freqs := make([]float64, len(res))
+	for i, d := range res {
+		freqs[i] = d.FreqHz
+	}
+	p := slotParity(r.mode, slot.Start)
+	r.mu.Lock()
+	if r.lastTXSlot.Equal(slot.Start) {
+		r.mu.Unlock()
+		return
+	}
+	r.occ[p].Add(power, freqs, signalWidth(r.mode))
+	o := Occupancy{Slice: r.letter, Parity: parityName(p), StartHz: spectrum.StartHz, BinHz: spectrum.BinHz,
+		Profile: r.occ[p].Profile(), Slots: r.occ[p].Slots()}
+	r.mu.Unlock()
+	s.mu.Lock()
+	emit := s.emit
+	s.mu.Unlock()
+	emit(EventOccupancy, o)
+}
+
+// FreeFrequency suggests a free TX audio frequency on the slice for
+// transmitting in the given period ("even"/"odd"), based on the last slots
+// of that period. It looks between 300 and 2800 Hz for the widest gap of at
+// least 100 Hz.
+func (s *Service) FreeFrequency(letter, parity string) (float64, error) {
+	s.mu.Lock()
+	var r *rxSlice
+	for _, v := range s.rx {
+		if v.letter == letter {
+			r = v
+		}
+	}
+	s.mu.Unlock()
+	if r == nil {
+		return 0, fmt.Errorf("slice %s is not decoding", letter)
+	}
+	p := 0
+	if parity == "odd" {
+		p = 1
+	}
+	r.mu.Lock()
+	f, ok := r.occ[p].Free(300, 2800, 100, signalWidth(r.mode))
+	n := r.occ[p].Slots()
+	r.mu.Unlock()
+	if n == 0 {
+		return 0, errors.New("no data for this period yet")
+	}
+	if !ok {
+		return 0, errors.New("no free gap of 100 Hz found")
+	}
+	return f, nil
 }

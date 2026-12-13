@@ -48,6 +48,9 @@ type Decode struct {
 	DT      float64   `json:"dt"`     // time offset in seconds
 	FreqHz  float64   `json:"freqHz"` // audio offset in Hz
 	Message string    `json:"message"`
+	// Worked is set by the app for a CQ from a station already worked on
+	// this band and mode.
+	Worked bool `json:"worked,omitempty"`
 }
 
 // Decoder decodes one slot of audio.
