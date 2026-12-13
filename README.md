@@ -105,6 +105,15 @@ The **hunting mode** (button „Jagdmodus“ in the Needed panel) calls a needed
 - TX moves to the station's slice; the reply goes out on a free frequency (as every answer to a CQ or 73, setting `tx.autoFreeAnswer`). A station is not called again for 5 minutes (setting, `hunt.blockMin`).
 - **Operator present:** hunting stops after 15 minutes without mouse or keyboard activity in OctoDeck (setting, `hunt.idleMin`). HALT/ESC, the TX watchdog, lost RX audio and disconnecting also stop it.
 
+## Troubleshooting: keyed but no power
+
+The radio takes TX audio from one DAX TX stream only and marks it with
+`tx=1`. If another program (SmartSDR DAX, WSJT-X, JTDX, …) also has a DAX TX
+stream, the radio may key but send that program's (silent) audio. OctoDeck
+shows the other streams as a warning when TX is switched on, and stops the
+transmission with an error if the radio uses another program's stream. The
+TX status also shows the TX antenna of the TX slice.
+
 ## Requirements
 
 - FlexRadio 6000/8000 series with SmartSDR

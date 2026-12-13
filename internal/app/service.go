@@ -63,6 +63,7 @@ type Service struct {
 	rx         map[int]*rxSlice             // slice index → decoder state
 	tx         *txCtl                       // transmit set-up, nil when TX is off
 	transmit   map[string]string            // last "transmit" status values
+	daxTX      map[uint32]daxTXStream       // DAX TX streams of all clients
 	txFiltOrig string                       // user's TX filter "lo,hi" before narrowing
 	txFiltLast string                       // last narrow filter OctoDeck set
 
@@ -250,6 +251,8 @@ func (s *Service) Connect() error {
 	}
 	// Transmit status (for the DAX TX audio source); not essential.
 	_, _ = c.Command(ctx, "sub tx all")
+	// DAX stream status: which DAX TX stream the radio transmits from.
+	_, _ = c.Command(ctx, "sub dax all")
 	// Safety: the radio drops OctoDeck (and any transmission it keyed) if
 	// the pings stop for 15 s, e.g. when this computer hangs or the network
 	// fails.
@@ -284,6 +287,7 @@ func (s *Service) forwardStatus(c *flex.Client, host string) {
 		s.mu.Lock()
 		emit := s.emit
 		s.applyClientStatusLocked(l.Text)
+		s.applyDAXTXStatusLocked(l.Text)
 		if obj, kv := flex.ParseStatus(l.Text); len(obj) == 1 && obj[0] == "transmit" {
 			for k, v := range kv {
 				s.transmit[k] = v
@@ -331,6 +335,7 @@ func (s *Service) resetRadioLocked() {
 	s.slices = map[int]SliceInfo{}
 	s.clients = map[string]map[string]string{}
 	s.transmit = map[string]string{}
+	s.daxTX = map[uint32]daxTXStream{}
 	s.txFiltOrig, s.txFiltLast = "", ""
 	s.boundTo = ""
 	if s.tx != nil && s.tx.cancel != nil {

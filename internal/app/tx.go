@@ -87,6 +87,8 @@ type TXState struct {
 	Slot         string  `json:"slot"`  // RFC 3339 start of the next/current TX slot
 	Count        int     `json:"count"` // transmissions of this message so far
 	Error        string  `json:"error"`
+	Warning      string  `json:"warning"` // e.g. another program's DAX TX stream
+	TxAnt        string  `json:"txAnt"`   // TX antenna of the TX slice
 
 	// Auto-sequence
 	QSOState string `json:"qsoState"` // qso.State, "idle" when off
@@ -193,9 +195,15 @@ func (s *Service) EnableTX(letter string) error {
 		return fmt.Errorf("stream create dax_tx: bad stream id %q", idText)
 	}
 
+	warn := ""
+	if others, _ := s.otherDAXTX(uint32(id)); others != "" {
+		warn = "other DAX TX streams on the radio: " + others
+		s.logf("TX: %s", warn)
+	}
 	s.mu.Lock()
 	s.tx = &txCtl{letter: letter, index: r.index, streamID: uint32(id), prevDax: prevDax,
-		state: TXState{Enabled: true, Slice: letter, Mode: string(r.mode)}}
+		state: TXState{Enabled: true, Slice: letter, Mode: string(r.mode), Warning: warn,
+			TxAnt: s.slices[r.index].TxAnt}}
 	s.mu.Unlock()
 	s.emitTX()
 	return nil
@@ -608,6 +616,7 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 	per := flex.DAXTXSamplesPerPacket
 	pktDur := time.Duration(per) * time.Second / txRate
 	var buf []byte
+	checked := false
 	for k := 0; k*per < len(audio); k++ {
 		end := min((k+1)*per, len(audio))
 		chunk := audio[k*per : end]
@@ -634,6 +643,17 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 			audio = next
 			chunk = audio[k*per : (k+1)*per]
 			s.recordTX(slot)
+		}
+		if !checked && s.clock().Sub(keyAt) >= daxTXCheckAfter {
+			checked = true
+			if err := s.checkDAXTXSource(streamID); err != nil {
+				upd(func(st *TXState) { st.Error = err.Error() })
+				s.stopSeq()
+				return false, sigGen
+			}
+			if active, known := s.daxTXActive(streamID); known && !active {
+				s.logf("TX: radio reports tx=0 for OctoDeck's DAX TX stream 0x%08X while keyed", streamID)
+			}
 		}
 		buf = flex.BuildDAXTXPacket(buf, streamID, uint8(k), chunk)
 		if err := c.SendVita(buf); err != nil {
