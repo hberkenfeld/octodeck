@@ -302,6 +302,9 @@ func (s *Service) haltTX() {
 	if s.tx != nil {
 		cancel = s.tx.cancel
 		s.tx.cancel = nil
+		// Update the state now; the TX loop ends asynchronously.
+		s.tx.gen++
+		s.tx.state.Pending, s.tx.state.Transmitting = false, false
 	}
 	c := s.radio
 	s.mu.Unlock()
@@ -313,6 +316,7 @@ func (s *Service) haltTX() {
 		_, _ = c.Command(ctx, "xmit 0")
 		cc()
 	}
+	s.emitTX()
 }
 
 // nextSlot returns the start of the next slot with the given parity
