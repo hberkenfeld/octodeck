@@ -15,6 +15,7 @@ import (
 	"github.com/hberkenfeld/octodeck/internal/config"
 	"github.com/hberkenfeld/octodeck/internal/cty"
 	"github.com/hberkenfeld/octodeck/internal/decodelog"
+	"github.com/hberkenfeld/octodeck/internal/decoder"
 	"github.com/hberkenfeld/octodeck/internal/flex"
 	"github.com/hberkenfeld/octodeck/internal/wavelog"
 	"github.com/hberkenfeld/octodeck/internal/worked"
@@ -77,7 +78,9 @@ type Service struct {
 	wd         workedData                 // QSOs for worked-before, sync state
 	wlog       atomic.Pointer[worked.Log] // worked-before sets
 	workedKick chan struct{}
-	bg         context.Context // cancelled by Close
+	hunt       huntCtl
+	huntCallFn func(decoder.Decode) error // replaces huntCall in tests
+	bg         context.Context            // cancelled by Close
 	bgCancel   context.CancelFunc
 
 	cty atomic.Pointer[cty.DB] // country file
@@ -337,6 +340,7 @@ func (s *Service) resetRadioLocked() {
 
 // Disconnect stops all decoding and closes the radio connection, if any.
 func (s *Service) Disconnect() {
+	s.stopHunt("disconnected")
 	s.DisableTX()
 	s.mu.Lock()
 	var letters []string

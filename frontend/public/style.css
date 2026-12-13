@@ -140,3 +140,13 @@ canvas.occ { display: block; width: 100%; height: 12px; border-bottom: 1px solid
 .badge.b-dxcc { background: #c2255c; }
 .badge.b-year { background: #d9480f; }
 .badge.b-band { background: #1864ab; }
+
+/* Needed stations across all bands, auto-hunt */
+.needed { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: .5rem .75rem; }
+.needed-head { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.needed-head h2 { margin: 0; }
+.needed-head .spacer { flex: 1; }
+.needed-list { max-height: 14rem; overflow-y: auto; display: block; }
+.needed-list tr { cursor: pointer; }
+.needed-list tr.top td.msg { color: #f783ac; font-weight: 600; }
+button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff; }

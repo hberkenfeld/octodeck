@@ -41,7 +41,8 @@ func (m Mode) SlotStart(t time.Time) time.Time {
 
 // Decode is one decoded message.
 type Decode struct {
-	Slice   string    `json:"slice"` // slice letter, "A".."H"
+	Slice   string    `json:"slice"`          // slice letter, "A".."H"
+	Band    string    `json:"band,omitempty"` // e.g. "20m", set by the app
 	Mode    Mode      `json:"mode"`
 	Slot    time.Time `json:"slot"`   // slot start (UTC)
 	SNR     int       `json:"snr"`    // dB

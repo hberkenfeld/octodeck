@@ -118,7 +118,7 @@ function resetSlices() {
 }
 
 type Decode = {
-  slice: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean;
+  slice: string; band?: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean;
   country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[];
 };
 
@@ -128,6 +128,7 @@ type Decode = {
 const pending = new Map<string, Decode[]>();
 
 function addDecode(d: Decode) {
+  addNeeded(d);
   const list = pending.get(d.slice);
   if (list) {
     list.push(d);
@@ -266,6 +267,110 @@ function ageDecodes() {
     else b.classList.toggle("old", age > DIM_AFTER_MS);
   });
 }
+
+// ---- Needed stations (all bands) -----------------------------------------
+
+const MAX_NEEDED = 60;
+
+// Reasons shown, from the filter checkboxes above the list.
+function neededFilter(): Set<string> {
+  const set = new Set<string>();
+  document.querySelectorAll<HTMLInputElement>("#needed input[data-need]").forEach((cb) => {
+    if (cb.checked) for (const r of cb.dataset.need!.split(",")) set.add(r);
+  });
+  return set;
+}
+
+// One row per call, band and mode; a new decode of the same station
+// replaces its row and moves it to the top.
+function addNeeded(d: Decode) {
+  if (!d.new || d.worked) return;
+  const show = neededFilter();
+  if (!d.new.some((r) => show.has(r))) return;
+  const table = document.querySelector<HTMLTableElement>("table.needed-list")!;
+  const call = callOf(d.message);
+  const key = `${call}|${d.band}|${d.mode}`;
+  table.querySelector(`tbody[data-key="${CSS.escape(key)}"]`)?.remove();
+  const body = document.createElement("tbody");
+  body.className = "slot needed-row";
+  body.dataset.slot = String(new Date(d.slot).getTime());
+  body.dataset.key = key;
+  body.dataset.call = call;
+  const tr = document.createElement("tr");
+  const time = new Date(d.slot).toISOString().substring(11, 19).replace(/:/g, "");
+  for (const v of [time, `${d.band ?? ""} ${d.mode} · ${d.slice}`, String(d.snr), String(Math.round(d.freqHz)), d.message]) {
+    const td = document.createElement("td");
+    td.textContent = v;
+    tr.appendChild(td);
+  }
+  tr.lastElementChild!.classList.add("msg");
+  tr.appendChild(countryCell(d));
+  tr.title = t("needed.dblclick");
+  tr.addEventListener("dblclick", () => replyTo(d));
+  if (d.new.includes("dxcc") || d.new.includes("zone")) tr.classList.add("top");
+  body.appendChild(tr);
+  table.tHead!.after(body);
+  const rows = table.querySelectorAll("tbody.needed-row");
+  for (let i = MAX_NEEDED; i < rows.length; i++) rows[i].remove();
+}
+
+// Caller of a CQ or 73/RR73 message.
+function callOf(message: string): string {
+  const tok = message.split(/\s+/).filter(Boolean);
+  if (tok[0] === "CQ") return tok.length >= 3 && GRID.test(tok[tok.length - 1]) ? tok[tok.length - 2] : tok[tok.length - 1];
+  return tok[1] ?? "";
+}
+
+// A logged station is no longer needed on that band (the next decodes
+// carry the updated marks anyway).
+function removeNeeded(call: string, band: string) {
+  document.querySelectorAll<HTMLTableSectionElement>("table.needed-list tbody.needed-row").forEach((b) => {
+    if (b.dataset.call === call && b.dataset.key!.split("|")[1] === band) b.remove();
+  });
+}
+
+type HuntState = { enabled: boolean; reasons: string[]; target?: string; reason?: string; slice?: string; info?: string };
+let huntOn = false;
+
+function showHunt(h: HuntState) {
+  huntOn = h.enabled;
+  const btn = $("btn-hunt");
+  btn.classList.toggle("hunt-on", h.enabled);
+  const el = $("hunt-status");
+  el.className = "chip " + (h.enabled ? "on" : h.info ? "warn" : "off");
+  if (h.enabled && h.target) {
+    const b = BADGES[h.reason ?? ""];
+    el.textContent = `${t("hunt.calling")} ${h.target} (${b ? t((b.key + "Long") as Key) : h.reason}) · ${h.slice}`;
+  } else if (h.enabled) {
+    el.textContent = t("hunt.on");
+  } else {
+    el.textContent = h.info ? `${t("hunt.off")}: ${h.info}` : t("hunt.off");
+  }
+}
+
+async function toggleHunt() {
+  if (!huntOn && !station.callsign) {
+    appendLog(`${t("error")}: ${t("tx.noCall")}`);
+    return;
+  }
+  try {
+    showHunt(await Service.SetAutoHunt(!huntOn, []));
+  } catch (err) {
+    appendLog(`${t("error")} (hunt): ${err}`);
+  }
+}
+
+// Auto-hunt runs only while the operator is at the station: any activity in
+// the window counts as presence (sent at most every 30 s).
+let lastPresence = 0;
+function presence() {
+  if (!huntOn) return;
+  const now = Date.now();
+  if (now - lastPresence < 30 * 1000) return;
+  lastPresence = now;
+  Service.HuntPresence().catch(() => {});
+}
+for (const ev of ["mousemove", "mousedown", "keydown", "wheel"]) window.addEventListener(ev, presence, { passive: true });
 
 // ---- Status -------------------------------------------------------------
 
@@ -590,6 +695,7 @@ async function callCQ(letter: string) {
 }
 
 $("btn-tx-send").addEventListener("click", sendTX);
+$("btn-hunt").addEventListener("click", toggleHunt);
 $("btn-tx-halt").addEventListener("click", haltTX);
 $("btn-tx-free").addEventListener("click", suggestFree);
 selParity.addEventListener("change", redrawOccupancy);
@@ -624,6 +730,7 @@ Events.On("radio:state", (ev) => showRadio(ev.data as RadioState));
 Events.On("radio:status", (ev) => appendLog(ev.data as string));
 Events.On("decode", (ev) => addDecode(ev.data as Decode));
 Events.On("worked:state", (ev) => showWorked(ev.data as WorkedState));
+Events.On("hunt:state", (ev) => showHunt(ev.data as HuntState));
 Events.On("slice:update", (ev) => {
   updateSlice(ev.data as SliceInfo);
   refreshTXSlices();
@@ -637,6 +744,7 @@ Events.On("slice:occupancy", (ev) => {
 });
 Events.On("qso:logged", (ev) => {
   const q = ev.data as QSOLogEntry;
+  removeNeeded(q.call, q.band);
   const line = `QSO ${q.call} ${q.grid} ${q.band} ${q.mode} S ${q.rstSent} R ${q.rstRcvd}`;
   if (q.duplicate) appendLog(`• ${t("qso.duplicate")}: ${line}`);
   else appendLog(q.logged ? `✔ ${t("qso.logged")}: ${line}` : `✖ ${t("qso.notLogged")}: ${line} – ${q.error}`);
@@ -659,6 +767,7 @@ async function init() {
   showTX(await Service.TXState());
   showRadio(await Service.RadioState());
   showWorked(await Service.WorkedState());
+  showHunt(await Service.HuntState());
   for (const s of await Service.Slices()) updateSlice(s);
   refreshTXSlices();
   tickUtc();

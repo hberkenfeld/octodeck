@@ -52,6 +52,26 @@
     <p class="hint" data-i18n="tx.hint"></p>
   </section>
 
+  <section class="needed" id="needed">
+    <div class="needed-head">
+      <h2 data-i18n="needed.title"></h2>
+      <label class="check"><input type="checkbox" data-need="dxcc,zone" checked/><span data-i18n="needed.fDXCC"></span></label>
+      <label class="check"><input type="checkbox" data-need="dxccYear,zoneYear" checked/><span data-i18n="needed.fYear"></span></label>
+      <label class="check"><input type="checkbox" data-need="dxccBand,dxccMode" checked/><span data-i18n="needed.fBand"></span></label>
+      <label class="check"><input type="checkbox" data-need="call"/><span data-i18n="needed.fCall"></span></label>
+      <span class="spacer"></span>
+      <button id="btn-hunt" class="hunt" data-i18n="hunt.button"></button>
+      <span id="hunt-status" class="chip off" data-i18n="hunt.off"></span>
+    </div>
+    <p class="hint" data-i18n="needed.hint"></p>
+    <table class="decodes needed-list mono">
+      <thead><tr>
+        <th data-i18n="decode.time"></th><th data-i18n="needed.band"></th><th data-i18n="decode.snr"></th>
+        <th data-i18n="decode.freq"></th><th data-i18n="decode.msg"></th><th data-i18n="decode.country"></th>
+      </tr></thead>
+    </table>
+  </section>
+
   <section>
     <h2 data-i18n="slices.title"></h2>
     <p id="slices-none" class="hint" data-i18n="slices.none"></p>

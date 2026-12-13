@@ -24,8 +24,9 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Free-frequency suggestion for CQ, band occupancy strip per slice | ✅ |
 | DXCC country, continent and zones of CQ callers in the decode list (AD1C country file, updated weekly) | ✅ |
 | Worked-before from Wavelog + OctoDeck's own log: badges for new DXCC, new CQ zone, new DXCC / zone in a selectable year (DX Marathon), DXCC new on band / in mode; worked call greyed out | ✅ |
+| "Needed" view across all bands (new DXCC / zone / year / band / mode), double-click calls the station on its slice | ✅ |
+| Auto-hunt: calls needed stations automatically when no QSO is running, only while the operator is active in OctoDeck | ✅ first version |
 | Local ADIF backup of all QSOs | ✅ |
-| "Needed" view across all bands (new DXCC / band / zone), click to call, auto-hunt mode | ⏳ planned (#22) |
 | MSK144 | ⏳ planned |
 | Auto-sequencing, auto-CQ, multi-answer, filters, worked-before (as in MSHV / WSJT-Z) | ⏳ planned |
 | Direct Wavelog logging via API | ✅ backend ready |
@@ -70,6 +71,16 @@ OctoDeck loads the QSOs of your Wavelog station locations via `api/get_contacts_
 - **Only confirmed QSOs:** DXCC and zone marks count only LoTW/QSL-confirmed QSOs.
 
 A read-only Wavelog API key is enough for loading; logging needs a read/write key. The chip "Log: … QSOs" in the top bar shows the state (hover: last sync or error).
+
+## Auto-hunt
+
+**Auto-hunt** (button in the Needed panel) calls a needed station by itself whenever no QSO, CQ or manual transmission is running:
+
+- Candidates: stations calling CQ or just ending a QSO (73/RR73), not worked on this band and mode, with one of the selected reasons (default: new DXCC, new zone, new DXCC this year, DXCC new on band – setting `hunt.reasons`).
+- Priority: new DXCC > new zone > new DXCC this year > new zone this year > band > mode; then SNR. All slices compete.
+- Directed CQs are respected (`CQ NA` is not answered from EU, `CQ DX` not from the caller's own continent).
+- TX moves to the station's slice; the reply goes out on a free frequency. A station is not called again for 10 minutes (`hunt.blockMin`).
+- **Operator present:** hunting stops after 15 minutes without mouse or keyboard activity in OctoDeck (`hunt.idleMin`). HALT/ESC, the TX watchdog, lost RX audio and disconnecting also stop it.
 
 ## Requirements
 
