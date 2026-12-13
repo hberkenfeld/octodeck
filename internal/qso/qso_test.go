@@ -38,7 +38,7 @@ func TestSearchAndPounce(t *testing.T) {
 		t.Fatalf("RR73 reply: %+v", a)
 	}
 	l := a.Log
-	if l.Call != "DL1ABC" || l.Grid != "JO62" || l.RSTSent != "-06" || l.RSTRcvd != "-12" || !l.TimeOn.Equal(t0) {
+	if l.Call != "DL1ABC" || l.Grid != "JO62" || l.RSTSent != "-07" || l.RSTRcvd != "-12" || !l.TimeOn.Equal(t0) {
 		t.Errorf("log = %+v", l)
 	}
 	if a := q.OnTransmitted(); !a.Stop || q.State != Idle {

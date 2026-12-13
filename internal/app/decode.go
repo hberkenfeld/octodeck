@@ -374,6 +374,7 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 		emit(EventRadioStatus, fmt.Sprintf("decode %s: %v", r.letter, err))
 		return
 	}
+	s.noteFoxes(res)
 	s.markDXCC(res)
 	s.markWorked(res, dial)
 	for i := range res {
@@ -428,6 +429,11 @@ func (s *Service) updateOccupancy(r *rxSlice, slot rx.Slot, res []decoder.Decode
 // of that period. It looks between 300 and 2800 Hz for the widest gap of at
 // least 100 Hz.
 func (s *Service) FreeFrequency(letter, parity string) (float64, error) {
+	return s.freeFrequencyIn(letter, parity, minTXHz, 2800)
+}
+
+// freeFrequencyIn finds a free TX frequency between lo and hi Hz.
+func (s *Service) freeFrequencyIn(letter, parity string, lo, hi float64) (float64, error) {
 	s.mu.Lock()
 	var r *rxSlice
 	for _, v := range s.rx {
@@ -444,7 +450,7 @@ func (s *Service) FreeFrequency(letter, parity string) (float64, error) {
 		p = 1
 	}
 	r.mu.Lock()
-	f, ok := r.occ[p].Free(minTXHz, 2800, 100, signalWidth(r.mode))
+	f, ok := r.occ[p].Free(lo, hi, 100, signalWidth(r.mode))
 	n := r.occ[p].Slots()
 	r.mu.Unlock()
 	if n == 0 {
@@ -454,7 +460,7 @@ func (s *Service) FreeFrequency(letter, parity string) (float64, error) {
 		// Busy band: no 100 Hz gap. Take the quietest place instead of
 		// failing (CQ and answers would otherwise stay where they are).
 		r.mu.Lock()
-		f, ok = r.occ[p].Quietest(minTXHz, 2800, signalWidth(r.mode))
+		f, ok = r.occ[p].Quietest(lo, hi, signalWidth(r.mode))
 		r.mu.Unlock()
 		if !ok {
 			return 0, errors.New("no free gap of 100 Hz found")

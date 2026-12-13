@@ -17,6 +17,10 @@ func TestEncodeDecodeRoundTrip(t *testing.T) {
 		{decoder.FT8, "CQ DA2E JO31", 1500},
 		{decoder.FT8, "DL1ABC DF1QR R-12", 800},
 		{decoder.FT4, "CQ TEST DA2E JO31", 1200},
+		// Fox/Hound DXpedition message (i3=0 n3=1); the Fox call comes from
+		// the 10-bit hash table.
+		{decoder.FT8, "K1ABC RR73; DA2E <A33AA> -08", 540},
+		{decoder.FT8, "W9XYZ RR73; DL1ABC <KH1/KH7Z> +02", 360},
 	}
 	for _, c := range cases {
 		tones, err := Encode(c.mode, c.text)

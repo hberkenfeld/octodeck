@@ -234,7 +234,7 @@ function resetSlices() {
 type Decode = {
   slice: string; band?: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean;
   country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[]; notForMe?: boolean;
-  dxped?: boolean;
+  dxped?: boolean; fox?: boolean;
 };
 
 // Decodes of one slot arrive within a few milliseconds. They are collected
@@ -318,6 +318,13 @@ function countryCell(d: Decode): HTMLTableCellElement {
     name.textContent = d.country;
     td.appendChild(name);
   }
+  if (d.fox) {
+    const span = document.createElement("span");
+    span.className = "badge b-fox";
+    span.textContent = "F/H";
+    td.appendChild(span);
+    tips.push(t("fox.tip"));
+  }
   if (d.dxped) {
     const e = dxpedByCall.get(callOf(d.message));
     const span = document.createElement("span");
@@ -377,8 +384,8 @@ function insertBySlot(table: HTMLTableElement, body: HTMLTableSectionElement) {
 function isToMe(message: string): boolean {
   const me = station.callsign.toUpperCase();
   if (!me) return false;
-  const first = (message.split(/\s+/)[0] || "").replace(/[<>]/g, "").toUpperCase();
-  return first === me;
+  // DXpedition messages address two stations: "A RR73; B <FOX> -08".
+  return message.split(";").some((part) => (part.trim().split(/\s+/)[0] || "").replace(/[<>]/g, "").toUpperCase() === me);
 }
 
 type TXSent = { slice: string; mode: string; slot: string; freqHz: number; message: string };
@@ -466,6 +473,8 @@ function addNeeded(d: Decode) {
 
 // Caller of a CQ or 73/RR73 message.
 function callOf(message: string): string {
+  // DXpedition message "A RR73; B <FOX> -08": the sender is the Fox.
+  if (message.includes(";")) return (message.split(";")[1].trim().split(/\s+/)[1] ?? "").replace(/[<>]/g, "");
   const tok = message.split(/\s+/).filter(Boolean);
   if (tok[0] === "CQ") return tok.length >= 3 && GRID.test(tok[tok.length - 1]) ? tok[tok.length - 2] : tok[tok.length - 1];
   return tok[1] ?? "";
@@ -864,12 +873,14 @@ async function replyTo(d: Decode) {
   }
   const tok = d.message.split(/\s+/).filter(Boolean);
   let call = "";
-  if (tok[0] === "CQ") {
+  if (d.message.includes(";")) {
+    call = callOf(d.message); // the Fox
+  } else if (tok[0] === "CQ") {
     call = tok.length >= 3 && GRID.test(tok[tok.length - 1]) ? tok[tok.length - 2] : tok[tok.length - 1];
   } else if (tok.length >= 2) {
     call = tok[1]; // "TO FROM ..." → answer FROM
   }
-  if (!call || call.startsWith("<")) return;
+  if (!call || call.startsWith("<") || call === "...") return;
   const grid = station.grid.substring(0, 4).toUpperCase();
   inTXMsg.value = [call, station.callsign || "MYCALL", grid].filter(Boolean).join(" ");
   const slotIdx = Math.floor(new Date(d.slot).getTime() / (d.mode === "FT4" ? 7500 : 15000));

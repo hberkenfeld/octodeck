@@ -8,3 +8,8 @@ They are compiled through the `zz_*.c` unity files in the parent directory, whic
 ft8_lib's debug output and provide `stpcpy` on platforms that lack it.
 
 Test data in `../testdata/test_01.*` comes from the same repository (`test/wav/20m_busy/`).
+
+## OctoDeck changes
+
+- `ft8/message.c`: decoding of the DXpedition message type (i3=0, n3=1: `K1ABC RR73; W9XYZ <FOX> -12`), following WSJT-X `packjt77`; `#include <stdio.h>`.
+- `ft8/message.h`: `FTX_MAX_MESSAGE_LENGTH` 48 for these messages.

@@ -169,10 +169,23 @@ func (s *Service) Answer(d decoder.Decode, freqHz float64) error {
 	if d.Mode == "" {
 		d.Mode = mode
 	}
+	// Fox/Hound: a station seen sending DXpedition messages (or listed as
+	// Fox/Hound) is called as a Hound.
+	if p, ok := qso.Parse(d.Message); ok {
+		q.Hound = s.isFox(p.From)
+	}
 	// A new QSO (answer to a CQ or a 73/RR73, not a message to us) starts
-	// on a free frequency of our period, as a CQ does.
-	if p, ok := qso.Parse(d.Message); ok && !strings.EqualFold(p.To, q.MyCall) && s.GetConfig().TX.AutoFreeAnswer {
-		if f, err := s.FreeFrequency(d.Slice, oppositeParity(mode, d.Slot)); err == nil {
+	// on a free frequency of our period, as a CQ does. A Hound calls above
+	// 1000 Hz (the Fox ignores calls below).
+	lo, hi := float64(minTXHz), 2800.0
+	if q.Hound {
+		lo = houndMinHz
+		if freqHz < houndMinHz {
+			freqHz = 1500
+		}
+	}
+	if p, ok := qso.Parse(d.Message); ok && !strings.EqualFold(p.To, q.MyCall) && (s.GetConfig().TX.AutoFreeAnswer || q.Hound) {
+		if f, err := s.freeFrequencyIn(d.Slice, oppositeParity(mode, d.Slot), lo, hi); err == nil {
 			freqHz = f
 		} else {
 			s.emit(EventRadioStatus, "answer: "+err.Error()+"; keeping "+fmt.Sprintf("%.0f Hz", freqHz))
@@ -311,6 +324,12 @@ func (s *Service) afterTransmit(t *txCtl, gen int, stale bool) bool {
 func (s *Service) applySeq(sq *seqState, a qso.Action, fromTXLoop bool) {
 	if a.Log != nil {
 		go s.logCompleted(sq, *a.Log)
+	}
+	if a.FreqHz > 0 {
+		// Hound: the R-report goes out where the Fox called us.
+		if err := s.setTXFreq(a.FreqHz); err != nil {
+			s.emit(EventRadioStatus, "auto-sequence: "+err.Error())
+		}
 	}
 	if a.Message != "" {
 		if err := s.setTXMessage(a.Message); err != nil {

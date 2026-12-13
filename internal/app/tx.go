@@ -792,3 +792,41 @@ func (s *Service) restoreXIT(c *flex.Client, t *txCtl) {
 	t.xitSet, t.xitAt = false, 0
 	s.mu.Unlock()
 }
+
+// setTXFreq moves the running transmission to another TX offset from the
+// next slot on (Hound: to the Fox's frequency).
+func (s *Service) setTXFreq(freqHz float64) error {
+	if freqHz < 200 || freqHz > 3000 {
+		return fmt.Errorf("TX frequency %.0f Hz outside 200–3000 Hz", freqHz)
+	}
+	t, c, mode, err := s.txMode()
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	msg := t.state.Message
+	same := t.state.FreqHz == freqHz
+	s.mu.Unlock()
+	if same || msg == "" {
+		return nil
+	}
+	tones, err := ftx.Encode(mode, msg)
+	if err != nil {
+		return err
+	}
+	audio, xit := fakeSplit(freqHz, s.GetConfig().TX.FakeSplit)
+	if err := s.applyXIT(c, t, xit); err != nil {
+		return err
+	}
+	s.applyTXFilter(c, t, audio)
+	signal := ftx.Synthesize(mode, tones, audio, txRate)
+	s.mu.Lock()
+	if s.tx == t {
+		t.signal, t.audioHz = signal, audio
+		t.sigGen++
+		t.state.FreqHz = freqHz
+	}
+	s.mu.Unlock()
+	s.emitTX()
+	return nil
+}

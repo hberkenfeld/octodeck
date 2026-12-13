@@ -1,5 +1,6 @@
 #include "message.h"
 #include "text.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -386,6 +387,29 @@ ftx_message_rc_t ftx_message_encode_telemetry(ftx_message_t* msg, const uint8_t*
     return FTX_MESSAGE_RC_OK;
 }
 
+// OctoDeck addition: DXpedition mode message (i3=0, n3=1), as packed by
+// WSJT-X packjt77: n28a(28) n28b(28) n10(10) n5(5) n3(3) i3(3),
+// text "CALL1 RR73; CALL2 <DXCALL> -12" with report = 2*n5 - 30.
+static ftx_message_rc_t ftx_message_decode_dxped(const ftx_message_t* msg, ftx_callsign_hash_interface_t* hash_if, char* message)
+{
+    const uint8_t* b = msg->payload;
+    uint32_t n28a = ((uint32_t)b[0] << 20) | ((uint32_t)b[1] << 12) | ((uint32_t)b[2] << 4) | (b[3] >> 4);
+    uint32_t n28b = ((uint32_t)(b[3] & 0x0Fu) << 24) | ((uint32_t)b[4] << 16) | ((uint32_t)b[5] << 8) | b[6];
+    uint16_t n10 = ((uint16_t)b[7] << 2) | (b[8] >> 6);
+    uint8_t n5 = (b[8] >> 1) & 0x1Fu;
+
+    char call1[14], call2[14], dx[14];
+    ftx_field_t ft;
+    if (unpack28(n28a, 0, 1, hash_if, call1, &ft) < 0)
+        return FTX_MESSAGE_RC_ERROR_CALLSIGN1;
+    if (unpack28(n28b, 0, 1, hash_if, call2, &ft) < 0)
+        return FTX_MESSAGE_RC_ERROR_CALLSIGN2;
+    lookup_callsign(hash_if, FTX_CALLSIGN_HASH_10_BITS, n10, dx);
+    int rpt = 2 * (int)n5 - 30;
+    sprintf(message, "%s RR73; %s %s %c%02d", call1, call2, dx, rpt < 0 ? '-' : '+', rpt < 0 ? -rpt : rpt);
+    return FTX_MESSAGE_RC_OK;
+}
+
 ftx_message_rc_t ftx_message_decode(const ftx_message_t* msg, ftx_callsign_hash_interface_t* hash_if, char* message, ftx_message_offsets_t* offsets)
 {
     ftx_message_rc_t rc;
@@ -403,6 +427,8 @@ ftx_message_rc_t ftx_message_decode(const ftx_message_t* msg, ftx_callsign_hash_
     }
 
     ftx_message_type_t msg_type = ftx_message_get_type(msg);
+    if (msg_type == FTX_MESSAGE_TYPE_DXPEDITION)
+        return ftx_message_decode_dxped(msg, hash_if, message);
     switch (msg_type)
     {
     case FTX_MESSAGE_TYPE_STANDARD:
