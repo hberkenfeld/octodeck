@@ -246,8 +246,13 @@ func (s *Service) CallCQ(freqHz float64, parity string) error {
 func (s *Service) stopSeq() {
 	s.seqMu.Lock()
 	had := s.seq != nil
+	hadAux := had && s.seq.aux != nil
 	s.seq = nil
 	s.seqMu.Unlock()
+	if hadAux {
+		// The second QSO (multi-answer) ends with the sequence.
+		_ = s.setTXMessage2("")
+	}
 	if had {
 		s.updateSeqState()
 		s.huntQSOEnded()
