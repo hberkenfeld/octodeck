@@ -349,8 +349,8 @@ function showTX(st: TXState) {
   cqActive = st.enabled && st.cq && (st.pending || st.transmitting);
   refreshTXSlices();
   elTXStatus.classList.remove("on", "warn", "tx");
-  if (st.error === "watchdog") {
-    elTXStatus.textContent = t("tx.watchdog");
+  if (st.error === "watchdog" || st.error === "rx audio lost") {
+    elTXStatus.textContent = t(st.error === "watchdog" ? "tx.watchdog" : "tx.rxLost");
     elTXStatus.classList.add("warn");
   } else if (st.error) {
     elTXStatus.textContent = `${t("error")}: ${st.error}`;

@@ -528,6 +528,14 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 		audio[lead+i] = v * level
 	}
 
+	// Safety: only key while the TX slice's receive audio is flowing. If the
+	// network to the radio is disturbed (e.g. RF in the LAN), stop instead
+	// of keying blind.
+	if err := s.checkRXAlive(); err != nil {
+		upd(func(st *TXState) { st.Error = err.Error() })
+		s.stopSeq()
+		return false
+	}
 	cmdCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	_, err := cmd(cmdCtx, c, "xmit 1")
 	cancel()
@@ -563,6 +571,26 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 	}
 	// Let the radio play out its buffer before unkeying.
 	return sleepUntil(ctx, s.clock, keyAt.Add(time.Duration(len(audio))*time.Second/txRate))
+}
+
+// rxAliveWithin is how recent the TX slice's receive audio must be for
+// keying. DAX audio arrives about 190 times per second.
+const rxAliveWithin = 2 * time.Second
+
+// errRXLost is reported when TX stops because receive audio is missing.
+var errRXLost = errors.New("rx audio lost")
+
+func (s *Service) checkRXAlive() error {
+	s.mu.Lock()
+	var r *rxSlice
+	if s.tx != nil {
+		r = s.rx[s.tx.index]
+	}
+	s.mu.Unlock()
+	if r == nil || !r.rxAlive(s.clock(), rxAliveWithin) {
+		return errRXLost
+	}
+	return nil
 }
 
 // sleepUntil waits until clock() reaches t. It returns false if ctx ends.

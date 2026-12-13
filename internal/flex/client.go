@@ -197,3 +197,37 @@ func (c *Client) readLoop(sc *bufio.Scanner) {
 	close(c.status)
 	close(c.done)
 }
+
+// KeepaliveInterval is how often StartKeepalive pings the radio. With
+// keepalive enabled the radio expects a ping once per second and drops the
+// client after 15 s without one.
+const KeepaliveInterval = time.Second
+
+// StartKeepalive enables the radio's keepalive ("keepalive enable") and
+// sends "ping" once per second until the connection ends. If this process
+// stops responding, the radio disconnects it, which also ends any
+// transmission it keyed.
+func (c *Client) StartKeepalive(ctx context.Context) error {
+	r, err := c.Command(ctx, "keepalive enable")
+	if err != nil {
+		return err
+	}
+	if !r.OK() {
+		return fmt.Errorf("flex: keepalive enable: %08X %s", r.Code, r.Text)
+	}
+	go func() {
+		t := time.NewTicker(KeepaliveInterval)
+		defer t.Stop()
+		for {
+			select {
+			case <-c.Done():
+				return
+			case <-t.C:
+				pctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				_, _ = c.Command(pctx, "ping")
+				cancel()
+			}
+		}
+	}()
+	return nil
+}

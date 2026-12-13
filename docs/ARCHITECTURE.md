@@ -62,6 +62,13 @@ A transmission (`Transmit(message, freq, period)`) encodes the text with ft8_lib
 
 Not yet verified on a real radio: TX latency of the DAX path and the audio level (`txLevel` = 0.5; RF power is set in SmartSDR).
 
+## TX safety
+
+- **Keepalive:** after connecting, OctoDeck sends `keepalive enable` and then `ping` once per second. The radio drops a client after 15 s without a ping, so a hung computer or broken network ends OctoDeck's control of the radio.
+- **Receive audio required:** before each keying OctoDeck checks that DAX RX audio of the TX slice arrived within the last 2 s. Otherwise it does not key, stops the auto-sequence and shows "no receive audio".
+- **TX watchdog:** repeated transmissions stop after N minutes without a message change (default 6).
+- HALT/ESC, closing the app and disconnecting send `xmit 0`.
+
 ## Auto-sequence
 
 `internal/qso` is a pure state machine (unit-tested) for standard QSOs as in WSJT-X:
