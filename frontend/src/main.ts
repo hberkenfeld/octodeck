@@ -32,18 +32,23 @@ function renderSlices() {
       <header>
         <span class="slice-id">${s}</span><span class="slice-freq mono">—</span><span class="slice-mode">—</span>
         <span class="slice-rx">
+          <label class="slice-filter" title="CQ / 73"><input type="checkbox" class="slice-cqonly"/> CQ/73</label>
           <select class="slice-dmode"><option>FT8</option><option>FT4</option></select>
           <button class="slice-toggle" data-i18n="slice.decode"></button>
         </span>
       </header>
+      <div class="decodes-wrap">
       <table class="decodes mono">
         <thead><tr>
           <th data-i18n="decode.time"></th><th data-i18n="decode.snr"></th><th data-i18n="decode.dt"></th>
           <th data-i18n="decode.freq"></th><th data-i18n="decode.msg"></th>
         </tr></thead>
         <tbody><tr class="empty"><td colspan="5" data-i18n="slices.empty"></td></tr></tbody>
-      </table>`;
+      </table>
+      </div>`;
     panel.querySelector(".slice-toggle")!.addEventListener("click", () => toggleDecode(s));
+    const cqOnly = panel.querySelector(".slice-cqonly") as HTMLInputElement;
+    cqOnly.addEventListener("change", () => panel.classList.toggle("cq-only", cqOnly.checked));
     root.appendChild(panel);
   }
   applyTranslations(root);
@@ -99,19 +104,51 @@ function resetSlices() {
 
 type Decode = { slice: string; slot: string; snr: number; dt: number; freqHz: number; message: string };
 
+// Decodes of one slot arrive within a few milliseconds. They are collected
+// briefly and then shown as one block, sorted by audio frequency, with the
+// newest slot on top and a separator line between slots.
+const pending = new Map<string, Decode[]>();
+const MAX_ROWS = 300;
+
 function addDecode(d: Decode) {
-  const body = document.querySelector<HTMLTableSectionElement>(`#slice-${d.slice} tbody`);
-  if (!body) return;
-  body.querySelector(".empty")?.remove();
-  const tr = document.createElement("tr");
-  const time = new Date(d.slot).toISOString().substring(11, 19).replace(/:/g, "");
-  for (const v of [time, String(d.snr), d.dt.toFixed(1), String(Math.round(d.freqHz)), d.message]) {
-    const td = document.createElement("td");
-    td.textContent = v;
-    tr.appendChild(td);
+  const list = pending.get(d.slice);
+  if (list) {
+    list.push(d);
+    return;
   }
-  body.prepend(tr);
-  while (body.rows.length > 100) body.deleteRow(-1);
+  pending.set(d.slice, [d]);
+  setTimeout(() => flushDecodes(d.slice), 250);
+}
+
+function flushDecodes(letter: string) {
+  const list = pending.get(letter) ?? [];
+  pending.delete(letter);
+  const body = document.querySelector<HTMLTableSectionElement>(`#slice-${letter} tbody`);
+  if (!body || list.length === 0) return;
+  body.querySelector(".empty")?.remove();
+  list.sort((a, b) => a.freqHz - b.freqHz);
+
+  const frag = document.createDocumentFragment();
+  for (const d of list) {
+    const tr = document.createElement("tr");
+    const time = new Date(d.slot).toISOString().substring(11, 19).replace(/:/g, "");
+    for (const v of [time, String(d.snr), d.dt.toFixed(1), String(Math.round(d.freqHz)), d.message]) {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.appendChild(td);
+    }
+    if (/^CQ\b/.test(d.message)) tr.classList.add("cq");
+    if (/^CQ\b/.test(d.message) || /\b(RR)?73$/.test(d.message)) tr.classList.add("cq73");
+    frag.appendChild(tr);
+  }
+  if (body.rows.length > 0) {
+    const sep = document.createElement("tr");
+    sep.className = "slot-sep";
+    sep.innerHTML = '<td colspan="5"></td>';
+    frag.appendChild(sep);
+  }
+  body.prepend(frag);
+  while (body.rows.length > MAX_ROWS) body.deleteRow(-1);
 }
 
 // ---- Status -------------------------------------------------------------
