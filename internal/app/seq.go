@@ -87,10 +87,19 @@ func (s *Service) Answer(d decoder.Decode, freqHz float64) error {
 }
 
 // CallCQ calls CQ in the given period and answers callers automatically.
+// With the "auto free frequency" setting, it first moves freqHz to the
+// widest free gap of that period on the TX slice (if occupancy data exists).
 func (s *Service) CallCQ(freqHz float64, parity string) error {
 	t, _, mode, err := s.txMode()
 	if err != nil {
 		return err
+	}
+	if s.GetConfig().TX.AutoFreeCQ {
+		if f, err := s.FreeFrequency(t.letter, parity); err == nil {
+			freqHz = f
+		} else {
+			s.emit(EventRadioStatus, "CQ: "+err.Error()+"; keeping "+fmt.Sprintf("%.0f Hz", freqHz))
+		}
 	}
 	q, err := s.newSeq(mode)
 	if err != nil {

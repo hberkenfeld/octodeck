@@ -255,6 +255,7 @@ async function openSettings() {
   f.logDecodes.checked = c.display.logDecodes;
   f.txWatchdog.value = String(c.tx.watchdogMin);
   f.txNarrow.checked = c.tx.narrowFilter;
+  f.autoFreeCQ.checked = c.tx.autoFreeCQ;
   elMsg.textContent = "";
   dlgSettings.showModal();
 }
@@ -275,7 +276,7 @@ function readForm() {
       decodeMaxAgeMin: Math.max(0, parseInt(f.decodeMaxAge.value, 10) || 0),
       logDecodes: f.logDecodes.checked,
     },
-    tx: { watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked },
+    tx: { watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked, autoFreeCQ: f.autoFreeCQ.checked },
   };
 }
 
@@ -343,7 +344,7 @@ function redrawOccupancy() {
 }
 
 async function suggestFree() {
-  const letter = txEnabled ? txSlice : Array.from(decoding).sort()[0];
+  const letter = txEnabled ? txSlice : "";
   if (!letter) {
     appendLog(`${t("error")}: ${t("tx.noSlice")}`);
     return;
@@ -403,6 +404,8 @@ function showTX(st: TXState) {
   txEnabled = st.enabled;
   txSlice = st.slice;
   cqActive = st.enabled && st.cq && (st.pending || st.transmitting);
+  // The backend may have moved the CQ to a free frequency.
+  if (cqActive && st.freqHz && document.activeElement !== inTXFreq) inTXFreq.value = String(Math.round(st.freqHz));
   setTimeout(redrawOccupancy, 0);
   refreshTXSlices();
   elTXStatus.classList.remove("on", "warn", "tx");

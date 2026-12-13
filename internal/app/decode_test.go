@@ -236,6 +236,21 @@ func TestDecodePipeline(t *testing.T) {
 	if _, err := s.FreeFrequency("A", "odd"); err == nil {
 		t.Error("odd period has no data yet, expected error")
 	}
+	// CQ with "auto free frequency" (default on) uses the suggestion.
+	cfg = s.GetConfig()
+	cfg.Station = config.Station{Callsign: "DA2E", Grid: "JO31"}
+	s.SaveConfig(cfg)
+	if err := s.EnableTX("A"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CallCQ(2500, "even"); err != nil {
+		t.Fatal(err)
+	}
+	if st := s.TXState(); err == nil && st.FreqHz != f {
+		t.Errorf("CQ on %.0f Hz, want free frequency %.0f Hz", st.FreqHz, f)
+	}
+	s.HaltTX()
+	s.DisableTX()
 	mu.Lock()
 
 	logged, err := os.ReadFile(filepath.Join(cfgDir, "decodes", "decodes-2026-12.txt"))
