@@ -1,8 +1,10 @@
+<p align="center"><img src="build/appicon.svg" alt="OctoDeck logo" width="128"/></p>
+
 # OctoDeck
 
 **Cross-platform FT8/FT4/MSK144 client for FlexRadio – native SmartSDR API, multi-slice decoding and direct Wavelog logging. No DAX, no virtual audio cables.**
 
-> ⚠️ **Status:** Early development – not yet usable on air.
+> ⚠️ **Status:** Early version (0.1) – in use on air at DA2E, expect rough edges.
 
 ---
 
