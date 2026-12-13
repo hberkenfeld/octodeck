@@ -136,7 +136,7 @@ canvas.occ { display: block; width: 100%; height: 12px; border-bottom: 1px solid
 
 /* DXCC country of CQ calls; long names are cut so the list stays compact. */
 .decodes td.dxcc { color: var(--muted); max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
-.decodes td.dxcc .badge { display: inline-block; padding: 0 .3rem; margin-right: .25rem; border-radius: 3px; font-size: .7rem; font-weight: 600; color: #fff; }
+.decodes td.dxcc .badge { display: inline-block; padding: 0 .3rem; margin-left: .25rem; border-radius: 3px; font-size: .7rem; font-weight: 600; color: #fff; }
 .badge.b-dxcc { background: #c2255c; }
 .badge.b-year { background: #d9480f; }
 .badge.b-band { background: #1864ab; }
@@ -154,3 +154,4 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 /* CQ directed at others (CQ NA from EU, CQ DX from our continent) */
 .decodes tbody.slot tr.notforme td { color: #59606e; font-style: italic; }
 .decodes tbody.slot tr.notforme td.msg { color: #59606e; }
+.needed-list td.dxcc { max-width: none; }
