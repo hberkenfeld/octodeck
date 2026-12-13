@@ -59,6 +59,7 @@ func main() {
 	app.SetEmitter(svc, func(name string, data any) {
 		wapp.Event.Emit(name, data)
 	})
+	app.StartCtyUpdate(svc)
 
 	wapp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "OctoDeck",

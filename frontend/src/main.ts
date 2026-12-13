@@ -43,9 +43,9 @@ function renderSlices() {
       <table class="decodes mono">
         <thead><tr>
           <th data-i18n="decode.time"></th><th data-i18n="decode.snr"></th><th data-i18n="decode.dt"></th>
-          <th data-i18n="decode.freq"></th><th data-i18n="decode.msg"></th>
+          <th data-i18n="decode.freq"></th><th data-i18n="decode.msg"></th><th data-i18n="decode.country"></th>
         </tr></thead>
-        <tbody class="empty-body"><tr class="empty"><td colspan="5" data-i18n="slices.empty"></td></tr></tbody>
+        <tbody class="empty-body"><tr class="empty"><td colspan="6" data-i18n="slices.empty"></td></tr></tbody>
       </table>
       </div>`;
     panel.querySelector(".slice-toggle")!.addEventListener("click", () => toggleDecode(s));
@@ -117,7 +117,10 @@ function resetSlices() {
   });
 }
 
-type Decode = { slice: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean };
+type Decode = {
+  slice: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean;
+  country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number;
+};
 
 // Decodes of one slot arrive within a few milliseconds. They are collected
 // briefly and then shown as one block, sorted by audio frequency, with the
@@ -159,6 +162,14 @@ function flushDecodes(letter: string) {
       td.textContent = v;
       tr.appendChild(td);
     }
+    tr.lastElementChild!.classList.add("msg");
+    const country = document.createElement("td");
+    country.className = "dxcc";
+    if (d.country) {
+      country.textContent = d.country;
+      country.title = `${d.dxcc} · ${d.continent} · CQ ${d.cqZone} · ITU ${d.ituZone}`;
+    }
+    tr.appendChild(country);
     tr.addEventListener("dblclick", () => replyTo(d));
     if (isToMe(d.message)) tr.classList.add("tome");
     if (/^CQ\b/.test(d.message)) tr.classList.add(d.worked ? "worked" : "cq");
@@ -191,7 +202,7 @@ function addOwnTX(tx: TXSent) {
   const tr = document.createElement("tr");
   tr.className = "own";
   const time = new Date(tx.slot).toISOString().substring(11, 19).replace(/:/g, "");
-  for (const v of [time, "TX", "", String(Math.round(tx.freqHz)), tx.message]) {
+  for (const v of [time, "TX", "", String(Math.round(tx.freqHz)), tx.message, ""]) {
     const td = document.createElement("td");
     td.textContent = v;
     tr.appendChild(td);

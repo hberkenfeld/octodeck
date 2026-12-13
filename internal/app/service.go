@@ -8,10 +8,12 @@ import (
 	"errors"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/hberkenfeld/octodeck/internal/clock"
 	"github.com/hberkenfeld/octodeck/internal/config"
+	"github.com/hberkenfeld/octodeck/internal/cty"
 	"github.com/hberkenfeld/octodeck/internal/decodelog"
 	"github.com/hberkenfeld/octodeck/internal/flex"
 	"github.com/hberkenfeld/octodeck/internal/wavelog"
@@ -71,6 +73,8 @@ type Service struct {
 	recentLog map[string]time.Time // last log time per call|band|mode
 	worked    workedSet            // calls worked per band and mode
 
+	cty atomic.Pointer[cty.DB] // country file
+
 	now func() time.Time // wall clock; replaced in tests
 
 	decLog *decodelog.Logger
@@ -96,6 +100,7 @@ func New(configPath string, emit Emitter) (*Service, error) {
 		decLog: &decodelog.Logger{Dir: filepath.Join(filepath.Dir(configPath), "decodes")}}
 	s.resetRadioLocked()
 	_ = s.worked.load(filepath.Join(filepath.Dir(configPath), "octodeck.adi"))
+	s.loadCty()
 	return s, nil
 }
 

@@ -51,6 +51,12 @@ type Decode struct {
 	// Worked is set by the app for a CQ from a station already worked on
 	// this band and mode.
 	Worked bool `json:"worked,omitempty"`
+	// DXCC entity of the calling station, set by the app for CQ calls.
+	Country   string `json:"country,omitempty"`
+	DXCC      string `json:"dxcc,omitempty"` // primary prefix
+	Continent string `json:"continent,omitempty"`
+	CQZone    int    `json:"cqZone,omitempty"`
+	ITUZone   int    `json:"ituZone,omitempty"`
 }
 
 // Decoder decodes one slot of audio.

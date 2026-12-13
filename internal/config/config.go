@@ -62,6 +62,9 @@ type Display struct {
 	DecodeMaxAgeMin int `json:"decodeMaxAgeMin"`
 	// LogDecodes writes every decode to a monthly text file.
 	LogDecodes bool `json:"logDecodes"`
+	// CtyAutoUpdate downloads the current country file (cty.dat) from
+	// country-files.com once a week.
+	CtyAutoUpdate bool `json:"ctyAutoUpdate"`
 }
 
 // Default returns the settings used on first start.
@@ -69,7 +72,7 @@ func Default() Config {
 	return Config{
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org"},
-		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true},
+		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true},
 		TX:       TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true},
 	}
 }
