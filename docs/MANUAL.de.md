@@ -111,7 +111,7 @@ Jede Slice des Radios hat ein eigenes Feld:
 - **Kopf:**
   - Frequenz, Modulation und Antenne.
   - Filter **CQ/73** zeigt nur CQ- und 73-Meldungen, Filter **LoTW** nur LoTW-Nutzer.
-  - **Band** stellt die Slice auf die FT8/FT4-Frequenz oder eine DXpeditions-Frequenz.
+  - **Band** stellt die Slice auf die FT8/FT4-Frequenz oder eine DXpeditions-Frequenz. Bei jedem Bandwechsel, auch über SmartSDR, leert OctoDeck die Dekodierliste und die Bandleiste der Slice.
   - **FT8/FT4** wechselt die Betriebsart.
   - **Dekodieren/Stopp** schaltet die Dekodierung.
   - **CQ** ruft CQ auf dieser Slice.

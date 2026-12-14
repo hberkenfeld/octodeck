@@ -116,7 +116,7 @@ Each slice of the radio has its own panel:
 
 - Shows the frequency, the mode and the antenna.
 - Filters: **CQ/73** shows only CQ and 73 messages. **LoTW** shows only LoTW users.
-- **Band** tunes the slice to the FT8/FT4 frequency or to a DXpedition frequency.
+- **Band** tunes the slice to the FT8/FT4 frequency or to a DXpedition frequency. On every band change, also one made in SmartSDR, OctoDeck clears the slice's decode list and band strip.
 - **FT8/FT4** switches the mode.
 - **Decode/Stop** starts and stops decoding.
 - **CQ** calls CQ on this slice.
