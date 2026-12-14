@@ -108,6 +108,18 @@ type Seq struct {
 	// Blocked reports calls on the block list: they are not queued or
 	// answered when they call our CQ.
 	Blocked func(call string) bool
+
+	// Special sends MSHV-style special messages (FT8 only): when a caller
+	// sends the R-report and another station is waiting in the queue, one
+	// transmission ends the QSO and starts the next one:
+	//
+	//	K1ABC RR73; W9XYZ <ME> -12
+	Special bool
+	// rr73To is the station that got RR73 in a special message during the
+	// current QSO (it may ask again); rr73Now is set while the current
+	// message carries that RR73.
+	rr73To  string
+	rr73Now bool
 }
 
 func (q *Seq) grid4() string {
@@ -138,6 +150,7 @@ func (q *Seq) reset(state State) {
 	q.State, q.DXCall, q.DXGrid, q.rcvdRpt = state, "", "", ""
 	q.sent, q.logged = 0, false
 	q.timeOn = time.Time{}
+	q.rr73To, q.rr73Now = "", false
 }
 
 // CQMode reports whether the sequence was started by calling CQ (and
@@ -329,6 +342,19 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 		q.trimQueue()
 	}
 
+	// The station that got RR73 in our special message did not hear it
+	// and sends its R-report again: send the special message again
+	// (unless the new DX answered, handled below first).
+	var askAgain bool
+	if q.rr73To != "" && q.State == SentReport {
+		for _, d := range decodes {
+			for _, p := range ParseAll(d.Message) {
+				if p.To == me && p.From == q.rr73To && isRReport(p.Extra) {
+					askAgain = true
+				}
+			}
+		}
+	}
 	for _, d := range decodes {
 		for _, p := range ParseAll(d.Message) {
 			// "..." is a Fox call whose hash is not known yet: in a QSO it
@@ -340,7 +366,88 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 			}
 		}
 	}
+	if askAgain {
+		q.rr73Now = true
+		return Action{Message: q.specialMessage(q.rr73To)}
+	}
 	return Action{}
+}
+
+// specialNext ends the QSO with prev (RR73) and starts the next caller from
+// the queue in the same transmission, if special messages are on and both
+// calls fit into the message.
+func (q *Seq) specialNext(prev string, now time.Time) (Action, bool) {
+	if !q.cq || !q.Special || q.Mode != decoder.FT8 || !StandardCall(prev) {
+		return Action{}, false
+	}
+	q.expire(now)
+	q.sortQueue()
+	idx := -1
+	for i, c := range q.Queue {
+		if StandardCall(c.Call) {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return Action{}, false
+	}
+	c := q.Queue[idx]
+	q.Queue = append(q.Queue[:idx], q.Queue[idx+1:]...)
+	if q.promoted == c.Call {
+		q.promoted = ""
+	}
+	q.trimQueue()
+	q.startWith(c, now)
+	q.myRpt = evenReport(q.myRpt)
+	q.rr73To, q.rr73Now = prev, true
+	return Action{Message: q.specialMessage(prev)}, true
+}
+
+// specialMessage is "PREV RR73; DX <ME> -12".
+func (q *Seq) specialMessage(prev string) string {
+	return fmt.Sprintf("%s RR73; %s <%s> %s", prev, q.DXCall, q.MyCall, report(evenReport(q.myRpt)))
+}
+
+// evenReport fits a report into the special message: -30 … +30 in steps
+// of 2 (odd values are rounded down).
+func evenReport(r int) int {
+	if r < -30 {
+		r = -30
+	}
+	if r > 30 {
+		r = 30
+	}
+	return r - ((r%2)+2)%2
+}
+
+// StandardCall reports whether call is a standard callsign that fits into a
+// 28-bit call field without a hash: 1–3 prefix characters with the area
+// digit at the 2nd or 3rd position, then 1–3 letters, no "/".
+func StandardCall(call string) bool {
+	c := strings.ToUpper(call)
+	if len(c) < 3 || len(c) > 6 || strings.ContainsAny(c, "/<>. ") {
+		return false
+	}
+	i := strings.LastIndexAny(c, "0123456789")
+	if i < 1 || i > 2 {
+		return false
+	}
+	for _, r := range c[:i] {
+		if !(r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
+			return false
+		}
+	}
+	suffix := c[i+1:]
+	if len(suffix) < 1 || len(suffix) > 3 {
+		return false
+	}
+	for _, r := range suffix {
+		if r < 'A' || r > 'Z' {
+			return false
+		}
+	}
+	return true
 }
 
 // onReply handles a message from q.DXCall to us.
@@ -383,8 +490,13 @@ func (q *Seq) onReply(p Parsed, d decoder.Decode, now time.Time) (Action, bool) 
 	case isRReport(x):
 		// R-report: QSO is confirmed from their side; send RR73 and log.
 		q.rcvdRpt = x[1:]
+		logged := q.logOnce(now)
+		if a, ok := q.specialNext(dx, now); ok {
+			a.Log = logged
+			return a, true
+		}
 		q.setState(SentRR73)
-		return Action{Message: q.msg(dx, q.MyCall, "RR73"), Log: q.logOnce(now)}, true
+		return Action{Message: q.msg(dx, q.MyCall, "RR73"), Log: logged}, true
 	case x == "RR73" || x == "RRR":
 		if q.Hound {
 			// Fox/Hound: the QSO is complete with the Fox's RR73.
@@ -447,6 +559,14 @@ func (q *Seq) OnTransmitted() Action {
 		q.reset(Idle)
 		return Action{Stop: true}
 	case SentGrid, SentReport, SentRRpt:
+		if q.State == SentReport && q.rr73Now {
+			// The RR73 went out once; repeats carry only the report
+			// (unless that station asks again, see OnDecodes).
+			q.rr73Now = false
+			if q.sent < MaxRepeats {
+				return Action{Message: q.msg(q.DXCall, q.MyCall, report(q.myRpt))}
+			}
+		}
 		if q.sent >= MaxRepeats {
 			q.GaveUp = q.DXCall
 			if q.cq {

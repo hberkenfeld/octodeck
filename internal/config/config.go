@@ -80,6 +80,9 @@ type TX struct {
 	// own audio stream (MSHV-style multi-stream, 2 streams, -6 dB each).
 	// Never on the standard FT8/FT4 frequencies.
 	MultiAnswer bool `json:"multiAnswer"`
+	// SpecialMessages ends a QSO and starts the next caller from the queue
+	// in one transmission (FT8, as MSHV): "K1ABC RR73; W9XYZ <ME> -12".
+	SpecialMessages bool `json:"specialMessages"`
 }
 
 type Station struct {
@@ -146,7 +149,7 @@ func Default() Config {
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org", AutoDT: true},
 		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true, LoTWMaxAgeDays: 365, UpdateCheck: true, WAVMaxMB: 2000},
-		TX: TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
+		TX: TX{SpecialMessages: true, WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
 			AnswerRule: "first", QueueMax: 3, QueueExpiryMin: 3},
 		Hunt:   Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, BlockMin: 5},
 		PSK:    PSK{Enabled: true, DXpedSpots: true},

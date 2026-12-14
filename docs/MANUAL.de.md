@@ -208,6 +208,18 @@ Mit **Mehrfach (2)** arbeitet OctoDeck während deines CQ den nächsten Anrufer 
 - Auf den Standard-Frequenzen (z. B. 14.074) ist Mehrfach-Antwort gesperrt.
 - Standardmäßig ist sie aus.
 
+**Spezial-Nachrichten (FT8):** Unabhängig davon beendet OctoDeck beim CQ ein QSO und startet den nächsten Anrufer in **einer** Aussendung, wie MSHV:
+
+```
+K1ABC RR73; W9XYZ <DA2E> -14
+```
+
+- K1ABC bekommt sein RR73, das QSO wird geloggt. W9XYZ, der nächste aus der Warteschlange, bekommt im selben Durchgang seinen Rapport. Das spart einen Durchgang pro QSO, bei voller Leistung.
+- Das greift nur, wenn beim R-Rapport schon jemand wartet und beide Rufzeichen Standard-Rufzeichen sind (kein `/P`, kein `DL/…`). Sonst läuft alles wie gewohnt: erst RR73, dann der Nächste.
+- Der Rapport geht in 2-dB-Schritten (−30 bis +30), dein Rufzeichen nur als Kurzform `<…>` – der Anrufer kennt es, weil er dich gerufen hat.
+- Antwortet der neue Anrufer nicht, folgt der Rapport als normale Nachricht. Schickt K1ABC seinen R-Rapport noch einmal, wiederholt OctoDeck die Spezial-Nachricht.
+- Nur FT8. Ein- und ausschalten unter **Einstellungen → Senden & Automatik** (Standard: an).
+
 ## 9. Alarme, Sperrliste, LoTW
 
 **Alarme** (Einstellungen → Alarme):

@@ -169,6 +169,13 @@ func (s *Service) SaveConfig(cfg config.Config) error {
 	old := s.cfg
 	s.cfg = cfg
 	s.mu.Unlock()
+	if old.TX.SpecialMessages != cfg.TX.SpecialMessages {
+		s.seqMu.Lock()
+		if s.seq != nil {
+			s.seq.q.Special = cfg.TX.SpecialMessages
+		}
+		s.seqMu.Unlock()
+	}
 	if old.Wavelog != cfg.Wavelog {
 		s.kickWorkedSync()
 	} else if old.Display.WorkedYear != cfg.Display.WorkedYear || old.Display.WorkedConfirmedOnly != cfg.Display.WorkedConfirmedOnly {

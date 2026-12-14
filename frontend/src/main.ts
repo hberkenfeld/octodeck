@@ -1086,6 +1086,7 @@ async function openSettings(sec = "station") {
   f.autoFreeCQ.checked = c.tx.autoFreeCQ;
   f.autoFreeAnswer.checked = c.tx.autoFreeAnswer ?? true;
   f.fakeSplit.checked = !!c.tx.fakeSplit;
+  f.specialMessages.checked = c.tx.specialMessages ?? true;
   f.blockList.value = (c.blockList ?? []).join("\n");
   f.pskEnabled.checked = !!c.pskReporter?.enabled;
   f.pskAntenna.value = c.pskReporter?.antenna ?? "";
@@ -1140,7 +1141,7 @@ function readForm() {
     },
     tx: { ...c.tx, watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked, autoFreeCQ: f.autoFreeCQ.checked, autoFreeAnswer: f.autoFreeAnswer.checked,
       queueExpiryMin: Math.max(0, parseInt(f.queueExpiry.value, 10) || 0), answerRule: selRule.value,
-      fakeSplit: f.fakeSplit.checked },
+      fakeSplit: f.fakeSplit.checked, specialMessages: f.specialMessages.checked },
   };
 }
 
