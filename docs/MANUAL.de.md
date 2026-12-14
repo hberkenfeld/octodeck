@@ -253,6 +253,7 @@ Jedes fertige QSO wird gespeichert:
 
 Der Menüpunkt **PSK Reporter** zeigt, **wo du gehört wirst**:
 - **Zeitraum** von 15 Minuten bis 24 Stunden.
+- **Band:** Standard ist „Alle Bänder“. Wählst du ein Band, zeigen Karte und Tabelle nur dessen Empfangsberichte. Ein Klick auf die Band-Übersicht darunter wählt das Band ebenfalls, ein zweiter Klick wieder alle Bänder. Dafür ist keine neue Abfrage nötig.
 - **Pro Band:** Anzahl der Empfänger, der weiteste und das beste SNR.
 - **Weltkarte:**
   - Empfänger als Punkte, nach SNR gefärbt (grün stark, rot schwach).

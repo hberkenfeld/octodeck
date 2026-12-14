@@ -274,6 +274,7 @@ OctoDeck reports every station it hears to [PSK Reporter](https://pskreporter.in
 The **PSK Reporter** menu item shows **where you are heard**:
 
 - **Period:** from 15 minutes to 24 hours.
+- **Band:** "All bands" by default. If you choose a band, the map and the table show only its reports. Clicking a band in the summary below selects it too; a second click goes back to all bands. No new query is needed.
 - **Per band:** the number of receivers, the farthest receiver and the best SNR.
 - **World map:**
   - receivers as dots, coloured by SNR (green is strong, red is weak)
