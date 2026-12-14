@@ -102,6 +102,10 @@ type Wavelog struct {
 
 type Clock struct {
 	NTPServer string `json:"ntpServer"`
+	// AutoDT corrects the timing from the median DT of the decodes (like
+	// JTDX/MSHV), so slots and transmissions line up even with a PC clock
+	// that is off by up to a few seconds.
+	AutoDT bool `json:"autoDT"`
 }
 
 type Display struct {
@@ -129,7 +133,7 @@ type Display struct {
 func Default() Config {
 	return Config{
 		Language: "de",
-		Clock:    Clock{NTPServer: "pool.ntp.org"},
+		Clock:    Clock{NTPServer: "pool.ntp.org", AutoDT: true},
 		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true, LoTWMaxAgeDays: 365},
 		TX: TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
 			AnswerRule: "first", QueueMax: 3, QueueExpiryMin: 3},

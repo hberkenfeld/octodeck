@@ -45,6 +45,7 @@
   <div class="status">
     <span id="utc" class="chip mono">--:--:--</span>
     <span id="clock" class="chip" data-i18n="clock.unknown"></span>
+    <span id="dtcorr" class="chip" data-i18n-title="tip.dtcorr" hidden></span>
     <span id="worked" class="chip off"></span>
     <span id="radio" class="chip off" data-i18n="radio.disconnected"></span>
     <button id="btn-connect" data-i18n="radio.connect" data-i18n-title="tip.connect"></button>
@@ -214,7 +215,11 @@
       <h3 data-i18n="set.radio"></h3>
       <label><span data-i18n="settings.radioHost"></span><input name="radioHost" placeholder="192.168.1.50" autocomplete="off"/></label>
       <label><span data-i18n="settings.ntp"></span><input name="ntpServer" autocomplete="off"/></label>
-      <div class="actions"><button type="button" id="btn-check-clock" data-i18n="clock.check" data-i18n-title="tip.checkClock"></button></div>
+      <label class="check"><input name="autoDT" type="checkbox"/><span data-i18n="settings.autoDT"></span></label>
+      <div class="actions">
+        <button type="button" id="btn-check-clock" data-i18n="clock.check" data-i18n-title="tip.checkClock"></button>
+        <button type="button" id="btn-dt-reset" data-i18n="clock.dtReset" data-i18n-title="tip.dtReset"></button>
+      </div>
     </section>
     <section class="set-sec" data-sec="logger">
       <h3 data-i18n="set.logger"></h3>

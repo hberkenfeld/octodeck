@@ -748,6 +748,7 @@ async function openSettings(sec = "station") {
   f.workedYear.value = c.display.workedYear ? String(c.display.workedYear) : "";
   f.workedConfirmed.checked = !!c.display.workedConfirmedOnly;
   f.ntpServer.value = c.clock.ntpServer;
+  f.autoDT.checked = !!c.clock.autoDT;
   f.decodeMaxAge.value = String(c.display.decodeMaxAgeMin);
   f.lotwMaxAge.value = String(c.display.lotwMaxAgeDays ?? 365);
   f.logDecodes.checked = c.display.logDecodes;
@@ -789,7 +790,7 @@ function readForm() {
       apiKey: f.wavelogKey.value.trim(),
       stationProfileId: f.wavelogStation.value.trim(),
     },
-    clock: { ntpServer: f.ntpServer.value.trim() },
+    clock: { ntpServer: f.ntpServer.value.trim(), autoDT: f.autoDT.checked },
     display: {
       ...c.display,
       workedYear: Math.max(0, parseInt(f.workedYear.value, 10) || 0),
@@ -1251,6 +1252,10 @@ document.querySelectorAll<HTMLElement>("#settings .set-nav button").forEach((b) 
 document.querySelectorAll<HTMLElement>("[data-open-sec]").forEach((b) =>
   b.addEventListener("click", () => openSettings(b.dataset.openSec!)));
 $("btn-settings-cancel").addEventListener("click", () => dlgSettings.close());
+$("btn-dt-reset").addEventListener("click", async () => {
+  await Service.ResetTimeCorrection();
+  showTimeCorr(0);
+});
 $("btn-alarm-test").addEventListener("click", () => {
   const f = form.elements as any;
   const order = ["toMe", "dxped", "dxcc", "zone", "year", "bandMode", "call"].filter((k) => f[`al_${k}`].checked);
@@ -1276,6 +1281,14 @@ Events.On("slice:occupancy", (ev) => {
   occupancy.set(`${o.slice}/${o.parity}`, o);
   drawOccupancy(o.slice);
 });
+// Automatic DT correction, shown as a chip while it is not 0.
+function showTimeCorr(ms: number) {
+  const el = $("dtcorr");
+  el.hidden = Math.abs(ms) < 1;
+  el.textContent = `${t("clock.dtcorr")} ${ms >= 0 ? "+" : ""}${(ms / 1000).toFixed(2)} s`;
+}
+Events.On("clock:correction", (ev) => showTimeCorr(ev.data as number));
+
 Events.On("qso:logged", (ev) => {
   if (currentView === "logbook") refreshLogbook();
   const q = ev.data as QSOLogEntry;
