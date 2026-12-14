@@ -170,6 +170,12 @@ Die **Needed**-Liste sammelt über alle Bänder die Stationen, die für dich neu
 
 Ein Doppelklick ruft die Station auf ihrer Slice.
 
+**DXpeditionen aus PSK Reporter:** Auch DXpeditionen, die du selbst (noch) nicht dekodierst, erscheinen in der Liste – sobald Stationen in **deinem DXCC** sie bei PSK Reporter melden. So siehst du zum Beispiel, dass A33AA auf 15m in DL ankommt, obwohl gerade keine Slice auf 15m ist.
+- Solche Zeilen sind *kursiv* und zeigen statt der Slice „PSK 3×“, also die Zahl der Empfänger in deinem DXCC in den letzten 20 Minuten. dB ist das beste SNR dieser Empfänger. Der Tooltip nennt ihre Rufzeichen.
+- Berücksichtigt werden nur DXpeditionen, die laut DXpeditions-Liste heute aktiv sind, und nur, wenn sie nach den gewählten Filtern benötigt werden.
+- Ein Doppelklick ruft hier nicht an, denn die Station ist auf keiner Slice. Stell eine Slice auf das Band; sobald OctoDeck die Station selbst dekodiert, ersetzt die normale Zeile die PSK-Zeile.
+- Die Daten kommen live aus dem MQTT-Feed von PSK Reporter (mqtt.pskreporter.info, TLS-Port 1884). Abschalten kannst du das unter Einstellungen → Logger.
+
 „Schon gearbeitet“ stammt aus Wavelog und dem eigenen Log. Ohne Wavelog kannst du stattdessen ein ADIF importieren. Optional zählen nur bestätigte QSOs (LoTW/QSL), einstellbar unter Logger.
 
 Der **Jagdmodus** ruft benötigte Stationen automatisch an, wenn gerade kein QSO läuft:

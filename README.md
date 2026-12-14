@@ -43,7 +43,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Update hint: once a day OctoDeck asks GitHub for the latest release and shows “⬆ Update x.y.z” in the status bar (click opens the release page); can be switched off under Settings → Display | ✅ |
 | Start screen with logo, version and contact (closes after 4 s, click or Esc); again via Settings ▾ → About OctoDeck | ✅ |
 | Light and dark layout: ☀/☾ button in the header, or Settings → Display (dark, light, follow the system) | ✅ |
-| **PSK Reporter**: decoded stations are reported every 5 minutes (like WSJT-X; Settings → Logger, default on, optional antenna); menu **PSK Reporter** shows where you are heard (15 min – 24 h, per band count / farthest / best SNR, distance) on a **world map with the current greyline and sun position** next to the table (click a dot or row to highlight the path), queried at most every 5 minutes | ✅ |
+| **PSK Reporter**: decoded stations are reported every 5 minutes (like WSJT-X; Settings → Logger, default on, optional antenna); menu **PSK Reporter** shows where you are heard (15 min – 24 h, per band count / farthest / best SNR, distance) on a **world map with the current greyline and sun position** next to the table (click a dot or row to highlight the path), queried at most every 5 minutes; **DXpeditions heard by stations in your own DXCC** appear in Needed via the PSK Reporter MQTT live feed (mqtt.pskreporter.info by Tom Fanning M0LTE; Settings → Logger) | ✅ |
 | Automatic DT correction (like JTDX/MSHV, Settings → Radio & time, default on): the median DT of the decodes (≥ 8 per slot, dead band ±0.15 s) shifts the time used for RX slots and keying in damped steps, up to ±3 s; shown in the status bar, resettable | ✅ |
 | LoTW users marked with **L** (ARRL user activity list, downloaded weekly; last upload within 365 days, adjustable in Settings → Display); filter **LoTW** next to CQ/73 in each slice header | ✅ |
 | Alarms (Settings → Alarms): own tones for “station calls me”, active DXpedition, new DXCC, new zone, new this year, new on band/mode, new call; volume; repeat time per station; test button | ✅ |
@@ -141,6 +141,7 @@ Idea and development: Holger Berkenfeld, DF1QR – support@hamcloud.net
 
 - `internal/cty/cty.dat`: country file by AD1C (see `internal/cty/README.md`).
 - `frontend/src/world-land.json`, `world-borders.json`, `world-cities.json`: land outlines and country borders from world-atlas (ISC), cities from Natural Earth populated places (public domain), built with `scripts/make-map-data.mjs`; see `frontend/src/world-LICENSE.txt`.
+- PSK Reporter (pskreporter.info) by Philip Gladstone N1DQ; MQTT live feed (mqtt.pskreporter.info) by Tom Fanning M0LTE.
 
 ## Troubleshooting: keyed but no power
 

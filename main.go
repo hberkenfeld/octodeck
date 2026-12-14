@@ -65,6 +65,7 @@ func main() {
 	app.StartCtyUpdate(svc)
 	app.StartLoTWUpdate(svc)
 	app.StartPSKReporter(svc)
+	app.StartDXpedSpots(svc)
 	app.StartWorkedSync(svc)
 	app.StartDXpedUpdate(svc)
 
