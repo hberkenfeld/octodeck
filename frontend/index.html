@@ -26,6 +26,17 @@
         <button id="menu-impexp" data-i18n="tab.impexp" data-i18n-title="tip.menuImpexp"></button>
       </div>
     </div>
+    <div class="menu">
+      <button id="tab-settings" class="tab" data-i18n-title="tip.settings"><span data-i18n="settings.title"></span> ▾</button>
+      <div id="menu-settings" class="menu-items" hidden>
+        <button data-open-sec="station" data-i18n="set.station"></button>
+        <button data-open-sec="radio" data-i18n="set.radio"></button>
+        <button data-open-sec="logger" data-i18n="set.logger"></button>
+        <button data-open-sec="tx" data-i18n="set.tx"></button>
+        <button data-open-sec="safety" data-i18n="set.safety"></button>
+        <button data-open-sec="display" data-i18n="set.display"></button>
+      </div>
+    </div>
     <button id="tab-radio" class="tab" data-i18n-title="tip.tabRadio"><span data-i18n="log.title"></span> <span id="radio-badge" class="badge" hidden></span></button>
   </nav>
 
@@ -35,7 +46,6 @@
     <span id="worked" class="chip off"></span>
     <span id="radio" class="chip off" data-i18n="radio.disconnected"></span>
     <button id="btn-connect" data-i18n="radio.connect" data-i18n-title="tip.connect"></button>
-    <button id="btn-settings" class="icon" data-i18n-title="tip.settings">⚙</button>
   </div>
 </header>
 
@@ -168,46 +178,80 @@
 <dialog id="settings">
   <form id="settings-form" method="dialog">
     <h2 data-i18n="settings.title"></h2>
-    <label><span data-i18n="settings.language"></span>
-      <select name="language">
-        <option value="de">Deutsch</option>
-        <option value="en">English</option>
-      </select>
-    </label>
-    <label><span data-i18n="settings.callsign"></span><input name="callsign" autocomplete="off"/></label>
-    <label><span data-i18n="settings.grid"></span><input name="grid" autocomplete="off"/></label>
-    <label><span data-i18n="settings.continent"></span>
-      <select name="continent">
-        <option value="" data-i18n="settings.continentAuto"></option>
-        <option value="EU">EU</option><option value="NA">NA</option><option value="SA">SA</option>
-        <option value="AF">AF</option><option value="AS">AS</option><option value="OC">OC</option><option value="AN">AN</option>
-      </select>
-    </label>
-    <label><span data-i18n="settings.radioHost"></span><input name="radioHost" placeholder="192.168.1.50" autocomplete="off"/></label>
-    <label><span data-i18n="settings.wavelogUrl"></span><input name="wavelogUrl" placeholder="https://log.example.org" autocomplete="off"/></label>
-    <label><span data-i18n="settings.wavelogKey"></span><input name="wavelogKey" type="password" autocomplete="off"/></label>
-    <label><span data-i18n="settings.wavelogStation"></span><input name="wavelogStation" autocomplete="off"/></label>
-    <label><span data-i18n="settings.udpLog"></span>
-      <textarea name="udpLog" rows="2" placeholder="127.0.0.1:12060 n1mm&#10;127.0.0.1:2237 wsjtx" autocomplete="off"></textarea>
-    </label>
-    <label><span data-i18n="settings.workedStations"></span><input name="workedStations" placeholder="1, 3" autocomplete="off"/></label>
-    <label><span data-i18n="settings.workedYear"></span><input name="workedYear" type="number" min="0" max="2100" step="1"/></label>
-    <label class="check"><input name="workedConfirmed" type="checkbox"/><span data-i18n="settings.workedConfirmed"></span></label>
-    <label><span data-i18n="settings.ntp"></span><input name="ntpServer" autocomplete="off"/></label>
-    <label><span data-i18n="settings.decodeMaxAge"></span><input name="decodeMaxAge" type="number" min="0" max="1440" step="1"/></label>
-    <label class="check"><input name="logDecodes" type="checkbox"/><span data-i18n="settings.logDecodes"></span></label>
-    <label class="check"><input name="txNarrow" type="checkbox"/><span data-i18n="settings.txNarrow"></span></label>
-    <label class="check"><input name="autoFreeCQ" type="checkbox"/><span data-i18n="settings.autoFreeCQ"></span></label>
-    <label class="check"><input name="autoFreeAnswer" type="checkbox"/><span data-i18n="settings.autoFreeAnswer"></span></label>
-    <label class="check"><input name="fakeSplit" type="checkbox"/><span data-i18n="settings.fakeSplit"></span></label>
-    <label><span data-i18n="settings.queueExpiry"></span><input name="queueExpiry" type="number" min="0" max="60" step="1"/></label>
-    <label><span data-i18n="settings.huntBlock"></span><input name="huntBlock" type="number" min="0" max="60" step="1"/></label>
-    <label><span data-i18n="settings.txWatchdog"></span><input name="txWatchdog" type="number" min="0" max="60" step="1"/></label>
+    <div class="set-layout">
+    <nav class="set-nav">
+      <button type="button" data-sec="station" data-i18n="set.station"></button>
+      <button type="button" data-sec="radio" data-i18n="set.radio"></button>
+      <button type="button" data-sec="logger" data-i18n="set.logger"></button>
+      <button type="button" data-sec="tx" data-i18n="set.tx"></button>
+      <button type="button" data-sec="safety" data-i18n="set.safety"></button>
+      <button type="button" data-sec="display" data-i18n="set.display"></button>
+    </nav>
+    <div class="set-body">
+    <section class="set-sec" data-sec="station">
+      <h3 data-i18n="set.station"></h3>
+      <label><span data-i18n="settings.language"></span>
+        <select name="language">
+          <option value="de">Deutsch</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <label><span data-i18n="settings.callsign"></span><input name="callsign" autocomplete="off"/></label>
+      <label><span data-i18n="settings.grid"></span><input name="grid" autocomplete="off"/></label>
+      <label><span data-i18n="settings.continent"></span>
+        <select name="continent">
+          <option value="" data-i18n="settings.continentAuto"></option>
+          <option value="EU">EU</option><option value="NA">NA</option><option value="SA">SA</option>
+          <option value="AF">AF</option><option value="AS">AS</option><option value="OC">OC</option><option value="AN">AN</option>
+        </select>
+      </label>
+    </section>
+    <section class="set-sec" data-sec="radio">
+      <h3 data-i18n="set.radio"></h3>
+      <label><span data-i18n="settings.radioHost"></span><input name="radioHost" placeholder="192.168.1.50" autocomplete="off"/></label>
+      <label><span data-i18n="settings.ntp"></span><input name="ntpServer" autocomplete="off"/></label>
+      <div class="actions"><button type="button" id="btn-check-clock" data-i18n="clock.check" data-i18n-title="tip.checkClock"></button></div>
+    </section>
+    <section class="set-sec" data-sec="logger">
+      <h3 data-i18n="set.logger"></h3>
+      <label><span data-i18n="settings.wavelogUrl"></span><input name="wavelogUrl" placeholder="https://log.example.org" autocomplete="off"/></label>
+      <label><span data-i18n="settings.wavelogKey"></span><input name="wavelogKey" type="password" autocomplete="off"/></label>
+      <label><span data-i18n="settings.wavelogStation"></span><input name="wavelogStation" autocomplete="off"/></label>
+      <label><span data-i18n="settings.udpLog"></span>
+        <textarea name="udpLog" rows="2" placeholder="127.0.0.1:12060 n1mm&#10;127.0.0.1:2237 wsjtx" autocomplete="off"></textarea>
+      </label>
+      <label><span data-i18n="settings.workedStations"></span><input name="workedStations" placeholder="1, 3" autocomplete="off"/></label>
+      <label><span data-i18n="settings.workedYear"></span><input name="workedYear" type="number" min="0" max="2100" step="1"/></label>
+      <label class="check"><input name="workedConfirmed" type="checkbox"/><span data-i18n="settings.workedConfirmed"></span></label>
+      <div class="actions">
+        <button type="button" id="btn-test-wavelog" data-i18n="settings.testWavelog" data-i18n-title="tip.testWavelog"></button>
+        <button type="button" id="btn-test-udp" data-i18n="settings.testUdp" data-i18n-title="tip.testUdp"></button>
+      </div>
+    </section>
+    <section class="set-sec" data-sec="tx">
+      <h3 data-i18n="set.tx"></h3>
+      <label class="check"><input name="txNarrow" type="checkbox"/><span data-i18n="settings.txNarrow"></span></label>
+      <label class="check"><input name="autoFreeCQ" type="checkbox"/><span data-i18n="settings.autoFreeCQ"></span></label>
+      <label class="check"><input name="autoFreeAnswer" type="checkbox"/><span data-i18n="settings.autoFreeAnswer"></span></label>
+      <label class="check"><input name="fakeSplit" type="checkbox"/><span data-i18n="settings.fakeSplit"></span></label>
+      <label><span data-i18n="settings.queueExpiry"></span><input name="queueExpiry" type="number" min="0" max="60" step="1"/></label>
+      <label><span data-i18n="settings.huntBlock"></span><input name="huntBlock" type="number" min="0" max="60" step="1"/></label>
+    </section>
+    <section class="set-sec" data-sec="safety">
+      <h3 data-i18n="set.safety"></h3>
+      <label><span data-i18n="settings.txWatchdog"></span><input name="txWatchdog" type="number" min="0" max="60" step="1"/></label>
+      <p class="hint" data-i18n="set.safetyHint"></p>
+    </section>
+    <section class="set-sec" data-sec="display">
+      <h3 data-i18n="set.display"></h3>
+      <label><span data-i18n="settings.decodeMaxAge"></span><input name="decodeMaxAge" type="number" min="0" max="1440" step="1"/></label>
+      <label class="check"><input name="logDecodes" type="checkbox"/><span data-i18n="settings.logDecodes"></span></label>
+    </section>
+    </div>
+    </div>
     <p id="settings-msg" class="msg"></p>
     <div class="actions">
-      <button type="button" id="btn-test-wavelog" data-i18n="settings.testWavelog" data-i18n-title="tip.testWavelog"></button>
-      <button type="button" id="btn-test-udp" data-i18n="settings.testUdp" data-i18n-title="tip.testUdp"></button>
-      <button type="button" id="btn-check-clock" data-i18n="clock.check" data-i18n-title="tip.checkClock"></button>
+      <button type="button" id="btn-settings-cancel" data-i18n="settings.cancel"></button>
       <button type="submit" class="primary" data-i18n="settings.save" data-i18n-title="tip.save"></button>
     </div>
   </form>

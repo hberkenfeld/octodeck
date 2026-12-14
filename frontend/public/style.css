@@ -192,3 +192,12 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 .logbook-bar { display: flex; gap: .75rem; align-items: center; margin-bottom: .5rem; }
 .logbook-bar input { min-width: 18rem; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: .3rem .5rem; }
 .logbook-view .decodes { width: 100%; }
+
+/* Settings dialog with sections */
+#settings { width: min(760px, 94vw); }
+.set-layout { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; min-height: 340px; }
+.set-nav { display: grid; align-content: start; gap: .2rem; border-right: 1px solid var(--border); padding-right: .75rem; }
+.set-nav button { text-align: left; background: transparent; border-color: transparent; }
+.set-nav button.active { border-color: var(--accent); color: var(--text); }
+.set-sec { display: grid; gap: .5rem; align-content: start; }
+.set-sec h3 { margin: 0 0 .25rem; font-size: .95rem; }

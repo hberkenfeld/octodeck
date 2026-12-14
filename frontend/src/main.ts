@@ -590,7 +590,14 @@ function tickUtc() {
 // The settings as loaded, so saving keeps fields the dialog does not show.
 let loadedCfg: any = null;
 
-async function openSettings() {
+// Shows one section of the settings dialog.
+function showSettingsSection(sec: string) {
+  document.querySelectorAll<HTMLElement>("#settings .set-sec").forEach((el) => (el.hidden = el.dataset.sec !== sec));
+  document.querySelectorAll<HTMLElement>("#settings .set-nav button").forEach((b) => b.classList.toggle("active", b.dataset.sec === sec));
+}
+
+async function openSettings(sec = "station") {
+  showSettingsSection(sec);
   const c: any = await Service.GetConfig();
   loadedCfg = c;
   const f = form.elements as any;
@@ -1087,7 +1094,11 @@ btnConnect.addEventListener("click", async () => {
     appendLog(`${t("error")}: ${err}`);
   }
 });
-$("btn-settings").addEventListener("click", openSettings);
+document.querySelectorAll<HTMLElement>("#settings .set-nav button").forEach((b) =>
+  b.addEventListener("click", () => showSettingsSection(b.dataset.sec!)));
+document.querySelectorAll<HTMLElement>("[data-open-sec]").forEach((b) =>
+  b.addEventListener("click", () => openSettings(b.dataset.openSec!)));
+$("btn-settings-cancel").addEventListener("click", () => dlgSettings.close());
 $("btn-test-wavelog").addEventListener("click", testWavelog);
 $("btn-check-clock").addEventListener("click", checkClock);
 form.addEventListener("submit", saveSettings);
@@ -1157,15 +1168,27 @@ function showView(v: View) {
 }
 $("tab-operate").addEventListener("click", () => showView("operate"));
 $("tab-radio").addEventListener("click", () => showView("radio"));
-$("tab-log").addEventListener("click", (e) => {
-  e.stopPropagation();
-  elMenuLog.hidden = !elMenuLog.hidden;
+// Drop-down menus in the menu bar: the button toggles its list, any click
+// elsewhere closes all.
+function closeMenus() {
+  document.querySelectorAll<HTMLElement>(".menu-items").forEach((m) => (m.hidden = true));
+}
+document.querySelectorAll<HTMLElement>(".menu").forEach((menu) => {
+  const btn = menu.querySelector<HTMLElement>(".tab")!;
+  const items = menu.querySelector<HTMLElement>(".menu-items")!;
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = items.hidden;
+    closeMenus();
+    items.hidden = !open;
+  });
+  items.addEventListener("click", () => closeMenus());
 });
 $("menu-logbook").addEventListener("click", () => showView("logbook"));
 $("menu-impexp").addEventListener("click", () => showView("adif"));
-document.addEventListener("click", () => (elMenuLog.hidden = true));
+document.addEventListener("click", closeMenus);
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") elMenuLog.hidden = true;
+  if (e.key === "Escape") closeMenus();
 });
 $("btn-log-clear").addEventListener("click", () => (elLog.textContent = ""));
 
