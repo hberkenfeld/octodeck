@@ -872,7 +872,7 @@ async function checkUpdate() {
   try {
     const u: any = await Service.CheckUpdate();
     const el = $("btn-update");
-    el.hidden = !u.newer;
+    el.classList.toggle("slot-off", !u.newer);
     if (u.newer) {
       updateURL = u.url;
       el.textContent = `⬆ ${t("update.available")} ${u.latest}`;
@@ -1528,7 +1528,7 @@ Events.On("slice:occupancy", (ev) => {
 // Automatic DT correction, shown as a chip while it is not 0.
 function showTimeCorr(ms: number) {
   const el = $("dtcorr");
-  el.hidden = Math.abs(ms) < 1;
+  el.classList.toggle("slot-off", Math.abs(ms) < 1);
   el.textContent = `${t("clock.dtcorr")} ${ms >= 0 ? "+" : ""}${(ms / 1000).toFixed(2)} s`;
 }
 Events.On("clock:correction", (ev) => showTimeCorr(ev.data as number));

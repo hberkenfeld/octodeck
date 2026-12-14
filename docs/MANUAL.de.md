@@ -37,7 +37,7 @@ Die Pakete gibt es auf der [Release-Seite](https://github.com/hberkenfeld/octode
 | macOS 11+ | `OctoDeck-X.Y.Z-macos-universal.dmg` | OctoDeck in „Programme“ ziehen. Den ersten Start mit Rechtsklick → „Öffnen“ ausführen. |
 | Linux | `OctoDeck-X.Y.Z-linux-x86_64.AppImage` | Vorher `chmod +x` ausführen. Benötigt GTK 4 / WebKitGTK 6.0 (Ubuntu 24.04+, Mint 22+, Debian 13+) und `libfuse2t64`. |
 
-Ein Update installierst du einfach über die alte Version. Die Einstellungen bleiben erhalten. Gibt es eine neue Version, erscheint oben rechts **⬆ Update x.y.z**. Ein Klick darauf öffnet die Release-Seite.
+Ein Update installierst du einfach über die alte Version. Die Einstellungen bleiben erhalten. Gibt es eine neue Version, erscheint unten rechts in der Statusleiste **⬆ Update x.y.z**. Ein Klick darauf öffnet die Release-Seite.
 
 ## 2. Erster Start und Einrichtungsassistent
 
@@ -72,13 +72,15 @@ Den Assistenten startest du jederzeit wieder über **Einstellungen ▾ → Einri
 
 ![Menü Einstellungen](img/de-menu-settings.png)
 
-Rechts daneben stehen:
-- die **UTC-Uhr**,
-- der **☀/☾**-Knopf (hell/dunkel),
+Rechts in der Kopfzeile stehen die **UTC-Uhr**, der **☀/☾**-Knopf (hell/dunkel) und der **Verbindungsstatus** mit Verbinden/Trennen.
+
+Die **Statusleiste** am unteren Fensterrand zeigt:
 - die **Zeitabweichung** (NTP),
 - gegebenenfalls die **DT-Korrektur**,
-- der **Log-Stand** (QSOs aus Wavelog und eigenem Log),
-- der **Verbindungsstatus** mit Verbinden/Trennen.
+- den **Log-Stand** (QSOs aus Wavelog und eigenem Log),
+- ganz rechts den **Update-Hinweis**, wenn es eine neue Version gibt.
+
+Alle Anzeigen haben feste Plätze. Erscheint eine Meldung oder ändert sich ein Text, verschiebt sich der Fensterinhalt nicht.
 
 Fast alle Bedienelemente zeigen beim Verweilen mit der Maus einen **Hilfetext**.
 
@@ -256,12 +258,12 @@ PSK Reporter bittet, höchstens alle 5 Minuten abzufragen. Dazwischen zeigt Octo
 
 ## 12. Zeit und DT-Korrektur
 
-FT8 braucht eine genaue Uhr, etwa ±1 Sekunde. Die PC-Zeit prüfst du unter Einstellungen → Radio & Zeit → *Uhr prüfen* gegen einen NTP-Server. Die Abweichung steht dann oben in der Kopfzeile.
+FT8 braucht eine genaue Uhr, etwa ±1 Sekunde. Die PC-Zeit prüfst du unter Einstellungen → Radio & Zeit → *Uhr prüfen* gegen einen NTP-Server. Die Abweichung steht dann unten in der Statusleiste.
 
 Die **automatische DT-Korrektur** ist standardmäßig an:
 - Sie bildet pro Durchgang den mittleren DT der Dekodierungen.
 - Liegt er über ±0,15 s, führt OctoDeck die Zeit für Empfang und Senden schrittweise nach, höchstens um ±3 s.
-- Der Chip **DT-Korr.** zeigt die aktuelle Korrektur.
+- Der Chip **DT-Korr.** in der Statusleiste zeigt die aktuelle Korrektur.
 - Zurücksetzen kannst du sie unter Radio & Zeit.
 
 ## 13. Einstellungen im Überblick
