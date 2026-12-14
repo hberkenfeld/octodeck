@@ -54,7 +54,10 @@ function renderSlices() {
     panel.querySelector(".slice-toggle")!.addEventListener("click", () => toggleDecode(s));
     const bandSel = panel.querySelector(".slice-band") as HTMLSelectElement;
     fillBands(bandSel);
-    bandSel.addEventListener("change", () => tuneBand(s, bandSel.value));
+    bandSel.addEventListener("change", () => {
+      tuneBand(s, bandSel.value);
+      bandSel.blur(); // let the slice updates set the menu again
+    });
     const modeSel = panel.querySelector(".slice-dmode") as HTMLSelectElement;
     modeSel.addEventListener("change", () => setSliceMode(s, modeSel.value));
     panel.querySelector(".slice-cq")!.addEventListener("click", () => callCQ(s));
@@ -161,6 +164,7 @@ async function tuneBand(letter: string, band: string) {
     } catch (err) {
       appendLog(`${t("error")} (${letter}): ${err}`);
     }
+    resyncSlice(letter);
     return;
   }
   const panel = document.getElementById(`slice-${letter}`)!;
@@ -170,6 +174,22 @@ async function tuneBand(letter: string, band: string) {
   } catch (err) {
     appendLog(`${t("error")} (${letter}): ${err}`);
   }
+  resyncSlice(letter);
+}
+
+// After tuning, read the slice back from the backend (twice, the radio's
+// status can arrive a moment later), so the band menu always matches the
+// frequency even if an event was missed or arrived out of order.
+function resyncSlice(letter: string) {
+  const sync = async () => {
+    try {
+      for (const sl of (await Service.Slices()) as SliceInfo[]) if (sl.letter === letter) updateSlice(sl);
+    } catch {
+      // not connected
+    }
+  };
+  window.setTimeout(sync, 400);
+  window.setTimeout(sync, 1500);
 }
 
 // FT8 ↔ FT4: moves to the other mode's usual frequency if the slice is on
@@ -206,7 +226,12 @@ function updateSlice(s: SliceInfo) {
   const sel = panel.querySelector(".slice-dmode") as HTMLSelectElement;
   if (s.decoding && s.decodeMode) sel.value = s.decodeMode;
   const bandSel = panel.querySelector(".slice-band") as HTMLSelectElement;
-  bandSel.value = s.inUse ? bandOf(s.freqMHz) : "";
+  const band = s.inUse ? bandOf(s.freqMHz) : "";
+  // Not while the user has the menu open; the next update sets it.
+  if (document.activeElement !== bandSel || bandSel.value === band) {
+    bandSel.value = band;
+    if (bandSel.value !== band) bandSel.selectedIndex = 0; // band without a menu entry
+  }
   bandSel.disabled = !s.inUse;
   const btn = panel.querySelector(".slice-toggle") as HTMLButtonElement;
   btn.dataset.i18n = s.decoding ? "slice.stop" : "slice.decode";
