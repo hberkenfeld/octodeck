@@ -104,6 +104,10 @@ type Seq struct {
 	// Other is the station worked on the second stream (multi-answer): it is
 	// not queued or taken over by this sequence.
 	Other string
+
+	// Blocked reports calls on the block list: they are not queued or
+	// answered when they call our CQ.
+	Blocked func(call string) bool
 }
 
 func (q *Seq) grid4() string {
@@ -287,6 +291,8 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 					continue
 				}
 				switch {
+				case q.Blocked != nil && q.Blocked(p.From):
+					// on the block list
 				case p.To == me && !p.CQ && p.From != q.DXCall && p.From != q.Other && (isGrid(p.Extra) || p.Extra == "" || isReport(p.Extra)):
 					q.noteCaller(p, d, now)
 				case p.To != me && q.queueIndex(p.From) >= 0:
@@ -302,7 +308,7 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 		// finish that QSO first.
 		for _, d := range decodes {
 			for _, p := range ParseAll(d.Message) {
-				if p.To == me && isRReport(p.Extra) && p.From != q.Other {
+				if p.To == me && isRReport(p.Extra) && p.From != q.Other && (q.Blocked == nil || !q.Blocked(p.From)) {
 					q.DXCall = p.From
 					a, _ := q.onReply(p, d, now)
 					return a

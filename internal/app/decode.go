@@ -376,6 +376,7 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 	}
 	s.noteFoxes(res)
 	s.markDXCC(res)
+	s.markBlocked(res)
 	s.markWorked(res, dial)
 	for i := range res {
 		res[i].Slice = r.letter

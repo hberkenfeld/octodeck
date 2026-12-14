@@ -234,7 +234,7 @@ function resetSlices() {
 
 type Decode = {
   slice: string; band?: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean;
-  country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[]; notForMe?: boolean;
+  country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[]; notForMe?: boolean; blocked?: boolean;
   dxped?: boolean; fox?: boolean;
 };
 
@@ -282,7 +282,12 @@ function flushDecodes(letter: string) {
     tr.lastElementChild!.classList.add("msg");
     tr.appendChild(countryCell(d));
     tr.addEventListener("dblclick", () => replyTo(d));
+    tr.addEventListener("contextmenu", (e) => openRowMenu(e, d));
     if (isToMe(d.message)) tr.classList.add("tome");
+    if (d.blocked) {
+      tr.classList.add("blocked");
+      tr.title = t("block.blocked");
+    }
     if (d.notForMe) {
       tr.classList.add("notforme");
       tr.title = t("decode.notForMe");
@@ -440,7 +445,7 @@ function neededFilter(): Set<string> {
 // One row per call, band and mode; a new decode of the same station
 // replaces its row and moves it to the top.
 function addNeeded(d: Decode) {
-  if (d.worked || d.notForMe) return;
+  if (d.worked || d.notForMe || d.blocked) return;
   const reasons = [...(d.new ?? [])];
   if (d.dxped) reasons.push("dxped");
   const show = neededFilter();
@@ -585,6 +590,51 @@ function tickUtc() {
   elUtc.textContent = new Date().toISOString().substring(11, 19) + " UTC";
 }
 
+// ---- Row context menu (right-click on a decode) -------------------------
+
+const elRowMenu = document.createElement("div");
+elRowMenu.className = "menu-items row-menu";
+elRowMenu.hidden = true;
+document.body.appendChild(elRowMenu);
+document.addEventListener("click", () => (elRowMenu.hidden = true));
+
+function openRowMenu(e: MouseEvent, d: Decode) {
+  const call = callOf(d.message).replace(/[<>]/g, "");
+  if (!call || call === "...") return;
+  e.preventDefault();
+  elRowMenu.replaceChildren();
+  const add = (label: string, fn: () => void) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.addEventListener("click", fn);
+    elRowMenu.appendChild(b);
+  };
+  add(`${t("block.answer")} ${call}`, () => replyTo(d));
+  if (d.blocked) add(`${call} ${t("block.unblock")}`, () => unblock(call));
+  else add(`${call} ${t("block.block")}`, () => block(call));
+  elRowMenu.style.left = `${e.clientX}px`;
+  elRowMenu.style.top = `${e.clientY}px`;
+  elRowMenu.hidden = false;
+}
+
+async function block(call: string) {
+  try {
+    await Service.BlockCall(call);
+    appendLog(`${call}: ${t("block.added")}`);
+  } catch (err) {
+    appendLog(`${t("error")}: ${err}`);
+  }
+}
+
+async function unblock(call: string) {
+  try {
+    await Service.UnblockCall(call);
+    appendLog(`${call}: ${t("block.removed")}`);
+  } catch (err) {
+    appendLog(`${t("error")}: ${err}`);
+  }
+}
+
 // ---- Settings -----------------------------------------------------------
 
 // The settings as loaded, so saving keeps fields the dialog does not show.
@@ -623,6 +673,7 @@ async function openSettings(sec = "station") {
   f.autoFreeCQ.checked = c.tx.autoFreeCQ;
   f.autoFreeAnswer.checked = c.tx.autoFreeAnswer ?? true;
   f.fakeSplit.checked = !!c.tx.fakeSplit;
+  f.blockList.value = (c.blockList ?? []).join("\n");
   elMsg.textContent = "";
   dlgSettings.showModal();
 }
@@ -634,6 +685,7 @@ function readForm() {
     ...c,
     language: f.language.value,
     udpLog: f.udpLog.value.trim(),
+    blockList: f.blockList.value.split(/[\s,;]+/).map((x: string) => x.trim().toUpperCase()).filter(Boolean),
     station: { ...c.station, callsign: f.callsign.value.trim().toUpperCase(), grid: f.grid.value.trim(), continent: f.continent.value },
     radio: { host: f.radioHost.value.trim() },
     wavelog: {
@@ -986,6 +1038,10 @@ const GRID = /^[A-R]{2}[0-9]{2}([A-X]{2})?$/;
 // and starts transmitting right away (enabling TX on the decode's slice if
 // needed), like a double-click in WSJT-X with "double-click sets Tx enable".
 async function replyTo(d: Decode) {
+  if (d.blocked) {
+    appendLog(`${t("error")}: ${callOf(d.message)} – ${t("block.blocked")}`);
+    return;
+  }
   if (d.notForMe) {
     appendLog(`${t("error")}: ${d.message} – ${t("decode.notForMe")}`);
     return;

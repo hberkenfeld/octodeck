@@ -201,3 +201,7 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 .set-nav button.active { border-color: var(--accent); color: var(--text); }
 .set-sec { display: grid; gap: .5rem; align-content: start; }
 .set-sec h3 { margin: 0 0 .25rem; font-size: .95rem; }
+
+/* Block list */
+.decodes tbody.slot tr.blocked td { color: #59606e; text-decoration: line-through; }
+.row-menu { position: fixed; z-index: 50; }

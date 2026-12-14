@@ -34,6 +34,7 @@
         <button data-open-sec="logger" data-i18n="set.logger"></button>
         <button data-open-sec="tx" data-i18n="set.tx"></button>
         <button data-open-sec="safety" data-i18n="set.safety"></button>
+        <button data-open-sec="blocklist" data-i18n="set.blocklist"></button>
         <button data-open-sec="display" data-i18n="set.display"></button>
       </div>
     </div>
@@ -185,6 +186,7 @@
       <button type="button" data-sec="logger" data-i18n="set.logger"></button>
       <button type="button" data-sec="tx" data-i18n="set.tx"></button>
       <button type="button" data-sec="safety" data-i18n="set.safety"></button>
+      <button type="button" data-sec="blocklist" data-i18n="set.blocklist"></button>
       <button type="button" data-sec="display" data-i18n="set.display"></button>
     </nav>
     <div class="set-body">
@@ -241,6 +243,11 @@
       <h3 data-i18n="set.safety"></h3>
       <label><span data-i18n="settings.txWatchdog"></span><input name="txWatchdog" type="number" min="0" max="60" step="1"/></label>
       <p class="hint" data-i18n="set.safetyHint"></p>
+    </section>
+    <section class="set-sec" data-sec="blocklist">
+      <h3 data-i18n="set.blocklist"></h3>
+      <p class="hint" data-i18n="block.hint"></p>
+      <textarea name="blockList" rows="10" class="mono" placeholder="K1ABC&#10;JA1*&#10;*/QRP" autocomplete="off"></textarea>
     </section>
     <section class="set-sec" data-sec="display">
       <h3 data-i18n="set.display"></h3>
