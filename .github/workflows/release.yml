@@ -2,7 +2,8 @@ name: Release packages
 
 # Builds the installer packages:
 #   Windows  NSIS installer   octodeck-amd64-installer.exe
-#   macOS    universal .dmg   (unsigned: first start via right-click → Open)
+#   macOS    universal .dmg   (unsigned: first start via right-click → Open);
+#            only for major versions (X.0.0) or with the "macos" box ticked
 #   Linux    AppImage         (GTK4 / WebKitGTK 6.0, e.g. Ubuntu 24.04+, Mint 22+)
 # A tag "vX.Y.Z" builds them with that version and publishes a GitHub
 # release. "Run workflow" with a version (e.g. 0.2.0) does the same and
@@ -26,6 +27,10 @@ on:
         description: "Release version X.Y.Z (creates tag vX.Y.Z); empty = build only"
         required: false
         default: ""
+      macos:
+        description: "Also build the macOS .dmg (automatic for X.0.0)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -34,24 +39,37 @@ env:
   WAILS_VERSION: v3.1.0
 
 jobs:
+  # Which packages to build: Windows and Linux always, macOS for major
+  # versions (X.0.0) or when asked for.
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_MACOS: ${{ inputs.macos }}
+        run: |
+          v="${INPUT_VERSION#v}"
+          [[ -z "$v" && "$GITHUB_REF_TYPE" == "tag" ]] && v="${GITHUB_REF_NAME#v}"
+          win='{"name":"windows","os":"windows-latest","task":"windows:package","files":"bin/*-installer.exe"}'
+          lin='{"name":"linux","os":"ubuntu-24.04","task":"linux:create:appimage","files":"bin/*.AppImage"}'
+          mac='{"name":"macos","os":"macos-latest","task":"darwin:package:universal darwin:create:dmg","files":"bin/*.dmg"}'
+          list="$win,$lin"
+          if [[ "$INPUT_MACOS" == "true" || "$v" =~ ^[0-9]+\.0\.0$ ]]; then
+            list="$list,$mac"
+          fi
+          echo "matrix={\"include\":[$list]}" >> "$GITHUB_OUTPUT"
+          echo "matrix: [$list]"
+
   package:
     name: Package (${{ matrix.name }})
+    needs: plan
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - name: windows
-            os: windows-latest
-            task: windows:package
-            files: bin/*-installer.exe
-          - name: macos
-            os: macos-latest
-            task: darwin:package:universal darwin:create:dmg
-            files: bin/*.dmg
-          - name: linux
-            os: ubuntu-24.04
-            task: linux:create:appimage
-            files: bin/*.AppImage
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
