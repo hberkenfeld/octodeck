@@ -244,6 +244,7 @@ type Decode = {
 const pending = new Map<string, Decode[]>();
 
 function addDecode(d: Decode) {
+  alarmFor(d);
   addNeeded(d);
   const list = pending.get(d.slice);
   if (list) {
@@ -590,6 +591,78 @@ function tickUtc() {
   elUtc.textContent = new Date().toISOString().substring(11, 19) + " UTC";
 }
 
+// ---- Alarms ---------------------------------------------------------------
+// Short tones (Web Audio) for interesting decodes. Each kind has its own
+// melody; the same call and kind sounds again only after repeatMin.
+
+type Alarms = {
+  dxcc: boolean; zone: boolean; year: boolean; bandMode: boolean; call: boolean; dxped: boolean; toMe: boolean;
+  volume: number; repeatMin: number;
+};
+let alarms: Alarms | null = null;
+let audioCtx: AudioContext | null = null;
+const alarmLast = new Map<string, number>();
+
+// Melodies (Hz) per kind, most important first.
+const ALARM_TONES: Record<string, number[]> = {
+  toMe: [1046, 1318, 1046],
+  dxped: [784, 1046, 1318, 1568],
+  dxcc: [880, 1175, 1568],
+  zone: [880, 1175],
+  year: [784, 988],
+  bandMode: [698],
+  call: [587],
+};
+
+function playTones(freqs: number[], volume: number) {
+  try {
+    audioCtx ??= new AudioContext();
+    const t0 = audioCtx.currentTime + 0.02;
+    const gainMax = Math.max(0, Math.min(1, volume / 100)) * 0.3;
+    freqs.forEach((f, i) => {
+      const osc = audioCtx!.createOscillator();
+      const g = audioCtx!.createGain();
+      osc.type = "sine";
+      osc.frequency.value = f;
+      const start = t0 + i * 0.14;
+      g.gain.setValueAtTime(0, start);
+      g.gain.linearRampToValueAtTime(gainMax, start + 0.01);
+      g.gain.linearRampToValueAtTime(0, start + 0.12);
+      osc.connect(g).connect(audioCtx!.destination);
+      osc.start(start);
+      osc.stop(start + 0.13);
+    });
+  } catch {
+    // no audio output available
+  }
+}
+
+// alarmKind returns the most important enabled alarm for a decode, or "".
+function alarmKind(d: Decode, a: Alarms): string {
+  if (a.toMe && isToMe(d.message)) return "toMe";
+  if (d.blocked || d.notForMe) return "";
+  const nw = d.new ?? [];
+  if (a.dxped && d.dxped) return "dxped";
+  if (a.dxcc && nw.includes("dxcc")) return "dxcc";
+  if (a.zone && nw.includes("zone")) return "zone";
+  if (a.year && (nw.includes("dxccYear") || nw.includes("zoneYear"))) return "year";
+  if (a.bandMode && (nw.includes("dxccBand") || nw.includes("dxccMode"))) return "bandMode";
+  if (a.call && (nw.includes("call") || nw.includes("callBand"))) return "call";
+  return "";
+}
+
+function alarmFor(d: Decode) {
+  if (!alarms) return;
+  const kind = alarmKind(d, alarms);
+  if (!kind) return;
+  const key = `${kind}|${callOf(d.message)}|${d.band ?? ""}`;
+  const now = Date.now();
+  const last = alarmLast.get(key);
+  if (last && now - last < Math.max(0, alarms.repeatMin) * 60000) return;
+  alarmLast.set(key, now);
+  playTones(ALARM_TONES[kind], alarms.volume);
+}
+
 // ---- Row context menu (right-click on a decode) -------------------------
 
 const elRowMenu = document.createElement("div");
@@ -674,6 +747,10 @@ async function openSettings(sec = "station") {
   f.autoFreeAnswer.checked = c.tx.autoFreeAnswer ?? true;
   f.fakeSplit.checked = !!c.tx.fakeSplit;
   f.blockList.value = (c.blockList ?? []).join("\n");
+  const al = c.alarms ?? {};
+  for (const k of ["dxcc", "zone", "year", "bandMode", "call", "dxped", "toMe"]) f[`al_${k}`].checked = !!al[k];
+  f.alVolume.value = String(al.volume ?? 60);
+  f.alRepeat.value = String(al.repeatMin ?? 10);
   elMsg.textContent = "";
   dlgSettings.showModal();
 }
@@ -685,6 +762,11 @@ function readForm() {
     ...c,
     language: f.language.value,
     udpLog: f.udpLog.value.trim(),
+    alarms: {
+      dxcc: f.al_dxcc.checked, zone: f.al_zone.checked, year: f.al_year.checked, bandMode: f.al_bandMode.checked,
+      call: f.al_call.checked, dxped: f.al_dxped.checked, toMe: f.al_toMe.checked,
+      volume: Number(f.alVolume.value), repeatMin: Math.max(0, parseInt(f.alRepeat.value, 10) || 0),
+    },
     blockList: f.blockList.value.split(/[\s,;]+/).map((x: string) => x.trim().toUpperCase()).filter(Boolean),
     station: { ...c.station, callsign: f.callsign.value.trim().toUpperCase(), grid: f.grid.value.trim(), continent: f.continent.value },
     radio: { host: f.radioHost.value.trim() },
@@ -720,6 +802,7 @@ async function saveSettings(e: Event) {
     await Service.SaveConfig(cfg as any);
     setLang(cfg.language as Lang);
     applyDisplay(cfg.display);
+    alarms = cfg.alarms as Alarms;
     station = cfg.station;
     showRadio(await Service.RadioState());
     elMsg.textContent = t("settings.saved");
@@ -1155,6 +1238,11 @@ document.querySelectorAll<HTMLElement>("#settings .set-nav button").forEach((b) 
 document.querySelectorAll<HTMLElement>("[data-open-sec]").forEach((b) =>
   b.addEventListener("click", () => openSettings(b.dataset.openSec!)));
 $("btn-settings-cancel").addEventListener("click", () => dlgSettings.close());
+$("btn-alarm-test").addEventListener("click", () => {
+  const f = form.elements as any;
+  const order = ["toMe", "dxped", "dxcc", "zone", "year", "bandMode", "call"].filter((k) => f[`al_${k}`].checked);
+  order.forEach((k, i) => setTimeout(() => playTones(ALARM_TONES[k], Number(f.alVolume.value)), i * 900));
+});
 $("btn-test-wavelog").addEventListener("click", testWavelog);
 $("btn-check-clock").addEventListener("click", checkClock);
 form.addEventListener("submit", saveSettings);
@@ -1368,6 +1456,7 @@ async function init() {
     const cfg = await Service.GetConfig();
     setLang((cfg.language as Lang) || "de");
     applyDisplay(cfg.display);
+    alarms = (cfg as any).alarms as Alarms;
     station = cfg.station;
     inTXLevel.value = String(cfg.tx.levelPct || 90);
     selRule.value = (cfg.tx as any).answerRule || "first";

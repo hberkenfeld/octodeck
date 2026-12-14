@@ -22,6 +22,7 @@ type Config struct {
 	Display  Display `json:"display"`
 	TX       TX      `json:"tx"`
 	Hunt     Hunt    `json:"hunt"`
+	Alarms   Alarms  `json:"alarms"`
 	// UDPLog lists receivers for logged QSOs, one "host:port format" per
 	// line (format n1mm, adif or wsjtx; default n1mm).
 	UDPLog string `json:"udpLog"`
@@ -129,6 +130,7 @@ func Default() Config {
 		TX: TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
 			AnswerRule: "first", QueueMax: 3, QueueExpiryMin: 3},
 		Hunt: Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, BlockMin: 5},
+		Alarms: Alarms{DXCC: true, Zone: true, DXped: true, ToMe: true, Volume: 60, RepeatMin: 10},
 	}
 }
 
@@ -184,4 +186,19 @@ func Save(path string, cfg Config) error {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+// Alarms are the sounds played by the UI for interesting decodes.
+type Alarms struct {
+	DXCC     bool `json:"dxcc"`     // new DXCC entity
+	Zone     bool `json:"zone"`     // new CQ zone
+	Year     bool `json:"year"`     // entity or zone new this year
+	BandMode bool `json:"bandMode"` // entity new on this band or in this mode
+	Call     bool `json:"call"`     // call never worked
+	DXped    bool `json:"dxped"`    // active DXpedition
+	ToMe     bool `json:"toMe"`     // a station calls me
+	Volume   int  `json:"volume"`   // 0-100
+	// RepeatMin: the same call (and reason) sounds again only after this
+	// many minutes.
+	RepeatMin int `json:"repeatMin"`
 }
