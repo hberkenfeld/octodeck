@@ -318,6 +318,7 @@ FT8 needs an accurate clock, within about ±1 s. To check the PC clock against a
 | Keyed, but no power | Close any other program that uses DAX TX (SmartSDR DAX, WSJT-X, JTDX). Check the TX antenna of the slice ("Slice A · ANT1" in the TX bar). Check that the level is high enough. Look at **Radio status**. |
 | Few decodes, DT far from 0 | Check the clock (NTP). Make sure DT correction is on. |
 | A station is not answered | It may be a directed CQ (shown in grey). The call may be on the block list. TX may be enabled on another slice. |
+| No alarm sounds (Linux) | Sound goes through GStreamer. Install `sudo apt install gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-pulseaudio`, restart OctoDeck and press **Settings → Alarms → Test**. |
 | No spots on PSK Reporter | Check Settings → Logger → PSK Reporter. Look for errors in Radio status. The first report goes out about 1 minute after the start, then every 5 minutes. |
 
 ## 16. Files and contact

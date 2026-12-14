@@ -640,6 +640,17 @@ let alarms: Alarms | null = null;
 let audioCtx: AudioContext | null = null;
 const alarmLast = new Map<string, number>();
 
+// Unlock audio on the first user interaction so later alarms are audible.
+function unlockAudio() {
+  try {
+    audioCtx ??= new AudioContext();
+    if (audioCtx.state !== "running") void audioCtx.resume().catch(() => {});
+  } catch {
+    // no audio output available
+  }
+}
+["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, unlockAudio, { capture: true }));
+
 // Melodies (Hz) per kind, most important first.
 const ALARM_TONES: Record<string, number[]> = {
   toMe: [1046, 1318, 1046],
@@ -654,6 +665,9 @@ const ALARM_TONES: Record<string, number[]> = {
 function playTones(freqs: number[], volume: number) {
   try {
     audioCtx ??= new AudioContext();
+    // Autoplay policy (WebKitGTK/WebView2): a context created outside a user
+    // gesture starts "suspended" and stays silent until resumed.
+    if (audioCtx.state !== "running") void audioCtx.resume().catch(() => {});
     const t0 = audioCtx.currentTime + 0.02;
     const gainMax = Math.max(0, Math.min(1, volume / 100)) * 0.3;
     freqs.forEach((f, i) => {

@@ -296,6 +296,7 @@ Die **automatische DT-Korrektur** ist standardmäßig an:
 | PTT geht, aber keine Leistung | Ein anderes Programm (SmartSDR DAX, WSJT-X, JTDX) nutzt DAX TX: beenden. Ist die TX-Antenne der Slice richtig gewählt (Anzeige „Slice A · ANT1“ in der TX-Leiste)? Ist der Pegel hoch genug? Den **Radio-Status** prüfen. |
 | Kaum Dekodierungen, DT weit von 0 | Uhr prüfen (NTP). Die DT-Korrektur muss eingeschaltet sein. |
 | Station wird nicht beantwortet | Ist es ein gerichteter CQ (grau)? Steht das Rufzeichen auf der Sperrliste? Ist TX auf einer anderen Slice aktiv? |
+| Keine Alarmtöne (Linux) | Der Ton läuft über GStreamer. Installieren: `sudo apt install gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-pulseaudio`, dann OctoDeck neu starten und **Einstellungen → Alarme → Test** drücken. |
 | Keine Spots bei PSK Reporter | Einstellungen → Logger → PSK Reporter muss an sein. Im Radio-Status nach Fehlern sehen. Die erste Meldung geht etwa 1 Minute nach dem Start raus, danach alle 5 Minuten. |
 
 ## 16. Dateien und Kontakt

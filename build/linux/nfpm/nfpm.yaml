@@ -29,6 +29,12 @@ depends:
   - libgtk-4-1
   - libwebkitgtk-6.0-4
 
+# Web Audio in WebKitGTK plays through GStreamer (alarm tones)
+recommends:
+  - gstreamer1.0-plugins-base
+  - gstreamer1.0-plugins-good
+  - gstreamer1.0-pulseaudio
+
 # Distribution-specific overrides for different package formats
 overrides:
   # RPM packages for Fedora / RHEL / AlmaLinux / Rocky Linux
