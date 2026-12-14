@@ -898,3 +898,52 @@ func (s *Service) setTXFreq(freqHz float64) error {
 	s.emitTX()
 	return nil
 }
+
+// maxTXHz is the highest TX audio frequency that can be chosen by hand (the
+// signal of up to 83 Hz must fit below 3000 Hz).
+const maxTXHz = 2900
+
+// SetTXFrequency sets the TX audio frequency (click in the band strip or
+// the TX field). A running transmission (CQ or QSO) moves there from its
+// next transmission on; the QSO is logged with the new frequency. Returns
+// the frequency set (rounded to 1 Hz).
+func (s *Service) SetTXFrequency(freqHz float64) (float64, error) {
+	freqHz = math.Round(freqHz)
+	if freqHz < minTXHz || freqHz > maxTXHz {
+		return 0, fmt.Errorf("TX frequency %.0f Hz outside %d–%d Hz", freqHz, minTXHz, maxTXHz)
+	}
+	s.mu.Lock()
+	t := s.tx
+	var msg2 string
+	if t != nil {
+		msg2 = t.state.Message2
+	}
+	s.mu.Unlock()
+	if t == nil {
+		return freqHz, nil // TX off: only the TX field changes
+	}
+	if err := s.setTXFreq(freqHz); err != nil {
+		return 0, err
+	}
+	s.mu.Lock()
+	if s.tx == t && t.state.Message == "" {
+		t.state.FreqHz = freqHz // nothing to send yet: used by the next start
+	}
+	s.mu.Unlock()
+	s.seqMu.Lock()
+	if s.seq != nil {
+		s.seq.freqHz = freqHz
+	}
+	s.seqMu.Unlock()
+	if msg2 != "" {
+		// Multi-answer: the second stream follows the first.
+		s.mu.Lock()
+		t.state.Message2 = ""
+		s.mu.Unlock()
+		if err := s.setTXMessage2(msg2); err != nil {
+			return freqHz, err
+		}
+	}
+	s.emitTX()
+	return freqHz, nil
+}
