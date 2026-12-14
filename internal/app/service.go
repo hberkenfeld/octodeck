@@ -17,6 +17,7 @@ import (
 	"github.com/hberkenfeld/octodeck/internal/decodelog"
 	"github.com/hberkenfeld/octodeck/internal/decoder"
 	"github.com/hberkenfeld/octodeck/internal/flex"
+	"github.com/hberkenfeld/octodeck/internal/lotw"
 	"github.com/hberkenfeld/octodeck/internal/wavelog"
 	"github.com/hberkenfeld/octodeck/internal/worked"
 )
@@ -89,7 +90,8 @@ type Service struct {
 	bg         context.Context            // cancelled by Close
 	bgCancel   context.CancelFunc
 
-	cty atomic.Pointer[cty.DB] // country file
+	cty       atomic.Pointer[cty.DB]     // country file
+	lotwUsers atomic.Pointer[lotw.Users] // LoTW user activity list
 
 	now func() time.Time // wall clock; replaced in tests
 

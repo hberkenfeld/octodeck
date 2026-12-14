@@ -95,6 +95,8 @@ dialog input, dialog select, dialog textarea {
 /* "CQ/73" view filter: hide everything except CQ calls and 73/RR73. */
 .slice.cq-only tbody.slot tr:not(.cq73):not(.tome):not(.own),
 .slice.cq-only tbody.slot tr.worked { display: none; }
+/* "LoTW" view filter: only LoTW users (and our own QSO). */
+.slice.lotw-only tbody.slot tr:not(.lotw):not(.tome):not(.own) { display: none; }
 .slice-filter { display: flex; align-items: center; gap: .2rem; font-size: .75rem; color: var(--muted); cursor: pointer; }
 dialog label.check { display: flex; align-items: center; gap: .4rem; }
 
@@ -165,6 +167,7 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 .badge.b-dxped { background: #7048e8; }
 .slice-band { max-width: 5.5rem; }
 .badge.b-fox { background: #087f5b; }
+.badge.b-lotw { background: #2f9e44; }
 
 /* Header tabs (Betrieb / ADIF) */
 .tabs { display: flex; gap: .25rem; --wails-draggable: no-drag; }

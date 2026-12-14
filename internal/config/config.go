@@ -113,6 +113,10 @@ type Display struct {
 	// CtyAutoUpdate downloads the current country file (cty.dat) from
 	// country-files.com once a week.
 	CtyAutoUpdate bool `json:"ctyAutoUpdate"`
+	// LoTWMaxAgeDays marks stations as LoTW users when their last LoTW
+	// upload is at most this many days old (ARRL user activity list,
+	// downloaded weekly). 0 switches the marks off.
+	LoTWMaxAgeDays int `json:"lotwMaxAgeDays"`
 	// WorkedYear is the year for the "new this year" marks (DX Marathon).
 	// 0 means the current year.
 	WorkedYear int `json:"workedYear"`
@@ -126,10 +130,10 @@ func Default() Config {
 	return Config{
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org"},
-		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true},
+		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true, LoTWMaxAgeDays: 365},
 		TX: TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
 			AnswerRule: "first", QueueMax: 3, QueueExpiryMin: 3},
-		Hunt: Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, BlockMin: 5},
+		Hunt:   Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, BlockMin: 5},
 		Alarms: Alarms{DXCC: true, Zone: true, DXped: true, ToMe: true, Volume: 60, RepeatMin: 10},
 	}
 }

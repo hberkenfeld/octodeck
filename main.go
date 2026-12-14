@@ -63,6 +63,7 @@ func main() {
 	})
 	app.SetFileDialogs(svc, wailsDialogs{wapp})
 	app.StartCtyUpdate(svc)
+	app.StartLoTWUpdate(svc)
 	app.StartWorkedSync(svc)
 	app.StartDXpedUpdate(svc)
 
