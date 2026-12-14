@@ -7,6 +7,7 @@ package main
 import (
 	"embed"
 	"log"
+	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -35,13 +36,24 @@ func init() {
 }
 
 func main() {
-	cfgPath, err := config.Path()
+	// --profile NAME: own settings, log and caches, e.g. for a second
+	// radio (one window per profile).
+	profile, err := config.ProfileArg(os.Args[1:])
+	if err != nil {
+		log.Fatal(err)
+	}
+	cfgPath, err := config.ProfilePath(profile)
 	if err != nil {
 		log.Fatal(err)
 	}
 	svc, err := app.New(cfgPath, nil)
 	if err != nil {
 		log.Fatal(err)
+	}
+	app.SetProfile(svc, profile)
+	title := "OctoDeck"
+	if profile != "" {
+		title += " – " + profile
 	}
 
 	wapp := application.New(application.Options{
@@ -70,7 +82,7 @@ func main() {
 	app.StartDXpedUpdate(svc)
 
 	wapp.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "OctoDeck",
+		Title:            title,
 		Width:            1280,
 		Height:           800,
 		BackgroundColour: application.NewRGB(15, 17, 23),

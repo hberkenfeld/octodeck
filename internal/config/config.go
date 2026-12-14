@@ -7,9 +7,11 @@ package config
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // Config holds all user settings.
@@ -163,11 +165,61 @@ func Dir() (string, error) {
 
 // Path returns the location of the settings file.
 func Path() (string, error) {
+	return ProfilePath("")
+}
+
+// ProfilePath returns the settings file of a profile. Every profile has its
+// own folder (settings, own log, decode logs, caches) below
+// <Dir>/profiles/<name>; "" is the default profile directly in Dir.
+func ProfilePath(profile string) (string, error) {
 	dir, err := Dir()
 	if err != nil {
 		return "", err
 	}
+	if profile != "" {
+		if !ValidProfile(profile) {
+			return "", fmt.Errorf("invalid profile name %q (letters, digits, - and _, up to 32 characters)", profile)
+		}
+		dir = filepath.Join(dir, "profiles", profile)
+	}
 	return filepath.Join(dir, "config.json"), nil
+}
+
+// ValidProfile reports whether name is usable as a profile (and folder)
+// name: 1–32 letters, digits, "-" or "_", starting with a letter or digit.
+func ValidProfile(name string) bool {
+	if name == "" || len(name) > 32 {
+		return false
+	}
+	for i, r := range name {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+		case (r == '-' || r == '_') && i > 0:
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// ProfileArg finds the profile in the command line: --profile NAME,
+// --profile=NAME (also with a single dash). Other arguments are ignored.
+func ProfileArg(args []string) (string, error) {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		for _, p := range []string{"--profile", "-profile"} {
+			if a == p {
+				if i+1 >= len(args) {
+					return "", fmt.Errorf("%s needs a name", p)
+				}
+				return args[i+1], nil
+			}
+			if strings.HasPrefix(a, p+"=") {
+				return strings.TrimPrefix(a, p+"="), nil
+			}
+		}
+	}
+	return "", nil
 }
 
 // Load reads the settings from path. A missing file yields Default().

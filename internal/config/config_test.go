@@ -46,3 +46,38 @@ func TestHuntBlockMigration(t *testing.T) {
 		t.Error("default must be 5 min")
 	}
 }
+
+func TestProfiles(t *testing.T) {
+	for _, n := range []string{"flex2", "FLEX-6700", "a", "remote_1"} {
+		if !ValidProfile(n) {
+			t.Errorf("%q should be valid", n)
+		}
+	}
+	for _, n := range []string{"", "-x", "../x", "a b", "a/b", "ä", "abcdefghijabcdefghijabcdefghijabc"} {
+		if ValidProfile(n) {
+			t.Errorf("%q should be invalid", n)
+		}
+	}
+	def, _ := Path()
+	p, err := ProfilePath("flex2")
+	if err != nil || p != filepath.Join(filepath.Dir(def), "profiles", "flex2", "config.json") {
+		t.Fatalf("%s %v", p, err)
+	}
+	if _, err := ProfilePath("../x"); err == nil {
+		t.Fatal("bad name accepted")
+	}
+	cases := map[string][]string{
+		"flex2": {"octodeck.exe", "--profile", "flex2"},
+		"f2":    {"x", "--profile=f2"},
+		"r":     {"x", "-profile", "r", "--other"},
+		"":      {"x", "--other"},
+	}
+	for want, args := range cases {
+		if got, err := ProfileArg(args[1:]); err != nil || got != want {
+			t.Errorf("%v: %q %v", args, got, err)
+		}
+	}
+	if _, err := ProfileArg([]string{"--profile"}); err == nil {
+		t.Error("missing name accepted")
+	}
+}

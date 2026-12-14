@@ -352,6 +352,25 @@ Important files:
 - monthly decode logs, the country file, the LoTW list and the DXpedition data
 - `wav/` with the slot recordings when **Save slots as WAV files** is on (Settings → Display). Each file holds one slot of one slice (12 kHz, 16 bit, mono), e.g. `wav/2026-12-15/B-20m-FT8-183015.wav`. They are for comparing the decoder with other programs on the same audio. Expect about 85 MB per slice and hour; when the set maximum is reached, OctoDeck deletes the oldest files.
 
+**Several radios: profiles**
+
+One OctoDeck window works with exactly one FLEX. For a second radio, start OctoDeck a second time with its own **profile**. Each profile has its own settings (and so its own radio address), its own log, its own decode logs and its own WAV recordings. Both profiles can log to Wavelog.
+
+To set up a second profile (Windows):
+
+1. Right-click the OctoDeck shortcut → **Copy**, then **Paste**, and name the copy e.g. "OctoDeck FLEX 2".
+2. Right-click the copy → **Properties** → in the **Target** field, add ` --profile flex2` after the program path (after the closing quote):
+   `"C:\Program Files\hamcloud.net\OctoDeck\octodeck.exe" --profile flex2`
+3. Start the copy. The setup wizard opens because the profile is still empty; choose the second radio there.
+
+On Linux and macOS it works the same way: `octodeck --profile flex2`.
+
+- A profile name may contain letters, digits, `-` and `_` (up to 32 characters).
+- Without `--profile`, the default profile starts as before.
+- The window is then called "OctoDeck – flex2" and the status bar shows the profile; its tooltip gives the folder.
+- Profile folders: `%AppData%\octodeck\profiles\<name>` (macOS: `~/Library/Application Support/octodeck/profiles/<name>`, Linux: `~/.config/octodeck/profiles/<name>`).
+- Do not start the same profile twice at the same time, or both windows write to the same files.
+
 **Idea and development:** Holger Berkenfeld, DF1QR – support@hamcloud.net
 
 **Bugs and wishes:** [GitHub Issues](https://github.com/hberkenfeld/octodeck/issues)

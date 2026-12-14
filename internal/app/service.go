@@ -54,6 +54,7 @@ type ClockStatus struct {
 type Service struct {
 	emit       Emitter
 	configPath string
+	profile    string // --profile, "" = default
 
 	mu         sync.Mutex
 	cfg        config.Config

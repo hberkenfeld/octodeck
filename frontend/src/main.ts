@@ -906,6 +906,14 @@ $("btn-wiz-next").addEventListener("click", async () => {
 $("btn-wiz-back").addEventListener("click", () => wizShow(wizStep - 1));
 $("btn-wiz-skip").addEventListener("click", () => dlgWizard.close());
 $("menu-wizard").addEventListener("click", () => openWizard());
+// Profile (--profile): shown in the status bar, the folder as tooltip.
+Promise.all([Service.Profile(), Service.DataFolder()]).then(([p, dir]: [string, string]) => {
+  const el = $("profile");
+  if (!p) return;
+  el.textContent = `${t("profile.label")}: ${p}`;
+  el.title = dir;
+  el.hidden = false;
+}).catch(() => {});
 $("btn-wav-folder").addEventListener("click", () => {
   Service.OpenWAVFolder().catch((err: unknown) => appendLog(`${t("error")}: ${err}`));
 });

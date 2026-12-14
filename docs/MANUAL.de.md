@@ -329,6 +329,24 @@ Wichtige Dateien:
 - `wav\` mit den Slot-Aufnahmen, wenn **Slots als WAV speichern** eingeschaltet ist (Einstellungen → Anzeige). Jede Datei enthält einen Slot einer Slice (12 kHz, 16 Bit, mono), z. B. `wav\2026-12-15\B-20m-FT8-183015.wav`. Die Aufnahmen dienen dazu, den Dekoder mit anderen Programmen auf demselben Audio zu vergleichen. Pro Slice und Stunde fallen etwa 85 MB an; ist die eingestellte Höchstgröße erreicht, löscht OctoDeck die ältesten Dateien.
 - Länderdatei, LoTW-Liste und DXpeditions-Daten
 
+**Mehrere Radios: Profile**
+
+Ein OctoDeck-Fenster arbeitet mit genau einem FLEX. Für ein zweites Radio startest du OctoDeck ein zweites Mal mit einem eigenen **Profil**. Jedes Profil hat eigene Einstellungen (also auch eine eigene Radio-Adresse), ein eigenes Log, eigene Dekodier-Logs und eigene WAV-Aufnahmen. Beide Profile können nach Wavelog loggen.
+
+So richtest du ein zweites Profil ein (Windows):
+1. Rechtsklick auf die OctoDeck-Verknüpfung → **Kopieren**, dann **Einfügen**, und die Kopie z. B. „OctoDeck FLEX 2“ nennen.
+2. Rechtsklick auf die Kopie → **Eigenschaften** → im Feld **Ziel** hinter den Programmpfad (nach dem schließenden Anführungszeichen) ` --profile flex2` anhängen:
+   `"C:\Program Files\hamcloud.net\OctoDeck\octodeck.exe" --profile flex2`
+3. Die Kopie starten. Der Einrichtungsassistent erscheint, weil das Profil noch leer ist; dort das zweite Radio auswählen.
+
+Unter Linux und macOS gilt dasselbe: `octodeck --profile flex2`.
+
+- Der Profilname darf Buchstaben, Ziffern, `-` und `_` enthalten (bis 32 Zeichen).
+- Ohne `--profile` startet das Standardprofil wie bisher.
+- Das Fenster heißt dann „OctoDeck – flex2“, und die Statusleiste zeigt das Profil. Der Tooltip nennt den Ordner.
+- Ordner der Profile: `%AppData%\octodeck\profiles\<name>` (macOS: `~/Library/Application Support/octodeck/profiles/<name>`, Linux: `~/.config/octodeck/profiles/<name>`).
+- Dasselbe Profil nicht zweimal gleichzeitig starten, sonst schreiben beide Fenster in dieselben Dateien.
+
 **Idee und Entwicklung:** Holger Berkenfeld, DF1QR – support@hamcloud.net
 
 **Fehler und Wünsche:** [GitHub Issues](https://github.com/hberkenfeld/octodeck/issues)
