@@ -64,6 +64,7 @@ func main() {
 	app.SetFileDialogs(svc, wailsDialogs{wapp})
 	app.StartCtyUpdate(svc)
 	app.StartLoTWUpdate(svc)
+	app.StartPSKReporter(svc)
 	app.StartWorkedSync(svc)
 	app.StartDXpedUpdate(svc)
 

@@ -458,3 +458,6 @@ func (q *Seq) OnTransmitted() Action {
 	}
 	return Action{}
 }
+
+// IsGrid reports whether s is a 4-character Maidenhead locator (not RR73).
+func IsGrid(s string) bool { return isGrid(s) }

@@ -208,3 +208,13 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 /* Block list */
 .decodes tbody.slot tr.blocked td { color: #59606e; text-decoration: line-through; }
 .row-menu { position: fixed; z-index: 50; }
+
+.psk-bands { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .5rem; }
+
+/* Menu bar: never break labels; the status chips move to a second row on
+   narrow windows instead. */
+.topbar { flex-wrap: wrap; row-gap: .4rem; column-gap: 1rem; }
+.brand, .tabs .tab, .menu-items button, .chip, .status button { white-space: nowrap; }
+.subtitle { white-space: nowrap; }
+.tabs .tab { padding-left: .55rem; padding-right: .55rem; }
+.status { flex-wrap: wrap; justify-content: flex-end; }
