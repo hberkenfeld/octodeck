@@ -51,6 +51,10 @@ type TX struct {
 	// AutoFreeAnswer picks a free TX frequency when starting a QSO by
 	// answering a CQ or a 73/RR73 (double-click, Needed view, auto-hunt).
 	AutoFreeAnswer bool `json:"autoFreeAnswer"`
+	// HoldFreq keeps the TX frequency for CQ and answers (like WSJT-X
+	// "Hold Tx Freq"): AutoFreeCQ and AutoFreeAnswer are not applied. Fox/Hound
+	// still moves to the Fox's frequency after its report.
+	HoldFreq bool `json:"holdFreq"`
 	// AnswerRule picks which caller of our CQ is worked first and orders
 	// the caller queue: "first", "distance" or "strongest".
 	AnswerRule string `json:"answerRule"`
