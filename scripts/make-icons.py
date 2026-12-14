@@ -8,6 +8,7 @@ build/appicon-small.svg (octopus alone). Needs rsvg-convert and Pillow:
   build/darwin/icons.icns       artwork 824/1024 px with Apple's margin
   build/darwin/dmg-file-icon.*  same icon for the .dmg
   frontend/public/logo.svg      header logo (small variant)
+  frontend/public/appicon.svg   start screen / About (full logo)
 
 Run from the repository root:  python3 scripts/make-icons.py
 """
@@ -42,6 +43,7 @@ def main() -> None:
         shutil.copy("build/darwin/icons.icns", "build/darwin/dmg-file-icon.icns")
         mac.save("build/darwin/dmg-file-icon.png")
         shutil.copy(SMALL, "frontend/public/logo.svg")
+        shutil.copy(SRC, "frontend/public/appicon.svg")
 
 
 if __name__ == "__main__":

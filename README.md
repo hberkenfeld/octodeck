@@ -37,6 +37,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | DXpeditions: NG3K ADXO feed (as Wavelog's DX calendar) merged with `data/dxpeditions.json` (frequencies, SuperFox/F&H); "DXped" badge, Needed filter, DXpedition frequencies in the slice band menu | ✅ first version (Hound/SuperFox decoding: #36) |
 | Fox/Hound (WSJT-X FT8 DXpedition Mode) as Hound: DXpedition messages decoded („K1ABC RR73; DA2E <FOX> -08“), Fox detected automatically (badge F/H), call above 1000 Hz, R-report on the Fox's frequency, QSO complete with the Fox's RR73. MSHV multi-stream answers handled in normal mode | ✅ first version |
 | Local ADIF backup of all QSOs | ✅ |
+| Start screen with logo, version and contact (closes after 4 s, click or Esc); again via Settings ▾ → About OctoDeck | ✅ |
 | Light and dark layout: ☀/☾ button in the header, or Settings → Display (dark, light, follow the system) | ✅ |
 | **PSK Reporter**: decoded stations are reported every 5 minutes (like WSJT-X; Settings → Logger, default on, optional antenna); menu **PSK Reporter** shows where you are heard (15 min – 24 h, per band count / farthest / best SNR, distance) on a **world map with the current greyline and sun position** next to the table (click a dot or row to highlight the path), queried at most every 5 minutes | ✅ |
 | Automatic DT correction (like JTDX/MSHV, Settings → Radio & time, default on): the median DT of the decodes (≥ 8 per slot, dead band ±0.15 s) shifts the time used for RX slots and keying in damped steps, up to ±3 s; shown as a chip in the header, resettable | ✅ |
@@ -129,6 +130,10 @@ The **hunting mode** (button „Jagdmodus“ in the Needed panel) calls a needed
 - Directed CQs are never answered when they are not for you (see below).
 - TX moves to the station's slice; the reply goes out on a free frequency (as every answer to a CQ or 73, setting `tx.autoFreeAnswer`). A station is not called again for 5 minutes (setting, `hunt.blockMin`).
 - **Operator present:** hunting stops after 15 minutes without mouse or keyboard activity in OctoDeck (setting, `hunt.idleMin`). HALT/ESC, the TX watchdog, lost RX audio and disconnecting also stop it.
+
+## Contact
+
+Idea and development: Holger Berkenfeld, DF1QR – support@hamcloud.net
 
 ## Third-party data
 

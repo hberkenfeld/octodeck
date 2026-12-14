@@ -675,6 +675,25 @@ function alarmFor(d: Decode) {
   playTones(ALARM_TONES[kind], alarms.volume);
 }
 
+// ---- Start screen / About ----
+let splashTimer: number | undefined;
+function showSplash(autoClose: boolean) {
+  const el = $("splash");
+  el.hidden = false;
+  window.clearTimeout(splashTimer);
+  if (autoClose) splashTimer = window.setTimeout(hideSplash, 4000);
+}
+function hideSplash() {
+  window.clearTimeout(splashTimer);
+  $("splash").hidden = true;
+}
+$("btn-splash-close").addEventListener("click", hideSplash);
+$("splash").addEventListener("click", (e) => { if (e.target === $("splash")) hideSplash(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideSplash(); });
+$("menu-about").addEventListener("click", () => showSplash(false));
+Service.AppVersion().then((v: string) => ($("splash-version").textContent = `${t("splash.version")} ${v}`)).catch(() => {});
+showSplash(true);
+
 // ---- Theme: dark / light / system ----
 let themeSetting = "dark";
 const mqDark = window.matchMedia("(prefers-color-scheme: dark)");

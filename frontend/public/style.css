@@ -288,3 +288,17 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 .psk-table tr.sel td { background: rgba(77,171,247,.15); }
 .map-tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
   padding: .2rem .45rem; font-size: .75rem; white-space: nowrap; z-index: 5; }
+
+/* Start screen / About */
+.splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(5, 10, 20, .72); backdrop-filter: blur(3px); }
+.splash[hidden] { display: none !important; }
+.splash-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 1.6rem 2.4rem 1.4rem;
+  text-align: center; box-shadow: 0 20px 60px var(--shadow); max-width: 420px; animation: splash-in .35s ease-out; }
+.splash-card h1 { font-size: 2rem; letter-spacing: .02em; }
+.splash-version { margin: .2rem 0 .8rem; color: var(--muted); }
+.splash-logo { width: 240px; height: 240px; display: block; margin: 0 auto; filter: drop-shadow(0 8px 24px rgba(0,0,0,.35)); }
+.splash-sub { color: var(--muted); font-size: .85rem; margin: .8rem 0; }
+.splash-credit { margin: .6rem 0; line-height: 1.5; }
+.splash-credit a { color: var(--accent); }
+.splash-license { color: var(--muted); font-size: .75rem; margin: .4rem 0 1rem; }
+@keyframes splash-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
