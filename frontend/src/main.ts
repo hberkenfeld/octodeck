@@ -943,6 +943,14 @@ const selRule = $<HTMLSelectElement>("answer-rule");
 selRule.addEventListener("change", () =>
   Service.SetAnswerRule(selRule.value).catch((err: any) => appendLog(`${t("error")}: ${err}`)),
 );
+const chkHold = $<HTMLInputElement>("tx-hold");
+chkHold.addEventListener("change", async () => {
+  try {
+    await Service.SetHoldFreq(chkHold.checked);
+  } catch (err) {
+    appendLog(`${t("error")}: ${err}`);
+  }
+});
 const chkMulti = $<HTMLInputElement>("multi-answer");
 chkMulti.addEventListener("change", async () => {
   try {
@@ -1183,6 +1191,7 @@ async function init() {
     inTXLevel.value = String(cfg.tx.levelPct || 90);
     selRule.value = (cfg.tx as any).answerRule || "first";
     chkMulti.checked = !!(cfg.tx as any).multiAnswer;
+    chkHold.checked = !!(cfg.tx as any).holdFreq;
     elTXLevelVal.textContent = `${inTXLevel.value} %`;
   });
   setInterval(ageDecodes, 10 * 1000);

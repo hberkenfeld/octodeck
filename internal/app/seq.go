@@ -185,7 +185,8 @@ func (s *Service) Answer(d decoder.Decode, freqHz float64) error {
 			freqHz = 1500
 		}
 	}
-	if p, ok := qso.Parse(d.Message); ok && !strings.EqualFold(p.To, q.MyCall) && (s.GetConfig().TX.AutoFreeAnswer || q.Hound) {
+	cfgTX := s.GetConfig().TX
+	if p, ok := qso.Parse(d.Message); ok && !strings.EqualFold(p.To, q.MyCall) && !cfgTX.HoldFreq && (cfgTX.AutoFreeAnswer || q.Hound) {
 		if f, err := s.freeFrequencyIn(d.Slice, oppositeParity(mode, d.Slot), lo, hi); err == nil {
 			freqHz = f
 		} else {
@@ -220,7 +221,7 @@ func (s *Service) CallCQ(freqHz float64, parity string) error {
 	if err != nil {
 		return err
 	}
-	if s.GetConfig().TX.AutoFreeCQ {
+	if cfg := s.GetConfig().TX; cfg.AutoFreeCQ && !cfg.HoldFreq {
 		if f, err := s.FreeFrequency(t.letter, parity); err == nil {
 			freqHz = f
 		} else {
@@ -535,4 +536,11 @@ func (s *Service) forgetLateReply() {
 	s.lateMu.Lock()
 	s.late = lateReply{}
 	s.lateMu.Unlock()
+}
+
+// SetHoldFreq switches "Hold TX frequency" on or off and saves it.
+func (s *Service) SetHoldFreq(on bool) error {
+	cfg := s.GetConfig()
+	cfg.TX.HoldFreq = on
+	return s.SaveConfig(cfg)
 }
