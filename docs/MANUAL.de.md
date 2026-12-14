@@ -150,7 +150,7 @@ Die TX-Frequenz ändert sich nur in diesen Fällen:
 3. Bei Fox/Hound wechselt OctoDeck auf die Frequenz des Fox.
 4. Du klickst **Frei**, klickst in die Bandleiste oder änderst das TX-Feld.
 
-**Hold** schaltet die beiden Automatiken aus 1. und 2. ab. Die Frequenz bleibt dann fest, wie „Hold Tx Freq“ in WSJT-X.
+**Hold** schaltet die beiden Automatiken aus 1. und 2. ab. Die Frequenz bleibt dann fest.
 
 **Fake-Split** (Einstellungen → Senden & Automatik):
 - Das Sendeaudio liegt immer zwischen 1500 und 2000 Hz.
@@ -190,13 +190,13 @@ Der **Jagdmodus** ruft benötigte Stationen automatisch an, wenn gerade kein QSO
 2. Nach dem Rapport des Fox sendet es den R-Rapport auf dessen Frequenz.
 3. Mit dem RR73 des Fox ist das QSO fertig und wird geloggt. Ein 73 folgt nicht mehr.
 
-**MSHV-Multistream:** Zusammengesetzte Nachrichten wie `K1ABC RR73; DA2E <A33AA> -08` werden auch im normalen Betrieb verarbeitet.
+**Mehrfach-Nachrichten:** Zusammengesetzte Nachrichten wie `K1ABC RR73; DA2E <A33AA> -08` werden auch im normalen Betrieb verarbeitet.
 
 SuperFox-Dekodierung ist noch nicht eingebaut.
 
 ## 8. Mehrfach-Antwort
 
-Mit **Mehrfach (2)** arbeitet OctoDeck während deines CQ den nächsten Anrufer aus der Warteschlange **gleichzeitig** ab, so wie MSHV:
+Mit **Mehrfach (2)** arbeitet OctoDeck während deines CQ den nächsten Anrufer aus der Warteschlange **gleichzeitig** ab:
 - Das zweite QSO läuft auf einem eigenen Signal, 60 Hz über dem ersten, bei FT4 100 Hz.
 - Beide Signale teilen sich die Leistung und senden je 6 dB schwächer.
 - Auf den Standard-Frequenzen (z. B. 14.074) ist Mehrfach-Antwort gesperrt.
@@ -243,7 +243,7 @@ Jedes fertige QSO wird gespeichert:
 
 ## 11. PSK Reporter und Weltkarte
 
-**Melden:** OctoDeck meldet alle gehörten Stationen alle 5 Minuten an [PSK Reporter](https://pskreporter.info), so wie WSJT-X. Abschalten kannst du das unter Einstellungen → Logger. Dort lässt sich auch eine Antenne angeben.
+**Melden:** OctoDeck meldet alle gehörten Stationen alle 5 Minuten an [PSK Reporter](https://pskreporter.info). Abschalten kannst du das unter Einstellungen → Logger. Dort lässt sich auch eine Antenne angeben.
 
 Der Menüpunkt **PSK Reporter** zeigt, **wo du gehört wirst**:
 - **Zeitraum** von 15 Minuten bis 24 Stunden.

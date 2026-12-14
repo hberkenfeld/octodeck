@@ -165,7 +165,7 @@ The TX frequency changes only in these cases:
 3. In Fox/Hound mode, OctoDeck moves to the Fox's frequency.
 4. You click **Free**, click in the band strip, or change the TX field.
 
-**Hold** switches off the automatic gap search of cases 1 and 2. The TX frequency then stays fixed, like "Hold Tx Freq" in WSJT-X.
+**Hold** switches off the automatic gap search of cases 1 and 2. The TX frequency then stays fixed.
 
 **Fake split** (Settings → TX & automation): the TX audio always stays between 1500 and 2000 Hz. OctoDeck makes up the rest with the slice's XIT. This keeps audio harmonics out of the signal.
 
@@ -204,13 +204,13 @@ OctoDeck knows active DXpeditions from two sources: the NG3K calendar and the fi
 2. When the Fox sends your report, OctoDeck sends the R-report on the Fox's frequency.
 3. When the Fox sends RR73, the QSO is complete and OctoDeck logs it. It sends no 73.
 
-**MSHV multi-stream:** compound messages such as `K1ABC RR73; DA2E <A33AA> -08` are also handled in normal operation.
+**Compound messages** such as `K1ABC RR73; DA2E <A33AA> -08` are also handled in normal operation.
 
 SuperFox decoding is not included yet.
 
 ## 8. Multi-answer
 
-With **Multi (2)** switched on, OctoDeck works the next caller from the queue **at the same time** while you call CQ, like MSHV does:
+With **Multi (2)** switched on, OctoDeck works the next caller from the queue **at the same time** while you call CQ:
 
 - The second QSO runs on its own signal, 60 Hz above the first one (100 Hz in FT4).
 - Both signals share the TX power, so each one is 6 dB weaker.
@@ -263,7 +263,7 @@ OctoDeck saves every finished QSO in up to three places:
 
 ## 11. PSK Reporter and world map
 
-OctoDeck reports every station it hears to [PSK Reporter](https://pskreporter.info) every 5 minutes, like WSJT-X does. You can switch this off under Settings → Logger. There you can also enter your antenna.
+OctoDeck reports every station it hears to [PSK Reporter](https://pskreporter.info) every 5 minutes. You can switch this off under Settings → Logger. There you can also enter your antenna.
 
 The **PSK Reporter** menu item shows **where you are heard**:
 
