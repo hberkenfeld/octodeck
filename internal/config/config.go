@@ -122,6 +122,8 @@ type Display struct {
 	// upload is at most this many days old (ARRL user activity list,
 	// downloaded weekly). 0 switches the marks off.
 	LoTWMaxAgeDays int `json:"lotwMaxAgeDays"`
+	// UpdateCheck asks GitHub once a day for a newer OctoDeck release.
+	UpdateCheck bool `json:"updateCheck"`
 	// Theme of the UI: "dark" (default), "light" or "system".
 	Theme string `json:"theme"`
 	// WorkedYear is the year for the "new this year" marks (DX Marathon).
@@ -137,7 +139,7 @@ func Default() Config {
 	return Config{
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org", AutoDT: true},
-		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true, LoTWMaxAgeDays: 365},
+		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true, LoTWMaxAgeDays: 365, UpdateCheck: true},
 		TX: TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
 			AnswerRule: "first", QueueMax: 3, QueueExpiryMin: 3},
 		Hunt:   Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, BlockMin: 5},
