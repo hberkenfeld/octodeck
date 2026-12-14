@@ -143,7 +143,7 @@ func Default() Config {
 		TX: TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
 			AnswerRule: "first", QueueMax: 3, QueueExpiryMin: 3},
 		Hunt:   Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, BlockMin: 5},
-		PSK:    PSK{Enabled: true},
+		PSK:    PSK{Enabled: true, DXpedSpots: true},
 		Alarms: Alarms{DXCC: true, Zone: true, DXped: true, ToMe: true, Volume: 60, RepeatMin: 10},
 	}
 }
@@ -223,4 +223,8 @@ type PSK struct {
 	Enabled bool `json:"enabled"`
 	// Antenna is sent as antennaInformation (optional).
 	Antenna string `json:"antenna"`
+	// DXpedSpots reads the live PSK Reporter feed (MQTT) for the DXpeditions
+	// running today, heard by receivers in our own DXCC entity, into the
+	// Needed list.
+	DXpedSpots bool `json:"dxpedSpots"`
 }

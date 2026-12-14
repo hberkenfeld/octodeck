@@ -214,6 +214,8 @@ canvas.occ { display: block; width: 100%; height: 36px; margin-bottom: 4px; bord
 .needed-list { max-height: 14rem; overflow-y: auto; display: block; }
 .needed-list tr { cursor: pointer; }
 .needed-list tr.top td.msg { color: var(--top-msg); font-weight: 600; }
+.needed-list tr.spot td { font-style: italic; }
+.needed-list tr.spot td.msg { opacity: .85; }
 button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff; }
 
 /* CQ directed at others (CQ NA from EU, CQ DX from our continent) */

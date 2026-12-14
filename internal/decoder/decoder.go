@@ -66,6 +66,11 @@ type Decode struct {
 	LoTW bool `json:"lotw,omitempty"`
 	// Blocked: the sender is on the block list.
 	Blocked bool `json:"blocked,omitempty"`
+	// Spotters: receivers in our DXCC entity that reported this station to
+	// PSK Reporter (only for entries built from spots, not for decodes).
+	Spotters []string `json:"spotters,omitempty"`
+	// RFHz is the spotted RF frequency (entries built from spots).
+	RFHz int64 `json:"rfHz,omitempty"`
 	// DXped is set for a station of a DXpedition running today.
 	DXped bool `json:"dxped,omitempty"`
 	// Fox is set for a station working Fox/Hound (DXpedition messages).

@@ -291,7 +291,7 @@ function resetSlices() {
 type Decode = {
   slice: string; band?: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean;
   country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[]; notForMe?: boolean; blocked?: boolean; lotw?: boolean;
-  dxped?: boolean; fox?: boolean;
+  dxped?: boolean; fox?: boolean; spotters?: string[]; rfHz?: number;
 };
 
 // Decodes of one slot arrive within a few milliseconds. They are collected
@@ -541,23 +541,36 @@ function addNeeded(d: Decode) {
   const table = document.querySelector<HTMLTableElement>("table.needed-list")!;
   const call = callOf(d.message);
   const key = `${call}|${d.band}|${d.mode}`;
-  table.querySelector(`tbody[data-key="${CSS.escape(key)}"]`)?.remove();
+  const spot = !!d.spotters?.length;
+  const prev = table.querySelector<HTMLTableSectionElement>(`tbody[data-key="${CSS.escape(key)}"]`);
+  // An own decode is worth more than a spot: a spot does not replace it
+  // while it is recent.
+  if (spot && prev && !prev.classList.contains("spot-row") && Date.now() - Number(prev.dataset.slot) < DIM_AFTER_MS) return;
+  prev?.remove();
   const body = document.createElement("tbody");
   body.className = "slot needed-row";
   body.dataset.slot = String(new Date(d.slot).getTime());
   body.dataset.key = key;
   body.dataset.call = call;
+  if (spot) body.classList.add("spot-row");
   const tr = document.createElement("tr");
   const time = new Date(d.slot).toISOString().substring(11, 19).replace(/:/g, "");
-  for (const v of [time, `${d.band ?? ""} ${d.mode} · ${d.slice}`, String(d.snr), String(Math.round(d.freqHz)), d.message]) {
+  const where = spot ? t("needed.spotted").replace("{n}", String(d.spotters!.length)) : d.slice;
+  const freq = spot && !d.freqHz ? ((d.rfHz ?? 0) / 1e6).toFixed(3) : String(Math.round(d.freqHz));
+  for (const v of [time, `${d.band ?? ""} ${d.mode} · ${where}`, String(d.snr), freq, d.message]) {
     const td = document.createElement("td");
     td.textContent = v;
     tr.appendChild(td);
   }
   tr.lastElementChild!.classList.add("msg");
   tr.appendChild(countryCell(d));
-  tr.title = t("needed.dblclick");
-  tr.addEventListener("dblclick", () => replyTo(d));
+  if (spot) {
+    tr.classList.add("spot");
+    tr.title = `${t("needed.spotTip")}\n${d.spotters!.join(", ")}`;
+  } else {
+    tr.title = t("needed.dblclick");
+    tr.addEventListener("dblclick", () => replyTo(d));
+  }
   if (reasons.includes("dxcc") || reasons.includes("zone") || d.dxped) tr.classList.add("top");
   body.appendChild(tr);
   insertBySlot(table, body);
@@ -1062,6 +1075,7 @@ async function openSettings(sec = "station") {
   f.blockList.value = (c.blockList ?? []).join("\n");
   f.pskEnabled.checked = !!c.pskReporter?.enabled;
   f.pskAntenna.value = c.pskReporter?.antenna ?? "";
+  f.pskDXpedSpots.checked = !!c.pskReporter?.dxpedSpots;
   const al = c.alarms ?? {};
   for (const k of ["dxcc", "zone", "year", "bandMode", "call", "dxped", "toMe"]) f[`al_${k}`].checked = !!al[k];
   f.alVolume.value = String(al.volume ?? 60);
@@ -1082,7 +1096,7 @@ function readForm() {
       call: f.al_call.checked, dxped: f.al_dxped.checked, toMe: f.al_toMe.checked,
       volume: Number(f.alVolume.value), repeatMin: Math.max(0, parseInt(f.alRepeat.value, 10) || 0),
     },
-    pskReporter: { enabled: f.pskEnabled.checked, antenna: f.pskAntenna.value.trim() },
+    pskReporter: { enabled: f.pskEnabled.checked, antenna: f.pskAntenna.value.trim(), dxpedSpots: f.pskDXpedSpots.checked },
     blockList: f.blockList.value.split(/[\s,;]+/).map((x: string) => x.trim().toUpperCase()).filter(Boolean),
     station: { ...c.station, callsign: f.callsign.value.trim().toUpperCase(), grid: f.grid.value.trim(), continent: f.continent.value },
     radio: { host: f.radioHost.value.trim() },
@@ -1576,6 +1590,7 @@ form.addEventListener("submit", saveSettings);
 Events.On("radio:state", (ev) => showRadio(ev.data as RadioState));
 Events.On("radio:status", (ev) => appendLog(ev.data as string));
 Events.On("decode", (ev) => addDecode(ev.data as Decode));
+Events.On("needed:spot", (ev) => addNeeded(ev.data as Decode));
 Events.On("worked:state", (ev) => showWorked(ev.data as WorkedState));
 Events.On("hunt:state", (ev) => showHunt(ev.data as HuntState));
 Events.On("slice:update", (ev) => {
