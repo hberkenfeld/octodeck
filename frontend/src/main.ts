@@ -822,7 +822,9 @@ function wizShow(step: number) {
   if (wizStep === WIZ_LAST) {
     const f = wf();
     $("wiz-summary").textContent =
-      `${t("settings.callsign")}: ${f.wCall.value.toUpperCase()}\n${t("settings.grid")}: ${f.wGrid.value.toUpperCase() || "—"}\n` +
+      `${t("settings.callsign")}: ${f.wCall.value.toUpperCase()}\n` +
+      (f.wOperator.value.trim() ? `${t("settings.operator")}: ${f.wOperator.value.trim().toUpperCase()}\n` : "") +
+      `${t("settings.grid")}: ${f.wGrid.value.toUpperCase() || "—"}\n` +
       `${t("settings.radioHost")}: ${f.wHost.value || "—"}\nWavelog: ${f.wWlUrl.value || "—"}`;
   }
 }
@@ -832,6 +834,7 @@ function wizCheck(): string {
   const f = wf();
   if (wizStep === 1) {
     if (!CALL_RE.test(f.wCall.value.trim())) return t("wiz.badCall");
+    if (f.wOperator.value.trim() && !CALL_RE.test(f.wOperator.value.trim())) return t("wiz.badOperator");
     if (f.wGrid.value.trim() && !GRID_RE.test(f.wGrid.value.trim())) return t("wiz.badGrid");
   }
   return "";
@@ -843,6 +846,7 @@ async function openWizard() {
   f.wLanguage.value = c.language || "de";
   f.wTheme.value = c.display?.theme || "dark";
   f.wCall.value = c.station?.callsign ?? "";
+  f.wOperator.value = c.station?.operator ?? "";
   f.wGrid.value = c.station?.grid ?? "";
   f.wHost.value = c.radio?.host ?? "";
   f.wWlUrl.value = c.wavelog?.url ?? "";
@@ -858,7 +862,7 @@ function wizConfig(c: any) {
   return {
     ...c,
     language: f.wLanguage.value,
-    station: { ...c.station, callsign: f.wCall.value.trim().toUpperCase(), grid: f.wGrid.value.trim().toUpperCase() },
+    station: { ...c.station, callsign: f.wCall.value.trim().toUpperCase(), operator: f.wOperator.value.trim().toUpperCase(), grid: f.wGrid.value.trim().toUpperCase() },
     radio: { ...c.radio, host: f.wHost.value.trim() },
     wavelog: { ...c.wavelog, url: f.wWlUrl.value.trim(), apiKey: f.wWlKey.value.trim(), stationProfileId: f.wWlStation.value.trim() },
     display: { ...c.display, theme: f.wTheme.value },
@@ -872,6 +876,7 @@ async function wizFinish() {
   setLang(cfg.language as Lang);
   applyTheme(cfg.display.theme);
   station = cfg.station;
+  showOperator();
   dlgWizard.close();
   if (wf().wConnect.checked && cfg.radio.host) {
     try {
@@ -914,6 +919,7 @@ Promise.all([Service.Profile(), Service.DataFolder()]).then(([p, dir]: [string, 
   el.title = dir;
   el.hidden = false;
 }).catch(() => {});
+$("btn-operator").addEventListener("click", () => openSettings("station"));
 $("btn-wav-folder").addEventListener("click", () => {
   Service.OpenWAVFolder().catch((err: unknown) => appendLog(`${t("error")}: ${err}`));
 });
@@ -1059,6 +1065,7 @@ async function openSettings(sec = "station") {
   const f = form.elements as any;
   f.language.value = c.language;
   f.callsign.value = c.station.callsign;
+  f.operator.value = c.station.operator ?? "";
   f.grid.value = c.station.grid;
   f.continent.value = c.station.continent ?? "";
   f.radioHost.value = c.radio.host;
@@ -1113,7 +1120,7 @@ function readForm() {
     },
     pskReporter: { enabled: f.pskEnabled.checked, antenna: f.pskAntenna.value.trim(), dxpedSpots: f.pskDXpedSpots.checked },
     blockList: f.blockList.value.split(/[\s,;]+/).map((x: string) => x.trim().toUpperCase()).filter(Boolean),
-    station: { ...c.station, callsign: f.callsign.value.trim().toUpperCase(), grid: f.grid.value.trim(), continent: f.continent.value },
+    station: { ...c.station, callsign: f.callsign.value.trim().toUpperCase(), operator: f.operator.value.trim().toUpperCase(), grid: f.grid.value.trim(), continent: f.continent.value },
     radio: { host: f.radioHost.value.trim() },
     wavelog: {
       ...c.wavelog,
@@ -1155,6 +1162,7 @@ async function saveSettings(e: Event) {
     applyTheme((cfg.display as any).theme);
     alarms = cfg.alarms as Alarms;
     station = cfg.station;
+    showOperator();
     showRadio(await Service.RadioState());
     elMsg.textContent = t("settings.saved");
     dlgSettings.close();
@@ -1393,7 +1401,16 @@ const elTXLevelVal = $("tx-level-val");
 let txEnabled = false;
 let txSlice = "";
 let cqActive = false; // calling CQ (with auto-sequence) on txSlice
-let station = { callsign: "", grid: "" };
+let station: { callsign: string; grid: string; operator?: string } = { callsign: "", grid: "" };
+
+// Operator chip in the status bar: shown when an operator call is set
+// that differs from the call used on the air (special event, club call).
+function showOperator() {
+  const el = $<HTMLButtonElement>("btn-operator");
+  const op = (station.operator ?? "").trim().toUpperCase();
+  el.hidden = !op || op === station.callsign.toUpperCase();
+  el.textContent = `${station.callsign.toUpperCase()} · OP ${op}`;
+}
 
 // Marks the TX slice panel and the CQ button of the slice calling CQ.
 function refreshTXSlices() {
@@ -1958,6 +1975,7 @@ async function init() {
     applyTheme((cfg.display as any).theme);
     alarms = (cfg as any).alarms as Alarms;
     station = cfg.station;
+    showOperator();
     inTXLevel.value = String(cfg.tx.levelPct || 90);
     selRule.value = (cfg.tx as any).answerRule || "first";
     chkMulti.checked = !!(cfg.tx as any).multiAnswer;

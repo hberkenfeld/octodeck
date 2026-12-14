@@ -20,6 +20,9 @@ func (s *Service) sendUDPLog(q wavelog.QSO) {
 	if q.StationCallsign == "" {
 		q.StationCallsign = cfg.Station.Callsign
 	}
+	if q.Operator == "" {
+		q.Operator = cfg.Station.Operator
+	}
 	if q.MyGridsquare == "" {
 		q.MyGridsquare = cfg.Station.Grid
 	}

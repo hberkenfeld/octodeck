@@ -20,7 +20,8 @@ type QSO struct {
 	TimeOff         time.Time
 	RSTSent         string
 	RSTRcvd         string
-	StationCallsign string
+	StationCallsign string // call used on the air
+	Operator        string // operator's own call (ADIF OPERATOR), optional
 	MyGridsquare    string
 	TxPower         string
 	Comment         string
@@ -106,6 +107,11 @@ func (q QSO) ADIF() string {
 	field(&sb, "rst_sent", q.RSTSent)
 	field(&sb, "rst_rcvd", q.RSTRcvd)
 	field(&sb, "station_callsign", strings.ToUpper(q.StationCallsign))
+	// OPERATOR only together with STATION_CALLSIGN: alone it would mean
+	// that the operator's call was used on the air (ADIF 2.1.5 and later).
+	if q.StationCallsign != "" {
+		field(&sb, "operator", strings.ToUpper(strings.TrimSpace(q.Operator)))
+	}
 	field(&sb, "my_gridsquare", q.MyGridsquare)
 	field(&sb, "tx_pwr", q.TxPower)
 	field(&sb, "comment", q.Comment)

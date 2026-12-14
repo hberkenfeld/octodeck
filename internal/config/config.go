@@ -86,7 +86,12 @@ type TX struct {
 }
 
 type Station struct {
+	// Callsign is the call used on the air (also a special event or club
+	// call); it goes into the messages and into ADIF STATION_CALLSIGN.
 	Callsign string `json:"callsign"`
+	// Operator is the operator's own call (ADIF OPERATOR), e.g. when
+	// operating a special event or club call. Empty: not logged.
+	Operator string `json:"operator"`
 	Grid     string `json:"grid"`
 	// Continent overrides the continent derived from the callsign (e.g. for
 	// portable operation abroad): "EU", "NA", ... Empty: automatic.

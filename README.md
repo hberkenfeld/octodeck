@@ -21,6 +21,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | FlexRadio connection via SmartSDR TCP API | ✅ connect, slice status |
 | Audio via network streams (VITA-49), no DAX driver | ✅ RX |
 | Multi-slice decoding (up to 8 slices on a FLEX-6700) | ✅ |
+| Special event / club calls: separate operator call, logged as ADIF `OPERATOR` next to `STATION_CALLSIGN` (Wavelog, own log, UDP) | ✅ |
 | MSHV-style special messages (FT8): `K1ABC RR73; W9XYZ <ME> -12` ends a QSO and starts the next queued caller in one transmission (default on) | ✅ |
 | Several radios: one window per radio with `--profile NAME` (own settings, log and caches per profile; see the manual, chapter 16) | ✅ |
 | FT8, FT4 decoding | ✅ ft8_lib + own multi-pass signal subtraction: 82 % of WSJT-X decodes on a busy band (ft8_lib alone: 64 %) |

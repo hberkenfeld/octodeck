@@ -237,10 +237,14 @@ func n1mmXML(q wavelog.QSO, x Extra) []byte {
 	}
 	f := q.FreqHz / 10
 	mode := q.Mode
+	op := strings.ToUpper(strings.TrimSpace(q.Operator))
+	if op == "" {
+		op = strings.ToUpper(q.StationCallsign)
+	}
 	c := n1mmContact{
 		App: "OctoDeck", ContestName: "DXCC", Timestamp: t.UTC().Format("2006-01-02 15:04:05"),
 		MyCall: strings.ToUpper(q.StationCallsign), Band: n1mmBand(q.FreqHz), RxFreq: f, TxFreq: f,
-		Operator: strings.ToUpper(q.StationCallsign), Mode: mode, Call: strings.ToUpper(q.Call),
+		Operator: op, Mode: mode, Call: strings.ToUpper(q.Call),
 		CountryPrefix: x.Country, Continent: x.Continent, StationPrefix: strings.ToUpper(q.StationCallsign),
 		Snt: q.RSTSent, Rcv: q.RSTRcvd, GridSquare: q.Gridsquare, Comment: q.Comment, Power: q.TxPower,
 		Zone: x.CQZone, RadioNr: 1, Run1Run2: 1, RadioIntf: 1, IsOriginal: "True", StationName: host,
