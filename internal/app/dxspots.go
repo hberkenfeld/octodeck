@@ -10,6 +10,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -315,7 +316,7 @@ func (s *Service) emitSpot(a spotAgg) {
 	sort.Strings(rx)
 	audio := 0.0
 	if b, ok := findBand(a.band); ok && b.freq(mode) > 0 {
-		if off := float64(a.rfHz) - b.freq(mode)*1e6; off > 0 && off < 4000 {
+		if off := math.Round(float64(a.rfHz) - b.freq(mode)*1e6); off > 0 && off < 4000 {
 			audio = off
 		}
 	}
