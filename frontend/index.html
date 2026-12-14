@@ -26,6 +26,7 @@
         <button id="menu-impexp" data-i18n="tab.impexp" data-i18n-title="tip.menuImpexp"></button>
       </div>
     </div>
+    <button id="tab-psk" class="tab" data-i18n="tab.psk" data-i18n-title="tip.tabPsk"></button>
     <div class="menu">
       <button id="tab-settings" class="tab" data-i18n-title="tip.settings"><span data-i18n="settings.title"></span> ▾</button>
       <div id="menu-settings" class="menu-items" hidden>
@@ -126,6 +127,30 @@
     <p class="hint" data-i18n="log.hint"></p>
     <button id="btn-log-clear" data-i18n="log.clear" data-i18n-title="tip.logClear"></button>
     <pre id="radio-log" class="mono"></pre>
+  </section>
+</main>
+
+<main id="view-psk" class="logbook-view" hidden>
+  <section>
+    <h2 data-i18n="psk.title"></h2>
+    <div class="logbook-bar">
+      <label data-i18n-title="tip.pskPeriod"><span data-i18n="psk.period"></span>
+        <select id="psk-period">
+          <option value="15">15 min</option><option value="60" selected>1 h</option>
+          <option value="360">6 h</option><option value="1440">24 h</option>
+        </select>
+      </label>
+      <button id="btn-psk-refresh" data-i18n="logbook.refresh" data-i18n-title="tip.pskRefresh"></button>
+      <span id="psk-status" class="hint"></span>
+    </div>
+    <div id="psk-bands" class="psk-bands"></div>
+    <table class="decodes logbook mono">
+      <thead><tr>
+        <th data-i18n="logbook.time"></th><th data-i18n="psk.receiver"></th><th data-i18n="logbook.grid"></th>
+        <th>km</th><th data-i18n="logbook.band"></th><th data-i18n="logbook.freq"></th><th>SNR</th><th data-i18n="logbook.mode"></th>
+      </tr></thead>
+      <tbody id="psk-body"></tbody>
+    </table>
   </section>
 </main>
 
@@ -232,6 +257,8 @@
       <label><span data-i18n="settings.workedStations"></span><input name="workedStations" placeholder="1, 3" autocomplete="off"/></label>
       <label><span data-i18n="settings.workedYear"></span><input name="workedYear" type="number" min="0" max="2100" step="1"/></label>
       <label class="check"><input name="workedConfirmed" type="checkbox"/><span data-i18n="settings.workedConfirmed"></span></label>
+      <label class="check"><input name="pskEnabled" type="checkbox"/><span data-i18n="settings.pskEnabled"></span></label>
+      <label><span data-i18n="settings.pskAntenna"></span><input name="pskAntenna" placeholder="DX Commander, 100 W" autocomplete="off"/></label>
       <div class="actions">
         <button type="button" id="btn-test-wavelog" data-i18n="settings.testWavelog" data-i18n-title="tip.testWavelog"></button>
         <button type="button" id="btn-test-udp" data-i18n="settings.testUdp" data-i18n-title="tip.testUdp"></button>

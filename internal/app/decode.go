@@ -379,6 +379,7 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 	s.markBlocked(res)
 	s.markLoTW(res)
 	s.markWorked(res, dial)
+	s.reportSpots(res, dial)
 	for i := range res {
 		res[i].Slice = r.letter
 		emit(EventDecode, res[i])

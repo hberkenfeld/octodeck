@@ -760,6 +760,8 @@ async function openSettings(sec = "station") {
   f.autoFreeAnswer.checked = c.tx.autoFreeAnswer ?? true;
   f.fakeSplit.checked = !!c.tx.fakeSplit;
   f.blockList.value = (c.blockList ?? []).join("\n");
+  f.pskEnabled.checked = !!c.pskReporter?.enabled;
+  f.pskAntenna.value = c.pskReporter?.antenna ?? "";
   const al = c.alarms ?? {};
   for (const k of ["dxcc", "zone", "year", "bandMode", "call", "dxped", "toMe"]) f[`al_${k}`].checked = !!al[k];
   f.alVolume.value = String(al.volume ?? 60);
@@ -780,6 +782,7 @@ function readForm() {
       call: f.al_call.checked, dxped: f.al_dxped.checked, toMe: f.al_toMe.checked,
       volume: Number(f.alVolume.value), repeatMin: Math.max(0, parseInt(f.alRepeat.value, 10) || 0),
     },
+    pskReporter: { enabled: f.pskEnabled.checked, antenna: f.pskAntenna.value.trim() },
     blockList: f.blockList.value.split(/[\s,;]+/).map((x: string) => x.trim().toUpperCase()).filter(Boolean),
     station: { ...c.station, callsign: f.callsign.value.trim().toUpperCase(), grid: f.grid.value.trim(), continent: f.continent.value },
     radio: { host: f.radioHost.value.trim() },
@@ -1316,17 +1319,19 @@ async function step(name: string, f: () => Promise<void> | void) {
 
 
 // ---- Menu bar: Operate | Logbook ▾ (Logbook, Import/Export) | Radio status ----
-type View = "operate" | "logbook" | "adif" | "radio";
+type View = "operate" | "logbook" | "adif" | "radio" | "psk";
 let currentView: View = "operate";
 const elMenuLog = $("menu-log");
 function showView(v: View) {
   currentView = v;
-  for (const id of ["operate", "logbook", "adif", "radio"] as View[]) {
+  for (const id of ["operate", "logbook", "adif", "radio", "psk"] as View[]) {
     $(`view-${id}`).hidden = id !== v;
   }
   $("tab-operate").classList.toggle("active", v === "operate");
   $("tab-log").classList.toggle("active", v === "logbook" || v === "adif");
   $("tab-radio").classList.toggle("active", v === "radio");
+  $("tab-psk").classList.toggle("active", v === "psk");
+  if (v === "psk") refreshPSK();
   elMenuLog.hidden = true;
   if (v === "adif") refreshADIF();
   if (v === "logbook") refreshLogbook();
@@ -1338,6 +1343,7 @@ function showView(v: View) {
 }
 $("tab-operate").addEventListener("click", () => showView("operate"));
 $("tab-radio").addEventListener("click", () => showView("radio"));
+$("tab-psk").addEventListener("click", () => showView("psk"));
 // Drop-down menus in the menu bar: the button toggles its list, any click
 // elsewhere closes all.
 function closeMenus() {
@@ -1361,6 +1367,69 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeMenus();
 });
 $("btn-log-clear").addEventListener("click", () => (elLog.textContent = ""));
+
+// ---- PSK Reporter view: where am I heard ----
+type HeardEntry = { time: string; receiver: string; locator: string; distKm: number; band: string; freqMHz: number; mode: string; snr?: number };
+type HeardState = { reports: HeardEntry[] | null; fetched: string; cached: boolean; sent: number; sendErr: string; enabled: boolean; callsign: string };
+const selPSKPeriod = $<HTMLSelectElement>("psk-period");
+let pskTimer: number | undefined;
+
+async function refreshPSK() {
+  const status = $("psk-status");
+  status.textContent = t("psk.loading");
+  let st: HeardState;
+  try {
+    st = (await Service.PSKHeard(Number(selPSKPeriod.value))) as any;
+  } catch (err) {
+    status.textContent = `${t("error")}: ${err}`;
+    return;
+  }
+  const rows = st.reports ?? [];
+  const up = st.enabled ? `${t("psk.sent")}: ${st.sent}${st.sendErr ? ` (${t("error")}: ${st.sendErr})` : ""}` : t("psk.off");
+  status.textContent = `${st.callsign}: ${rows.length} ${t("psk.reports")} · ${t("psk.asOf")} ${fmtUTC(st.fetched)}${st.cached ? ` (${t("psk.cached")})` : ""} · ${up}`;
+  // Per band: count, farthest, best SNR.
+  const bands = new Map<string, { n: number; far: number; farCall: string; best?: number }>();
+  for (const r of rows) {
+    const b = bands.get(r.band) ?? { n: 0, far: 0, farCall: "" };
+    b.n++;
+    if (r.distKm > b.far) { b.far = r.distKm; b.farCall = r.receiver; }
+    if (r.snr !== undefined && (b.best === undefined || r.snr > b.best)) b.best = r.snr;
+    bands.set(r.band, b);
+  }
+  const elBands = $("psk-bands");
+  elBands.replaceChildren();
+  for (const [band, b] of Array.from(bands.entries()).sort()) {
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    chip.textContent = `${band}: ${b.n} · ${t("psk.farthest")} ${b.far.toLocaleString()} km (${b.farCall})${b.best !== undefined ? ` · ${t("psk.best")} ${b.best} dB` : ""}`;
+    elBands.appendChild(chip);
+  }
+  const body = $("psk-body");
+  body.replaceChildren();
+  if (rows.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 8;
+    td.className = "empty";
+    td.textContent = t("psk.none");
+    tr.appendChild(td);
+    body.appendChild(tr);
+  }
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+    for (const c of [r.time.substring(11, 16), r.receiver, r.locator, r.distKm ? r.distKm.toLocaleString() : "", r.band, r.freqMHz.toFixed(6), r.snr !== undefined ? String(r.snr) : "", r.mode]) {
+      const td = document.createElement("td");
+      td.textContent = c;
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+  // While the view is open it refreshes itself (PSK Reporter: at most every 5 min).
+  window.clearTimeout(pskTimer);
+  pskTimer = window.setTimeout(() => { if (currentView === "psk") refreshPSK(); }, 5 * 60 * 1000 + 5000);
+}
+selPSKPeriod.addEventListener("change", refreshPSK);
+$("btn-psk-refresh").addEventListener("click", refreshPSK);
 
 // ---- Logbook view ----
 type LogbookEntry = {

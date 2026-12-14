@@ -9,7 +9,8 @@ v="${v#v}"
 cd "$(dirname "$0")/.."
 old=$(sed -n 's/^  version: "\(.*\)".*/\1/p' build/config.yml)
 for f in build/config.yml build/darwin/Info.plist build/linux/nfpm/nfpm.yaml \
-         build/windows/info.json build/windows/wails.exe.manifest build/windows/nsis/wails_tools.nsh; do
+         build/windows/info.json build/windows/wails.exe.manifest build/windows/nsis/wails_tools.nsh \
+         internal/app/version.go; do
   perl -pi -e "s/\\b\Q$old\E\\b/$v/g" "$f"
 done
 for f in build/windows/msix/app_manifest.xml build/windows/msix/template.xml; do

@@ -23,6 +23,7 @@ type Config struct {
 	TX       TX      `json:"tx"`
 	Hunt     Hunt    `json:"hunt"`
 	Alarms   Alarms  `json:"alarms"`
+	PSK      PSK     `json:"pskReporter"`
 	// UDPLog lists receivers for logged QSOs, one "host:port format" per
 	// line (format n1mm, adif or wsjtx; default n1mm).
 	UDPLog string `json:"udpLog"`
@@ -138,6 +139,7 @@ func Default() Config {
 		TX: TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
 			AnswerRule: "first", QueueMax: 3, QueueExpiryMin: 3},
 		Hunt:   Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, BlockMin: 5},
+		PSK:    PSK{Enabled: true},
 		Alarms: Alarms{DXCC: true, Zone: true, DXped: true, ToMe: true, Volume: 60, RepeatMin: 10},
 	}
 }
@@ -209,4 +211,12 @@ type Alarms struct {
 	// RepeatMin: the same call (and reason) sounds again only after this
 	// many minutes.
 	RepeatMin int `json:"repeatMin"`
+}
+
+// PSK configures PSK Reporter (pskreporter.info).
+type PSK struct {
+	// Enabled sends the decoded stations to PSK Reporter (every 5 min).
+	Enabled bool `json:"enabled"`
+	// Antenna is sent as antennaInformation (optional).
+	Antenna string `json:"antenna"`
 }

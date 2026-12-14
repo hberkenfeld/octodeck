@@ -18,6 +18,7 @@ import (
 	"github.com/hberkenfeld/octodeck/internal/decoder"
 	"github.com/hberkenfeld/octodeck/internal/flex"
 	"github.com/hberkenfeld/octodeck/internal/lotw"
+	"github.com/hberkenfeld/octodeck/internal/pskreporter"
 	"github.com/hberkenfeld/octodeck/internal/wavelog"
 	"github.com/hberkenfeld/octodeck/internal/worked"
 )
@@ -66,6 +67,8 @@ type Service struct {
 	transmit   map[string]string            // last "transmit" status values
 	daxTX      map[uint32]daxTXStream       // DAX TX streams of all clients
 	dialogs    FileDialogs                  // native file dialogs (set by main)
+	psk        *pskreporter.Reporter        // PSK Reporter uploads (nil = not started)
+	pskHeard   pskHeardCache                // last "where am I heard" query
 	txFiltOrig string                       // user's TX filter "lo,hi" before narrowing
 	txFiltLast string                       // last narrow filter OctoDeck set
 
