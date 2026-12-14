@@ -253,7 +253,12 @@ Der Menüpunkt **PSK Reporter** zeigt, **wo du gehört wirst**:
   - Deine Station als rotes Dreieck.
   - Großkreis-Pfade zu den Empfängern.
   - Der aktuelle **Sonnenstand**, Tag und Nacht sowie die **Greyline** als goldener Saum.
-- **Bedienung:** Ein Klick auf einen Punkt oder eine Tabellenzeile hebt den Pfad hervor.
+  - Landesgrenzen (gestrichelt) und, ab Zoomstufe 2, Städte. Je weiter du hineinzoomst, desto mehr Städte erscheinen; Hauptstädte sind als Quadrat markiert.
+- **Bedienung:**
+  - Ein Klick auf einen Punkt oder eine Tabellenzeile hebt den Pfad hervor.
+  - **Zoomen** mit dem Mausrad (um die Mausposition), per Doppelklick oder mit **+**/**−** oben rechts in der Karte. **⤢** zeigt wieder die ganze Welt.
+  - **Verschieben** durch Ziehen mit der Maus.
+  - Die Karte funktioniert ohne Internetverbindung; alle Kartendaten sind im Programm enthalten.
 
 PSK Reporter bittet, höchstens alle 5 Minuten abzufragen. Dazwischen zeigt OctoDeck die letzte Antwort.
 

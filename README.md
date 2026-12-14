@@ -140,7 +140,7 @@ Idea and development: Holger Berkenfeld, DF1QR – support@hamcloud.net
 ## Third-party data
 
 - `internal/cty/cty.dat`: country file by AD1C (see `internal/cty/README.md`).
-- `frontend/src/world-land.json`: land outlines from world-atlas (ISC) / Natural Earth (public domain), see `frontend/src/world-LICENSE.txt`.
+- `frontend/src/world-land.json`, `world-borders.json`, `world-cities.json`: land outlines and country borders from world-atlas (ISC), cities from Natural Earth populated places (public domain), built with `scripts/make-map-data.mjs`; see `frontend/src/world-LICENSE.txt`.
 
 ## Troubleshooting: keyed but no power
 

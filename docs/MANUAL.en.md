@@ -274,7 +274,12 @@ The **PSK Reporter** menu item shows **where you are heard**:
   - your station as a red triangle
   - great-circle paths to the receivers
   - the current **sun position**, day and night, and the **greyline** as a golden edge
-- Click a dot or a table row to highlight its path.
+  - country borders (dashed) and, from zoom level 2, cities. The further you zoom in, the more cities appear; capitals are shown as squares.
+- **Using the map:**
+  - Click a dot or a table row to highlight its path.
+  - **Zoom** with the mouse wheel (around the mouse pointer), by double-clicking or with **+**/**−** at the top right of the map. **⤢** shows the whole world again.
+  - **Move** the map by dragging it with the mouse.
+  - The map works without an internet connection; all map data is built into the program.
 
 PSK Reporter asks programs to query at most once every 5 minutes. Between queries, OctoDeck shows the last answer.
 

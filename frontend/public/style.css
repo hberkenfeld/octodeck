@@ -31,6 +31,8 @@
   --map-coast: #5f86ad;
   --map-grid: rgba(255,255,255,.07);
   --map-path: rgba(120,200,255,.22);
+  --map-border: rgba(160,190,220,.55);
+  --map-city: #e6edf5;
   color-scheme: dark;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
@@ -69,6 +71,8 @@
   --map-coast: #8e9aa8;
   --map-grid: rgba(0,40,80,.08);
   --map-path: rgba(20,90,170,.3);
+  --map-border: rgba(90,80,70,.55);
+  --map-city: #1d2733;
   color-scheme: light;
 }
 
@@ -282,6 +286,9 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 .psk-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 1rem; align-items: start; }
 @media (max-width: 1100px) { .psk-layout { grid-template-columns: 1fr; } }
 .psk-map-wrap { position: relative; }
+.map-zoom { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
+.map-zoom button { width: 28px; height: 28px; padding: 0; font-size: 16px; line-height: 1; opacity: .85; }
+.map-zoom button:hover { opacity: 1; }
 .psk-map { display: block; width: 100%; aspect-ratio: 360 / 146; border: 1px solid var(--border); border-radius: 8px; }
 .psk-table-wrap { max-height: calc(100vh - 230px); overflow-y: auto; }
 .psk-table tr { cursor: pointer; }
