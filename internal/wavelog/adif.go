@@ -14,7 +14,7 @@ import (
 type QSO struct {
 	Call            string
 	Gridsquare      string
-	Mode            string // OctoDeck mode name: "FT8", "FT4", "MSK144"
+	Mode            string // OctoDeck mode name: "FT8", "FT4"
 	FreqHz          int64  // dial + audio offset, in Hz
 	TimeOn          time.Time
 	TimeOff         time.Time

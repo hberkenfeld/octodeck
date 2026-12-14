@@ -2,7 +2,7 @@
 
 # OctoDeck
 
-**Cross-platform FT8/FT4/MSK144 client for FlexRadio – native SmartSDR API, multi-slice decoding and direct Wavelog logging. No DAX, no virtual audio cables.**
+**Cross-platform FT8/FT4 client for FlexRadio – native SmartSDR API, multi-slice decoding and direct Wavelog logging. No DAX, no virtual audio cables.**
 
 > ⚠️ **Status:** Early version (0.1) – in use on air at DA2E, expect rough edges.
 
@@ -49,7 +49,6 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | **Hold** (TX bar, like WSJT-X “Hold Tx Freq”): CQ and answers keep the TX frequency, the auto-free settings are not applied; Fox/Hound still moves to the Fox's frequency. Without Hold the TX frequency only changes when CQ is started, a new QSO is started by answering (double-click, Needed list, hunting mode), on Fox/Hound, or with “Free” – never between CQ repeats. | ✅ |
 | Menu bar **Operate · Logbook ▾ (Logbook, Import/Export) · Radio status**; Logbook view of all QSOs logged with OctoDeck (filter by call, band, mode, country, date); radio status log in its own view with a counter for new messages; tooltips on all buttons and controls (DE/EN) | ✅ |
 | Import/Export: import an ADIF file for worked-before (without Wavelog; duplicates skipped), export OctoDeck's QSOs as ADIF – new since the last export, a date range or all, optionally with the imported QSOs | ✅ |
-| MSK144 | ⏳ planned |
 | Multi-answer (MSHV style): second caller of a CQ on its own stream, 2 streams at −6 dB each, not on the standard frequencies (switch, default off) | ✅ first version |
 | Direct Wavelog logging via API | ✅ |
 | Clock check (NTP offset, warning) | ✅ |
@@ -65,8 +64,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | MVP | FLEX connection, one slice, FT8 decoding, manual QSO, Wavelog logging |
 | 1 | Multi-slice, FT4, auto-sequencing |
 | 2 | Multi-answer ✓, filters ✓, worked-before ✓, packages for all platforms ✓ |
-| 3 | MSK144 |
-| Later | FT2, further modes |
+| Later | Contest modes, SuperFox |
 
 ## Tech stack
 
@@ -195,4 +193,4 @@ Holger Berkenfeld, DF1QR / DA2E
 
 ### Kurz auf Deutsch
 
-OctoDeck ist ein plattformübergreifender FT8/FT4/MSK144-Client für FlexRadio. Er nutzt die SmartSDR-API direkt, dekodiert mehrere Slices gleichzeitig und loggt direkt in Wavelog. DAX und virtuelle Audiokabel braucht er nicht. Die Oberfläche gibt es auf Deutsch und Englisch. Das Projekt befindet sich in einer frühen Entwicklungsphase.
+OctoDeck ist ein plattformübergreifender FT8/FT4-Client für FlexRadio. Er nutzt die SmartSDR-API direkt, dekodiert mehrere Slices gleichzeitig und loggt direkt in Wavelog. DAX und virtuelle Audiokabel braucht er nicht. Die Oberfläche gibt es auf Deutsch und Englisch. Das Projekt befindet sich in einer frühen Entwicklungsphase.

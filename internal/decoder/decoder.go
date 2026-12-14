@@ -1,6 +1,5 @@
 // Package decoder defines the interface between OctoDeck and the mode
-// decoders. The FT8/FT4 implementation will wrap ft8_lib via cgo; MSK144
-// follows later.
+// decoders. FT8 and FT4 are decoded by ft8_lib via cgo (package ftx).
 package decoder
 
 import (
@@ -11,9 +10,8 @@ import (
 type Mode string
 
 const (
-	FT8    Mode = "FT8"
-	FT4    Mode = "FT4"
-	MSK144 Mode = "MSK144"
+	FT8 Mode = "FT8"
+	FT4 Mode = "FT4"
 )
 
 // Period returns the T/R period of a mode.
@@ -21,7 +19,7 @@ func (m Mode) Period() time.Duration {
 	switch m {
 	case FT4:
 		return 7500 * time.Millisecond
-	case FT8, MSK144:
+	case FT8:
 		return 15 * time.Second
 	}
 	return 0

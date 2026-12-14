@@ -2,7 +2,7 @@
 export type Lang = "de" | "en";
 
 const de = {
-  "app.subtitle": "FT8 · FT4 · MSK144 für FlexRadio",
+  "app.subtitle": "FT8 · FT4 für FlexRadio",
   "radio.connect": "Verbinden",
   "radio.disconnect": "Trennen",
   "radio.connected": "Verbunden",
@@ -140,7 +140,7 @@ const de = {
 };
 
 const en: Record<keyof typeof de, string> = {
-  "app.subtitle": "FT8 · FT4 · MSK144 for FlexRadio",
+  "app.subtitle": "FT8 · FT4 for FlexRadio",
   "radio.connect": "Connect",
   "radio.disconnect": "Disconnect",
   "radio.connected": "Connected",
