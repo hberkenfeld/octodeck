@@ -93,4 +93,9 @@ func TestADIFImportExport(t *testing.T) {
 	if _, err = s.ExportADIF(ExportRequest{From: "2026-12-12", To: "2026-12-01"}); err == nil {
 		t.Fatal("reversed range accepted")
 	}
+	// Logbook: own QSOs only, newest first.
+	lb := s.Logbook()
+	if len(lb) != 4 || lb[0].Call != "DL4DDD" || lb[0].Mode != "FT4" || lb[0].Date != "2026-12-13" || lb[3].Call != "DL1AAA" {
+		t.Fatalf("logbook: %+v", lb)
+	}
 }
