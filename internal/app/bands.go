@@ -103,6 +103,17 @@ func (s *Service) tuneSlice(sl SliceInfo, freqMHz float64) error {
 			return err
 		}
 	}
+	// Ask the radio to send the state of all slices again. A band change
+	// sometimes left the old frequency in the display (0.1.4: header showed
+	// 5.357 MHz while the radio was on 21.074 MHz).
+	go func() {
+		time.Sleep(300 * time.Millisecond)
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if _, err := cmd(ctx, c, "sub slice all"); err != nil {
+			s.logf("slice resync: %v", err)
+		}
+	}()
 	if r != nil {
 		// The occupancy of the old band says nothing about the new one.
 		r.mu.Lock()
