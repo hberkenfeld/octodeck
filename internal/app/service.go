@@ -20,6 +20,7 @@ import (
 	"github.com/hberkenfeld/octodeck/internal/lotw"
 	"github.com/hberkenfeld/octodeck/internal/pskreporter"
 	"github.com/hberkenfeld/octodeck/internal/wavelog"
+	"github.com/hberkenfeld/octodeck/internal/wavrec"
 	"github.com/hberkenfeld/octodeck/internal/worked"
 )
 
@@ -101,6 +102,7 @@ type Service struct {
 	now func() time.Time // wall clock; replaced in tests
 
 	decLog *decodelog.Logger
+	wavRec *wavrec.Recorder
 }
 
 func (s *Service) clock() time.Time {
@@ -120,7 +122,8 @@ func New(configPath string, emit Emitter) (*Service, error) {
 		return nil, err
 	}
 	s := &Service{emit: emit, configPath: configPath, cfg: cfg,
-		decLog: &decodelog.Logger{Dir: filepath.Join(filepath.Dir(configPath), "decodes")}}
+		decLog: &decodelog.Logger{Dir: filepath.Join(filepath.Dir(configPath), "decodes")},
+		wavRec: &wavrec.Recorder{Dir: filepath.Join(filepath.Dir(configPath), "wav")}}
 	s.resetRadioLocked()
 	s.bg, s.bgCancel = context.WithCancel(context.Background())
 	s.workedKick = make(chan struct{}, 1)
