@@ -59,7 +59,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Decode list per slice: CQ/73 filter, old decodes dimmed and removed after N minutes | ✅ |
 | All decodes written to monthly log files | ✅ |
 | UI in German and English | ✅ |
-| Windows, macOS (Intel + Apple Silicon), Linux (Ubuntu, Debian, Mint) | ✅ installer / dmg / AppImage on the Releases page |
+| Windows, macOS (Intel + Apple Silicon), Linux (Ubuntu, Debian, Mint) | ✅ installer / AppImage on the Releases page; macOS dmg with major versions (X.0.0) |
 
 ## Roadmap
 
@@ -76,7 +76,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 - **Desktop shell:** [Wails v3](https://v3.wails.io) (system WebView)
 - **Frontend:** TypeScript + Vite (no framework)
 - **Decoder:** [ft8_lib](https://github.com/kgoba/ft8_lib) for FT8/FT4
-- **CI:** GitHub Actions on Windows, macOS and Linux
+- **CI:** GitHub Actions on Windows and Linux for every change; macOS weekly and by hand
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -166,7 +166,7 @@ Download the package for your system from the
 | System | File | Notes |
 |---|---|---|
 | Windows 10/11 (x64) | `OctoDeck-X.Y.Z-windows-amd64-setup.exe` | Installer into `C:\Program Files\hamcloud.net\OctoDeck` (from 0.1.1; an update removes the old folder `Holger Berkenfeld\OctoDeck`). Not code-signed: SmartScreen may warn → "More info" → "Run anyway". Installs the WebView2 runtime if missing. |
-| macOS 11+ (Apple Silicon and Intel) | `OctoDeck-X.Y.Z-macos-universal.dmg` | Drag OctoDeck to Applications. Not notarized: first start via right-click → Open (or System Settings → Privacy & Security → "Open anyway"). |
+| macOS 11+ (Apple Silicon and Intel) | `OctoDeck-X.Y.Z-macos-universal.dmg` | Drag OctoDeck to Applications. Not notarized: first start via right-click → Open (or System Settings → Privacy & Security → "Open anyway"). Built for major versions (X.0.0) only. |
 | Linux x86_64 | `OctoDeck-X.Y.Z-linux-x86_64.AppImage` | `chmod +x OctoDeck-*.AppImage && ./OctoDeck-*.AppImage`. Needs GTK 4 / WebKitGTK 6.0 (Ubuntu 24.04+, Mint 22+, Debian 13+); AppImages also need FUSE (`sudo apt install libfuse2t64`). |
 
 Settings, the local ADIF log and the decode logs are kept in the user

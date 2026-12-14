@@ -37,7 +37,7 @@ Die Pakete gibt es auf der [Release-Seite](https://github.com/hberkenfeld/octode
 | System | Datei | Hinweis |
 |---|---|---|
 | Windows 10/11 | `OctoDeck-X.Y.Z-windows-amd64-setup.exe` | Installiert nach `C:\Program Files\hamcloud.net\OctoDeck`. Das Paket ist nicht signiert. Warnt SmartScreen, wähle „Weitere Informationen“ und dann „Trotzdem ausführen“. |
-| macOS 11+ | `OctoDeck-X.Y.Z-macos-universal.dmg` | OctoDeck in „Programme“ ziehen. Den ersten Start mit Rechtsklick → „Öffnen“ ausführen. |
+| macOS 11+ | `OctoDeck-X.Y.Z-macos-universal.dmg` | OctoDeck in „Programme“ ziehen. Den ersten Start mit Rechtsklick → „Öffnen“ ausführen. Die macOS-Version gibt es nur bei Hauptversionen (z. B. 1.0.0); bei Zwischenversionen die letzte Hauptversion nutzen. |
 | Linux | `OctoDeck-X.Y.Z-linux-x86_64.AppImage` | Vorher `chmod +x` ausführen. Benötigt GTK 4 / WebKitGTK 6.0 (Ubuntu 24.04+, Mint 22+, Debian 13+) und `libfuse2t64`. |
 
 Ein Update installierst du einfach über die alte Version. Die Einstellungen bleiben erhalten. Gibt es eine neue Version, erscheint unten rechts in der Statusleiste **⬆ Update x.y.z**. Ein Klick darauf öffnet die Release-Seite.
