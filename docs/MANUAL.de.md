@@ -2,7 +2,10 @@
 
 *Deutsch · [English](MANUAL.en.md)*
 
-OctoDeck ist ein FT8/FT4-Programm für FlexRadio-Transceiver (FLEX-6000/8000). Es spricht direkt mit dem Radio über das Netzwerk und dekodiert mehrere Slices gleichzeitig. QSOs loggt es direkt in Wavelog. DAX-Treiber, virtuelle Audiokabel oder CAT-Brücken braucht es nicht.
+OctoDeck ist ein FT8/FT4-Programm für FlexRadio-Transceiver (FLEX-6000/8000). Es spricht direkt mit dem Radio über das Netzwerk. DAX-Treiber, virtuelle Audiokabel oder CAT-Brücken braucht es nicht.
+
+- **Bis zu acht Slices gleichzeitig dekodieren** – ohne weitere Zusatzprogramme. Wie viele Slices es sind, hängt vom Radio ab (FLEX-6700: acht). Jede Slice hat ihren eigenen Mode: FT8 und FT4 lassen sich mischen, ebenso normales FT8 auf einer Slice und Fox/Hound für eine DXpedition auf einer anderen.
+- **Loggen** primär direkt in **Wavelog**. Daneben schreibt OctoDeck immer ein eigenes ADIF-Log und kann jedes QSO per **UDP** an andere Logger senden (N1MM+, DXLog, WSJT-X-Format, ADIF), siehe [Kapitel 10](#10-logbuch-wavelog-und-adif).
 
 ![Hauptfenster](img/de-main.png)
 
