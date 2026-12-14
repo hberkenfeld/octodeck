@@ -10,7 +10,7 @@ version: "0.1.0"
 section: "default"
 priority: "extra"
 maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
-description: "FT8/FT4/MSK144 client for FlexRadio"
+description: "FT8/FT4 client for FlexRadio"
 vendor: "Holger Berkenfeld"
 homepage: "https://github.com/hberkenfeld/octodeck"
 license: "GPL-3.0-or-later"

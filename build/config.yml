@@ -8,7 +8,7 @@ info:
   companyName: "Holger Berkenfeld" # The name of the company
   productName: "OctoDeck" # The name of the application
   productIdentifier: "net.berkenfeld.octodeck" # The unique product identifier
-  description: "FT8/FT4/MSK144 client for FlexRadio" # The application description
+  description: "FT8/FT4 client for FlexRadio" # The application description
   copyright: "© 2026 Holger Berkenfeld, DF1QR" # Copyright text
   comments: "GPL-3.0-or-later" # Comments
   version: "0.1.0" # The application version

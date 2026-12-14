@@ -88,8 +88,8 @@ func TestDecodeFT8WAV(t *testing.T) {
 }
 
 func TestUnsupportedMode(t *testing.T) {
-	if _, err := New(decoder.MSK144); err == nil {
-		t.Error("expected error for MSK144")
+	if _, err := New(decoder.Mode("JT65")); err == nil {
+		t.Error("expected error for an unsupported mode")
 	}
 }
 

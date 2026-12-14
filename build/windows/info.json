@@ -8,7 +8,7 @@
 			"FileVersion": "0.1.0",
 			"ProductVersion": "0.1.0",
 			"CompanyName": "Holger Berkenfeld",
-			"FileDescription": "FT8/FT4/MSK144 client for FlexRadio",
+			"FileDescription": "FT8/FT4 client for FlexRadio",
 			"LegalCopyright": "© 2026 Holger Berkenfeld, DF1QR",
 			"ProductName": "OctoDeck",
 			"Comments": "GPL-3.0-or-later"

@@ -9,7 +9,7 @@ FLEX 6000/8000 ── TCP 4992: commands / status ──┐
                                    ┌────────── Go backend ──────────┐
                                    │ internal/flex     radio API     │
                                    │ internal/rx       DAX → slots   │
-                                   │ internal/decoder  FT8/FT4/MSK   │
+                                   │ internal/decoder  FT8/FT4       │
                                    │ internal/qso      sequencer     │
                                    │ internal/wavelog  Wavelog API   │
                                    │ internal/clock    NTP check     │
@@ -140,4 +140,4 @@ All slot and TX timing is done in the backend from the system clock. The UI only
 
 ## License note
 
-OctoDeck is GPL-3.0-or-later. This keeps the door open for MSK144 and other code derived from WSJT-X (GPL-3.0).
+OctoDeck is GPL-3.0-or-later. This keeps the door open for code derived from WSJT-X (GPL-3.0).

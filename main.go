@@ -1,4 +1,4 @@
-// OctoDeck – FT8/FT4/MSK144 client for FlexRadio.
+// OctoDeck – FT8/FT4 client for FlexRadio.
 //
 // Copyright (C) 2026 Holger Berkenfeld, DF1QR
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -46,7 +46,7 @@ func main() {
 
 	wapp := application.New(application.Options{
 		Name:        "OctoDeck",
-		Description: "FT8/FT4/MSK144 client for FlexRadio",
+		Description: "FT8/FT4 client for FlexRadio",
 		Services: []application.Service{
 			application.NewService(svc),
 		},

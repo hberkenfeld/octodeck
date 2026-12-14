@@ -18,7 +18,7 @@
         PublisherName="CN=Holger Berkenfeld"
         PublisherDisplayName="Holger Berkenfeld"
         Version="0.1.0.0"
-        PackageDescription="FT8/FT4/MSK144 client for FlexRadio">
+        PackageDescription="FT8/FT4 client for FlexRadio">
         <Capabilities>
             <Capability Name="runFullTrust" />
             
@@ -26,7 +26,7 @@
         <Applications>
             <Application
                 Id="net.berkenfeld.octodeck"
-                Description="FT8/FT4/MSK144 client for FlexRadio"
+                Description="FT8/FT4 client for FlexRadio"
                 DisplayName="OctoDeck"
                 ExecutableName="octodeck.exe"
                 EntryPoint="Windows.FullTrustApplication">
@@ -43,7 +43,7 @@
             <Framework>false</Framework>
             <DisplayName>OctoDeck</DisplayName>
             <PublisherDisplayName>Holger Berkenfeld</PublisherDisplayName>
-            <Description>FT8/FT4/MSK144 client for FlexRadio</Description>
+            <Description>FT8/FT4 client for FlexRadio</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>
