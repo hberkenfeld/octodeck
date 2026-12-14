@@ -906,6 +906,9 @@ $("btn-wiz-next").addEventListener("click", async () => {
 $("btn-wiz-back").addEventListener("click", () => wizShow(wizStep - 1));
 $("btn-wiz-skip").addEventListener("click", () => dlgWizard.close());
 $("menu-wizard").addEventListener("click", () => openWizard());
+$("btn-wav-folder").addEventListener("click", () => {
+  Service.OpenWAVFolder().catch((err: unknown) => appendLog(`${t("error")}: ${err}`));
+});
 $("menu-manual").addEventListener("click", () => {
   const lang = document.documentElement.lang === "en" ? "en" : "de";
   Browser.OpenURL(`https://github.com/hberkenfeld/octodeck/blob/main/docs/MANUAL.${lang}.md`);
@@ -1065,6 +1068,9 @@ async function openSettings(sec = "station") {
   f.theme.value = c.display.theme || "dark";
   f.updateCheck.checked = c.display.updateCheck ?? true;
   f.logDecodes.checked = c.display.logDecodes;
+  f.saveWAV.checked = !!c.display.saveWAV;
+  f.wavMaxMB.value = String(c.display.wavMaxMB || 2000);
+  Service.WAVFolder().then((d: string) => ($("wav-folder").textContent = d)).catch(() => {});
   f.txWatchdog.value = String(c.tx.watchdogMin);
   f.huntBlock.value = String(c.hunt?.blockMin ?? 5);
   f.queueExpiry.value = String(c.tx.queueExpiryMin ?? 3);
@@ -1117,6 +1123,8 @@ function readForm() {
       theme: f.theme.value,
       updateCheck: f.updateCheck.checked,
       logDecodes: f.logDecodes.checked,
+      saveWAV: f.saveWAV.checked,
+      wavMaxMB: Math.max(100, parseInt(f.wavMaxMB.value, 10) || 2000),
     },
     hunt: {
       ...c.hunt,

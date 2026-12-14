@@ -115,6 +115,10 @@ type Display struct {
 	DecodeMaxAgeMin int `json:"decodeMaxAgeMin"`
 	// LogDecodes writes every decode to a monthly text file.
 	LogDecodes bool `json:"logDecodes"`
+	// SaveWAV saves the audio of every decoded slot as a WAV file (decoder
+	// tests); WAVMaxMB limits the folder, the oldest files go first.
+	SaveWAV  bool `json:"saveWAV"`
+	WAVMaxMB int  `json:"wavMaxMB"`
 	// CtyAutoUpdate downloads the current country file (cty.dat) from
 	// country-files.com once a week.
 	CtyAutoUpdate bool `json:"ctyAutoUpdate"`
@@ -139,7 +143,7 @@ func Default() Config {
 	return Config{
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org", AutoDT: true},
-		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true, LoTWMaxAgeDays: 365, UpdateCheck: true},
+		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true, LoTWMaxAgeDays: 365, UpdateCheck: true, WAVMaxMB: 2000},
 		TX: TX{WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
 			AnswerRule: "first", QueueMax: 3, QueueExpiryMin: 3},
 		Hunt:   Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, BlockMin: 5},

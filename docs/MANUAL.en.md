@@ -316,7 +316,7 @@ FT8 needs an accurate clock, within about ±1 s. To check the PC clock against a
 | Watchdog & safety | TX watchdog (minutes without a change of the message) |
 | Alarms | See [section 9](#9-alarms-block-list-lotw) |
 | Block list | One entry per line |
-| Display | Decode age, decode log files, LoTW period, update check, appearance |
+| Display | Decode age, decode log files, WAV recording, LoTW period, update check, appearance |
 
 ## 14. Transmit safety
 
@@ -350,6 +350,7 @@ Important files:
 - `octodeck.adi`: OctoDeck's own log
 - `imported.adi`: the imported ADIF
 - monthly decode logs, the country file, the LoTW list and the DXpedition data
+- `wav/` with the slot recordings when **Save slots as WAV files** is on (Settings → Display). Each file holds one slot of one slice (12 kHz, 16 bit, mono), e.g. `wav/2026-12-15/B-20m-FT8-183015.wav`. They are for comparing the decoder with other programs on the same audio. Expect about 85 MB per slice and hour; when the set maximum is reached, OctoDeck deletes the oldest files.
 
 **Idea and development:** Holger Berkenfeld, DF1QR – support@hamcloud.net
 

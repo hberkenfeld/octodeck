@@ -366,9 +366,13 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 	active := s.rx[r.index] == r
 	dial := s.slices[r.index].FreqMHz
 	logDecodes := s.cfg.Display.LogDecodes
+	saveWAV, wavMax := s.cfg.Display.SaveWAV, s.cfg.Display.WAVMaxMB
 	s.mu.Unlock()
 	if !active {
 		return
+	}
+	if saveWAV {
+		s.saveSlotWAV(r, slot, dial, wavMax)
 	}
 	if err != nil {
 		emit(EventRadioStatus, fmt.Sprintf("decode %s: %v", r.letter, err))

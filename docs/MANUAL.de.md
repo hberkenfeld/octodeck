@@ -294,7 +294,7 @@ Die **automatische DT-Korrektur** ist standardmäßig an:
 | Watchdog & Sicherheit | TX-Watchdog (Minuten ohne Änderung der Nachricht) |
 | Alarme | siehe [Abschnitt 9](#9-alarme-sperrliste-lotw) |
 | Sperrliste | ein Eintrag je Zeile |
-| Anzeige | Alter der Dekodierungen, Dekodier-Logdateien, LoTW-Zeitraum, Update-Prüfung, Darstellung |
+| Anzeige | Alter der Dekodierungen, Dekodier-Logdateien, WAV-Aufzeichnung, LoTW-Zeitraum, Update-Prüfung, Darstellung |
 
 ## 14. Sicherheit beim Senden
 
@@ -326,6 +326,7 @@ Wichtige Dateien:
 - `octodeck.adi` (eigenes Log)
 - `imported.adi` (ADIF-Import)
 - Dekodier-Logs pro Monat
+- `wav\` mit den Slot-Aufnahmen, wenn **Slots als WAV speichern** eingeschaltet ist (Einstellungen → Anzeige). Jede Datei enthält einen Slot einer Slice (12 kHz, 16 Bit, mono), z. B. `wav\2026-12-15\B-20m-FT8-183015.wav`. Die Aufnahmen dienen dazu, den Dekoder mit anderen Programmen auf demselben Audio zu vergleichen. Pro Slice und Stunde fallen etwa 85 MB an; ist die eingestellte Höchstgröße erreicht, löscht OctoDeck die ältesten Dateien.
 - Länderdatei, LoTW-Liste und DXpeditions-Daten
 
 **Idee und Entwicklung:** Holger Berkenfeld, DF1QR – support@hamcloud.net
