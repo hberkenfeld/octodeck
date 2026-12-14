@@ -74,6 +74,9 @@ type HeardEntry struct {
 	Receiver string  `json:"receiver"`
 	Locator  string  `json:"locator"`
 	DistKm   float64 `json:"distKm"`
+	Lat      float64 `json:"lat"`
+	Lon      float64 `json:"lon"`
+	HasPos   bool    `json:"hasPos"` // lat/lon from the locator
 	Band     string  `json:"band"`
 	FreqMHz  float64 `json:"freqMHz"`
 	Mode     string  `json:"mode"`
@@ -89,6 +92,9 @@ type HeardState struct {
 	SendErr  string       `json:"sendErr"`  // last upload error
 	Enabled  bool         `json:"enabled"`  // uploading is on
 	Callsign string       `json:"callsign"` // whose reports
+	MyLat    float64      `json:"myLat"`    // our position from the grid
+	MyLon    float64      `json:"myLon"`
+	MyPos    bool         `json:"myPos"`
 }
 
 // PSKHeard returns where our call was heard in the last minutes (15–1440),
@@ -137,6 +143,7 @@ func (s *Service) PSKHeard(minutes int) (HeardState, error) {
 	st.Fetched = fetched.UTC().Format(time.RFC3339)
 	since := time.Now().Add(-time.Duration(minutes) * time.Minute)
 	myLat, myLon, myOK := qso.GridLatLon(cfg.Station.Grid)
+	st.MyLat, st.MyLon, st.MyPos = myLat, myLon, myOK
 	for _, rep := range reports {
 		if rep.Time.Before(since) {
 			continue
@@ -145,8 +152,11 @@ func (s *Service) PSKHeard(minutes int) (HeardState, error) {
 			Time: rep.Time.UTC().Format(time.RFC3339), Receiver: rep.Receiver, Locator: rep.Locator,
 			Band: wavelog.BandForHz(rep.FreqHz), FreqMHz: float64(rep.FreqHz) / 1e6, Mode: rep.Mode, SNR: rep.SNR,
 		}
-		if lat, lon, ok := qso.GridLatLon(rep.Locator); ok && myOK {
-			e.DistKm = math.Round(qso.DistanceKm(myLat, myLon, lat, lon))
+		if lat, lon, ok := qso.GridLatLon(rep.Locator); ok {
+			e.Lat, e.Lon, e.HasPos = lat, lon, true
+			if myOK {
+				e.DistKm = math.Round(qso.DistanceKm(myLat, myLon, lat, lon))
+			}
 		}
 		st.Reports = append(st.Reports, e)
 	}
