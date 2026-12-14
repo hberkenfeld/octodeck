@@ -34,3 +34,14 @@ jobs:
         run: go vet ./internal/...
       - name: Test
         run: go test ./internal/...
+      # The main package (Wails app) is not covered by the tests: compile it
+      # on Windows, where Wails needs no extra system libraries. The real
+      # frontend is not needed for that, an empty dist folder satisfies the
+      # embed pattern.
+      - name: Vet main package
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir -p frontend/dist
+          [ -f frontend/dist/index.html ] || echo '<!doctype html>' > frontend/dist/index.html
+          go vet .
