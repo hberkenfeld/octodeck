@@ -302,3 +302,5 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 .splash-credit a { color: var(--accent); }
 .splash-license { color: var(--muted); font-size: .75rem; margin: .4rem 0 1rem; }
 @keyframes splash-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+
+.chip.update { color: var(--ok); border-color: var(--ok); background: transparent; cursor: pointer; }

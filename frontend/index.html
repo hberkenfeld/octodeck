@@ -46,6 +46,7 @@
 
   <div class="status">
     <span id="utc" class="chip mono">--:--:--</span>
+    <button id="btn-update" class="chip update" hidden></button>
     <button id="btn-theme" class="icon" data-i18n-title="tip.theme">☀</button>
     <span id="clock" class="chip" data-i18n="clock.unknown"></span>
     <span id="dtcorr" class="chip" data-i18n-title="tip.dtcorr" hidden></span>
@@ -325,6 +326,7 @@
       <h3 data-i18n="set.display"></h3>
       <label><span data-i18n="settings.decodeMaxAge"></span><input name="decodeMaxAge" type="number" min="0" max="1440" step="1"/></label>
       <label class="check"><input name="logDecodes" type="checkbox"/><span data-i18n="settings.logDecodes"></span></label>
+      <label class="check"><input name="updateCheck" type="checkbox"/><span data-i18n="settings.updateCheck"></span></label>
       <label><span data-i18n="settings.theme"></span>
         <select name="theme">
           <option value="dark" data-i18n="theme.dark"></option>
