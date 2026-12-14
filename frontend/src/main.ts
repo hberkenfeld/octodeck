@@ -39,7 +39,7 @@ function renderSlices() {
           <button class="slice-cq" data-i18n-title="tip.sliceCQcall">CQ</button>
         </span>
       </header>
-      <canvas class="occ" width="560" height="12" title=""></canvas>
+      <canvas class="occ" title=""></canvas>
       <div class="decodes-wrap">
       <table class="decodes mono">
         <thead><tr>
@@ -56,6 +56,7 @@ function renderSlices() {
     const modeSel = panel.querySelector(".slice-dmode") as HTMLSelectElement;
     modeSel.addEventListener("change", () => setSliceMode(s, modeSel.value));
     panel.querySelector(".slice-cq")!.addEventListener("click", () => callCQ(s));
+    bindOccupancy(s, panel.querySelector("canvas.occ") as HTMLCanvasElement);
     const cqOnly = panel.querySelector(".slice-cqonly") as HTMLInputElement;
     cqOnly.addEventListener("change", () => panel.classList.toggle("cq-only", cqOnly.checked));
     root.appendChild(panel);
@@ -695,31 +696,130 @@ type Occupancy = { slice: string; parity: string; startHz: number; binHz: number
 // Latest profile per slice and parity.
 const occupancy = new Map<string, Occupancy>();
 
-// Draws the occupancy of the selected TX period as a colour strip: dark =
-// free, orange/red = busy. A white line marks the TX frequency.
+// Draws the band strip of a slice: the occupancy of the selected TX period
+// as bars (higher = stronger signals), the TX frequency as a red marker and
+// a frequency scale (ticks every 250 Hz, labels every 500 Hz). A click sets
+// the TX frequency.
+const OCC_BAR_H = 16, OCC_SCALE_H = 14;
+const occHover = new Map<string, number>(); // slice → hovered frequency
+
+function occRange(letter: string): { startHz: number; span: number; o?: Occupancy } {
+  const o = occupancy.get(`${letter}/${selParity.value}`);
+  if (o) return { startHz: o.startHz, span: o.profile.length * o.binHz, o };
+  return { startHz: 0, span: 3000 };
+}
+
 function drawOccupancy(letter: string) {
   const canvas = document.querySelector<HTMLCanvasElement>(`#slice-${letter} canvas.occ`);
-  if (!canvas) return;
-  const g = canvas.getContext("2d")!;
-  const w = canvas.width, h = canvas.height;
-  g.clearRect(0, 0, w, h);
-  const o = occupancy.get(`${letter}/${selParity.value}`);
-  canvas.title = o ? `${t("occ.title")} (${t(selParity.value === "odd" ? "tx.odd" : "tx.even")}, ${o.slots})` : t("occ.none");
-  if (!o) return;
-  const span = o.profile.length * o.binHz;
-  o.profile.forEach((db, i) => {
-    const v = Math.max(0, Math.min(1, db / 20)); // 0..20 dB above floor
-    const r = Math.round(30 + v * 225), gg = Math.round(40 + v * 80 - (v > 0.5 ? (v - 0.5) * 160 : 0)), b = Math.round(60 - v * 50);
-    g.fillStyle = db < 3 ? "#1b2b22" : `rgb(${r},${gg},${b})`;
-    const x0 = Math.floor((i * o.binHz) / span * w), x1 = Math.ceil(((i + 1) * o.binHz) / span * w);
-    g.fillRect(x0, 0, x1 - x0, h);
-  });
-  if (txEnabled && letter === txSlice) {
-    const f = Number(inTXFreq.value);
-    const x = ((f - o.startHz) / span) * w;
-    g.fillStyle = "#ffffff";
-    g.fillRect(Math.round(x), 0, 2, h);
+  if (!canvas || !canvas.clientWidth) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = OCC_BAR_H + OCC_SCALE_H;
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
   }
+  const g = canvas.getContext("2d")!;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const { startHz, span, o } = occRange(letter);
+  const xOf = (f: number) => ((f - startHz) / span) * W;
+
+  // Occupancy bars.
+  g.fillStyle = "#151c26";
+  g.fillRect(0, 0, W, OCC_BAR_H);
+  if (o) {
+    g.fillStyle = "#6f8fb0";
+    o.profile.forEach((db, i) => {
+      if (db < 3) return;
+      const v = Math.min(1, db / 20); // 3..20 dB above the noise floor
+      const x0 = Math.floor(xOf(startHz + i * o.binHz)), x1 = Math.ceil(xOf(startHz + (i + 1) * o.binHz));
+      const bh = Math.max(2, Math.round(v * (OCC_BAR_H - 2)));
+      g.fillRect(x0, OCC_BAR_H - bh, Math.max(1, x1 - x0), bh);
+    });
+  }
+
+  // Scale.
+  g.fillStyle = "#8a97a8";
+  g.strokeStyle = "#3a4656";
+  g.font = "10px system-ui, sans-serif";
+  g.textBaseline = "top";
+  for (let f = Math.ceil(startHz / 250) * 250; f <= startHz + span; f += 250) {
+    const x = Math.round(xOf(f)) + 0.5;
+    const major = f % 500 === 0;
+    g.beginPath();
+    g.moveTo(x, OCC_BAR_H);
+    g.lineTo(x, OCC_BAR_H + (major ? 5 : 3));
+    g.stroke();
+    if (major) {
+      const label = String(f);
+      const tw = g.measureText(label).width;
+      g.fillText(label, Math.min(Math.max(x - tw / 2, 0), W - tw), OCC_BAR_H + 4);
+    }
+  }
+
+  // Hovered frequency.
+  const hov = occHover.get(letter);
+  if (hov !== undefined) {
+    g.fillStyle = "rgba(255,255,255,.45)";
+    g.fillRect(Math.round(xOf(hov)), 0, 1, OCC_BAR_H);
+  }
+  // TX frequency: red marker with a small triangle.
+  if (txEnabled && letter === txSlice) {
+    const x = Math.round(xOf(Number(inTXFreq.value)));
+    g.fillStyle = "#ff4d4d";
+    g.fillRect(x - 1, 0, 2, OCC_BAR_H);
+    g.beginPath();
+    g.moveTo(x - 4, 0);
+    g.lineTo(x + 4, 0);
+    g.lineTo(x, 5);
+    g.closePath();
+    g.fill();
+  }
+  if (hov === undefined) {
+    canvas.title = (o ? `${t("occ.title")} (${t(selParity.value === "odd" ? "tx.odd" : "tx.even")}, ${o.slots})` : t("occ.none")) +
+      "\n" + t("occ.legend");
+  }
+}
+
+function occFreqAt(letter: string, canvas: HTMLCanvasElement, clientX: number): number {
+  const r = canvas.getBoundingClientRect();
+  const { startHz, span } = occRange(letter);
+  return Math.round(startHz + ((clientX - r.left) / r.width) * span);
+}
+
+// Hover shows the frequency, a click makes it the TX frequency.
+function bindOccupancy(letter: string, canvas: HTMLCanvasElement) {
+  canvas.addEventListener("mousemove", (e) => {
+    const f = occFreqAt(letter, canvas, e.clientX);
+    occHover.set(letter, f);
+    canvas.title = `${f} Hz – ${t("occ.click")}`;
+    drawOccupancy(letter);
+  });
+  canvas.addEventListener("mouseleave", () => {
+    occHover.delete(letter);
+    drawOccupancy(letter);
+  });
+  canvas.addEventListener("click", (e) => setTXFreqFromStrip(letter, occFreqAt(letter, canvas, e.clientX)));
+}
+
+async function setTXFreqFromStrip(letter: string, f: number) {
+  if (txEnabled && letter !== txSlice) {
+    appendLog(`${t("error")}: ${t("occ.otherSlice")} ${txSlice}`);
+    return;
+  }
+  await applyTXFreq(f);
+}
+
+// Sets the TX frequency (field, strip click); a running CQ or QSO moves
+// there from its next transmission on.
+async function applyTXFreq(f: number) {
+  try {
+    const set = await Service.SetTXFrequency(f);
+    inTXFreq.value = String(Math.round(set));
+  } catch (err) {
+    appendLog(`${t("error")}: ${err}`);
+  }
+  redrawOccupancy();
 }
 
 function redrawOccupancy() {
@@ -964,6 +1064,8 @@ $("btn-tx-halt").addEventListener("click", haltTX);
 $("btn-tx-free").addEventListener("click", suggestFree);
 selParity.addEventListener("change", redrawOccupancy);
 inTXFreq.addEventListener("input", redrawOccupancy);
+inTXFreq.addEventListener("change", () => applyTXFreq(Number(inTXFreq.value)));
+window.addEventListener("resize", redrawOccupancy);
 inTXLevel.addEventListener("input", () => { elTXLevelVal.textContent = `${inTXLevel.value} %`; });
 inTXLevel.addEventListener("change", async () => {
   try {

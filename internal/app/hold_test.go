@@ -71,3 +71,30 @@ func TestHoldTXFrequency(t *testing.T) {
 		t.Errorf("CQ with hold on %v Hz, want 1500", f)
 	}
 }
+
+func TestSetTXFrequency(t *testing.T) {
+	s := newMultiService(t, 14.090) // CQ running with two streams
+	if _, err := s.SetTXFrequency(300); err == nil {
+		t.Fatal("300 Hz accepted")
+	}
+	if _, err := s.SetTXFrequency(2950); err == nil {
+		t.Fatal("2950 Hz accepted")
+	}
+	f, err := s.SetTXFrequency(1800.4)
+	if err != nil || f != 1800 {
+		t.Fatalf("SetTXFrequency: %v %v", f, err)
+	}
+	st := s.TXState()
+	s.mu.Lock()
+	a1, a2 := s.tx.audioHz, s.tx.audio2
+	s.mu.Unlock()
+	s.seqMu.Lock()
+	seqF := s.seq.freqHz
+	s.seqMu.Unlock()
+	if st.FreqHz != 1800 || a1 != 1800 || seqF != 1800 {
+		t.Fatalf("freq %v audio %v seq %v", st.FreqHz, a1, seqF)
+	}
+	if st.Message2 == "" || a2 != 1860 {
+		t.Fatalf("second stream not moved: %q at %v", st.Message2, a2)
+	}
+}

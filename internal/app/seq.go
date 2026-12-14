@@ -397,6 +397,10 @@ func (s *Service) applySeq(sq *seqState, a qso.Action, fromTXLoop bool) {
 		// Hound: the R-report goes out where the Fox called us.
 		if err := s.setTXFreq(a.FreqHz); err != nil {
 			s.emit(EventRadioStatus, "auto-sequence: "+err.Error())
+		} else {
+			s.seqMu.Lock()
+			sq.freqHz = a.FreqHz // logged where the QSO ended
+			s.seqMu.Unlock()
 		}
 	}
 	if a.Message != "" {

@@ -128,7 +128,7 @@ button.halt { background: #5a1d1d; border-color: var(--err); color: #fff; font-w
 .decodes tbody.slot tr.tome td { background: #6b3f0e; color: #ffe0b0; font-weight: 600; }
 .decodes tbody.slot tr.own td { background: #3d1717; color: #ffb3b3; }
 
-canvas.occ { display: block; width: 100%; height: 12px; border-bottom: 1px solid var(--border); }
+canvas.occ { display: block; width: 100%; height: 30px; border-bottom: 1px solid var(--border); cursor: crosshair; }
 .slice:not(.decoding) canvas.occ { visibility: hidden; }
 /* CQ from a station already worked on this band and mode */
 .decodes tbody.slot tr.worked td { color: #6b7385; }
