@@ -115,6 +115,14 @@ func samplesFor(d time.Duration) int64 {
 	return int64(d.Seconds()*OutRate + 0.5)
 }
 
+// Shift moves the collector's time reference by d, for a correction of the
+// clock it is fed with (automatic DT correction).
+func (c *Collector) Shift(d time.Duration) {
+	if !c.ref.IsZero() {
+		c.ref = c.ref.Add(d)
+	}
+}
+
 // Add appends samples that arrived at now and returns completed slots.
 func (c *Collector) Add(samples []float32, now time.Time) []Slot {
 	if len(samples) == 0 {

@@ -86,3 +86,18 @@ func TestCollectorSmallGapIsPadded(t *testing.T) {
 		t.Fatalf("slots = %d %v", len(slots), slots)
 	}
 }
+
+func TestCollectorShift(t *testing.T) {
+	c := NewCollector(decoder.FT8)
+	c.Shift(time.Second) // before the first samples: no effect
+	if !c.ref.IsZero() {
+		t.Fatal("ref set by Shift")
+	}
+	now := time.Date(2026, 12, 14, 9, 0, 1, 0, time.UTC)
+	c.Add(make([]float32, 1200), now)
+	ref := c.ref
+	c.Shift(-400 * time.Millisecond)
+	if c.ref.Sub(ref) != -400*time.Millisecond {
+		t.Fatalf("shift %v", c.ref.Sub(ref))
+	}
+}

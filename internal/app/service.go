@@ -90,8 +90,10 @@ type Service struct {
 	bg         context.Context            // cancelled by Close
 	bgCancel   context.CancelFunc
 
-	cty       atomic.Pointer[cty.DB]     // country file
-	lotwUsers atomic.Pointer[lotw.Users] // LoTW user activity list
+	cty        atomic.Pointer[cty.DB]     // country file
+	lotwUsers  atomic.Pointer[lotw.Users] // LoTW user activity list
+	timeCorr   atomic.Int64               // automatic DT correction (ns), added to the PC clock
+	timeCorrAt time.Time                  // last change of timeCorr (s.mu)
 
 	now func() time.Time // wall clock; replaced in tests
 
@@ -102,7 +104,7 @@ func (s *Service) clock() time.Time {
 	if s.now != nil {
 		return s.now()
 	}
-	return time.Now()
+	return time.Now().Add(time.Duration(s.timeCorr.Load()))
 }
 
 // New loads the settings from configPath and returns the service.
