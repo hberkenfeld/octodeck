@@ -111,30 +111,33 @@ export class WorldMap {
     const rings = await loadLand();
     const g = c.getContext("2d")!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const css = getComputedStyle(document.documentElement);
+    const cv = (n: string) => css.getPropertyValue(n).trim();
+    const light = document.documentElement.dataset.theme === "light";
 
-    // Ocean, land.
-    g.fillStyle = "#0c1b2c";
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = "#24405c";
-    g.strokeStyle = "#3a5a7a";
-    g.lineWidth = 0.6;
+    // The land outlines as one path (filled before, stroked after the
+    // night shading, so coasts stay visible at night).
+    const landPath = new Path2D();
     for (const r of rings) {
-      g.beginPath();
       let prevX = NaN;
       for (let i = 0; i < r.length; i += 2) {
         const [x, y] = this.xy(r[i + 1], r[i], w, h);
         // A jump across the date line starts a new sub-path.
-        if (i === 0 || Math.abs(x - prevX) > w / 2) g.moveTo(x, y);
-        else g.lineTo(x, y);
+        if (i === 0 || Math.abs(x - prevX) > w / 2) landPath.moveTo(x, y);
+        else landPath.lineTo(x, y);
         prevX = x;
       }
-      g.closePath();
-      g.fill();
-      g.stroke();
+      landPath.closePath();
     }
 
+    // Ocean, land.
+    g.fillStyle = cv("--map-ocean");
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = cv("--map-land");
+    g.fill(landPath, "evenodd");
+
     // Grid every 30°.
-    g.strokeStyle = "rgba(255,255,255,.06)";
+    g.strokeStyle = cv("--map-grid");
     g.lineWidth = 1;
     for (let lon = -150; lon < 180; lon += 30) {
       const [x] = this.xy(0, lon, w, h);
@@ -162,16 +165,18 @@ export class WorldMap {
         const el = elevation(lat, lon, sun);
         const k = (j * gw + i) * 4;
         // Day clear; greyline (sun 0…-6° below the horizon) warm;
-        // twilight to -18° getting darker; night dark.
-        let a = 0, rr = 2, gg = 6, bb = 16;
+        // twilight to -18° getting darker; night clearly darker but with
+        // the land still recognisable.
+        const night = light ? 0.42 : 0.4;
+        let a = 0, rr = light ? 20 : 0, gg = light ? 30 : 4, bb = light ? 70 : 14;
         if (el < -6) {
-          a = 0.5 + Math.min(1, (-el - 6) / 12) * 0.22;
+          a = night * (0.75 + Math.min(1, (-el - 6) / 12) * 0.25);
         } else if (el < 0) {
           const f = -el / 6;
-          rr = Math.round(150 * (1 - f) + 2 * f); gg = Math.round(100 * (1 - f) + 6 * f); bb = Math.round(25 * (1 - f) + 16 * f);
-          a = 0.32 + f * 0.18;
+          rr = Math.round(230 * (1 - f) + rr * f); gg = Math.round(150 * (1 - f) + gg * f); bb = Math.round(30 * (1 - f) + bb * f);
+          a = 0.35 * (1 - f) + night * 0.75 * f;
         } else if (el < 1.5) {
-          rr = 170; gg = 120; bb = 30; a = 0.25 * (1 - el / 1.5);
+          rr = 230; gg = 160; bb = 40; a = 0.3 * (1 - el / 1.5);
         }
         img.data[k] = rr; img.data[k + 1] = gg; img.data[k + 2] = bb; img.data[k + 3] = Math.round(a * 255);
       }
@@ -179,6 +184,11 @@ export class WorldMap {
     og.putImageData(img, 0, 0);
     g.imageSmoothingEnabled = true;
     g.drawImage(off, 0, 0, w, h);
+
+    // Coastlines on top of the shading.
+    g.strokeStyle = cv("--map-coast");
+    g.lineWidth = 0.7;
+    g.stroke(landPath);
 
     // Sun.
     const [sx, sy] = this.xy(sun.lat, sun.lon, w, h);
@@ -199,7 +209,7 @@ export class WorldMap {
       g.lineWidth = 1;
       for (const p of this.points) {
         const hl = p.key === this.highlight;
-        g.strokeStyle = hl ? "rgba(255,255,255,.9)" : "rgba(120,200,255,.18)";
+        g.strokeStyle = hl ? (light ? "rgba(0,0,0,.85)" : "rgba(255,255,255,.9)") : cv("--map-path");
         g.lineWidth = hl ? 1.6 : 1;
         g.beginPath();
         let prevX = NaN;
@@ -216,7 +226,7 @@ export class WorldMap {
       const [x, y] = this.xy(p.lat, p.lon, w, h);
       const hl = p.key === this.highlight;
       g.fillStyle = snrColor(p.snr);
-      g.strokeStyle = hl ? "#fff" : "rgba(0,0,0,.6)";
+      g.strokeStyle = hl ? (light ? "#000" : "#fff") : "rgba(0,0,0,.6)";
       g.lineWidth = hl ? 2 : 1;
       g.beginPath(); g.arc(x, y, hl ? 6 : 4, 0, 2 * Math.PI); g.fill(); g.stroke();
     }
