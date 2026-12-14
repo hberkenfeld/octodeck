@@ -693,6 +693,149 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideSplash
 $("menu-about").addEventListener("click", () => showSplash(false));
 Service.AppVersion().then((v: string) => ($("splash-version").textContent = `${t("splash.version")} ${v}`)).catch(() => {});
 showSplash(true);
+// First start (no callsign yet): the setup wizard follows the start screen.
+Service.GetConfig().then((c: any) => {
+  if (!c.station?.callsign) window.setTimeout(() => { hideSplash(); openWizard(); }, 2500);
+}).catch(() => {});
+
+// ---- Setup wizard (first start, or Settings ▾ → Setup wizard) ----
+const dlgWizard = $<HTMLDialogElement>("wizard");
+const wf = () => ($<HTMLFormElement>("wizard-form").elements as any);
+let wizStep = 0;
+const WIZ_LAST = 4;
+const GRID_RE = /^[A-R]{2}[0-9]{2}([A-X]{2})?$/i;
+const CALL_RE = /^[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,4}(\/[A-Z0-9]+)?$/i;
+
+function wizShow(step: number) {
+  wizStep = Math.max(0, Math.min(WIZ_LAST, step));
+  document.querySelectorAll<HTMLElement>("#wizard .wiz-page").forEach((p) => (p.hidden = Number(p.dataset.step) !== wizStep));
+  document.querySelectorAll<HTMLElement>("#wizard .wiz-steps li").forEach((li) => {
+    const n = Number(li.dataset.step);
+    li.classList.toggle("active", n === wizStep);
+    li.classList.toggle("done", n < wizStep);
+  });
+  $("btn-wiz-back").hidden = wizStep === 0;
+  $("btn-wiz-next").textContent = t(wizStep === WIZ_LAST ? "wiz.finish" : "wiz.next");
+  $("wiz-msg").textContent = "";
+  if (wizStep === WIZ_LAST) {
+    const f = wf();
+    $("wiz-summary").textContent =
+      `${t("settings.callsign")}: ${f.wCall.value.toUpperCase()}\n${t("settings.grid")}: ${f.wGrid.value.toUpperCase() || "—"}\n` +
+      `${t("settings.radioHost")}: ${f.wHost.value || "—"}\nWavelog: ${f.wWlUrl.value || "—"}`;
+  }
+}
+
+// Checks the current page before going on; returns an error text or "".
+function wizCheck(): string {
+  const f = wf();
+  if (wizStep === 1) {
+    if (!CALL_RE.test(f.wCall.value.trim())) return t("wiz.badCall");
+    if (f.wGrid.value.trim() && !GRID_RE.test(f.wGrid.value.trim())) return t("wiz.badGrid");
+  }
+  return "";
+}
+
+async function openWizard() {
+  const c: any = await Service.GetConfig();
+  const f = wf();
+  f.wLanguage.value = c.language || "de";
+  f.wTheme.value = c.display?.theme || "dark";
+  f.wCall.value = c.station?.callsign ?? "";
+  f.wGrid.value = c.station?.grid ?? "";
+  f.wHost.value = c.radio?.host ?? "";
+  f.wWlUrl.value = c.wavelog?.url ?? "";
+  f.wWlKey.value = c.wavelog?.apiKey ?? "";
+  f.wWlStation.value = c.wavelog?.stationProfileId ?? "";
+  $("wiz-radios").replaceChildren();
+  wizShow(0);
+  dlgWizard.showModal();
+}
+
+function wizConfig(c: any) {
+  const f = wf();
+  return {
+    ...c,
+    language: f.wLanguage.value,
+    station: { ...c.station, callsign: f.wCall.value.trim().toUpperCase(), grid: f.wGrid.value.trim().toUpperCase() },
+    radio: { ...c.radio, host: f.wHost.value.trim() },
+    wavelog: { ...c.wavelog, url: f.wWlUrl.value.trim(), apiKey: f.wWlKey.value.trim(), stationProfileId: f.wWlStation.value.trim() },
+    display: { ...c.display, theme: f.wTheme.value },
+  };
+}
+
+async function wizFinish() {
+  const c: any = await Service.GetConfig();
+  const cfg = wizConfig(c);
+  await Service.SaveConfig(cfg as any);
+  setLang(cfg.language as Lang);
+  applyTheme(cfg.display.theme);
+  station = cfg.station;
+  dlgWizard.close();
+  if (wf().wConnect.checked && cfg.radio.host) {
+    try {
+      await Service.Connect();
+    } catch (err) {
+      appendLog(`${t("error")}: ${err}`);
+    }
+    showRadio(await Service.RadioState());
+  }
+}
+
+$("btn-wiz-next").addEventListener("click", async () => {
+  const err = wizCheck();
+  if (err) {
+    $("wiz-msg").textContent = err;
+    return;
+  }
+  if (wizStep === 0) {
+    // Language and look apply at once.
+    setLang(wf().wLanguage.value as Lang);
+    applyTheme(wf().wTheme.value);
+  }
+  if (wizStep < WIZ_LAST) wizShow(wizStep + 1);
+  else {
+    try {
+      await wizFinish();
+    } catch (e) {
+      $("wiz-msg").textContent = `${t("error")}: ${e}`;
+    }
+  }
+});
+$("btn-wiz-back").addEventListener("click", () => wizShow(wizStep - 1));
+$("btn-wiz-skip").addEventListener("click", () => dlgWizard.close());
+$("menu-wizard").addEventListener("click", () => openWizard());
+$("btn-wiz-discover").addEventListener("click", async () => {
+  const box = $("wiz-radios");
+  box.textContent = t("wiz.searching");
+  try {
+    const radios = ((await Service.DiscoverRadios()) ?? []) as any[];
+    box.replaceChildren();
+    if (radios.length === 0) box.textContent = t("wiz.noRadio");
+    for (const r of radios) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = `${r.model} ${r.nickname ? `„${r.nickname}“` : ""} – ${r.ip}`;
+      b.addEventListener("click", () => {
+        wf().wHost.value = r.ip;
+        box.querySelectorAll("button").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+      });
+      box.appendChild(b);
+    }
+    if (radios.length === 1) (box.firstChild as HTMLButtonElement).click();
+  } catch (err) {
+    box.textContent = `${t("error")}: ${err}`;
+  }
+});
+$("btn-wiz-wltest").addEventListener("click", async () => {
+  try {
+    const c: any = await Service.GetConfig();
+    await Service.SaveConfig(wizConfig(c) as any);
+    $("wiz-msg").textContent = `${t("wavelog.ok")} ${await Service.TestWavelog()}`;
+  } catch (err) {
+    $("wiz-msg").textContent = `${t("error")}: ${err}`;
+  }
+});
 
 // ---- Update hint: a newer release on GitHub ----
 let updateURL = "";

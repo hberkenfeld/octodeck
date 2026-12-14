@@ -379,3 +379,11 @@ func (s *Service) Disconnect() {
 		s.setState(RadioState{})
 	}
 }
+
+// DiscoverRadios listens three seconds for FlexRadio discovery broadcasts
+// on the local network (setup wizard, settings).
+func (s *Service) DiscoverRadios() ([]flex.FoundRadio, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	return flex.Discover(ctx, 3*time.Second)
+}
