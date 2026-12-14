@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/hberkenfeld/octodeck/internal/decoder"
+	"github.com/hberkenfeld/octodeck/internal/lotw"
 	"github.com/hberkenfeld/octodeck/internal/qso"
 )
 
@@ -57,5 +58,19 @@ func TestBlockList(t *testing.T) {
 	}
 	if err := s.UnblockCall("k1abc"); err != nil || s.isBlocked("K1ABC") {
 		t.Fatalf("unblock: %v", err)
+	}
+}
+
+func TestMarkLoTW(t *testing.T) {
+	s, err := New(filepath.Join(t.TempDir(), "c.json"), func(string, any) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := lotw.Users{"K1ABC": time.Now().AddDate(0, -1, 0), "W9XYZ": time.Now().AddDate(-3, 0, 0)}
+	s.lotwUsers.Store(&u)
+	res := []decoder.Decode{{Message: "CQ K1ABC FN42"}, {Message: "CQ W9XYZ EN52"}, {Message: "DA2E K1ABC -05"}}
+	s.markLoTW(res)
+	if !res[0].LoTW || res[1].LoTW || !res[2].LoTW {
+		t.Fatalf("%+v", res)
 	}
 }

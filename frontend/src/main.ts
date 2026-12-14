@@ -33,6 +33,7 @@ function renderSlices() {
         <span class="slice-id">${s}</span><span class="slice-freq mono">—</span><span class="slice-mode">—</span>
         <span class="slice-rx">
           <label class="slice-filter" data-i18n-title="tip.sliceCQ"><input type="checkbox" class="slice-cqonly"/> CQ/73</label>
+          <label class="slice-filter" data-i18n-title="tip.sliceLoTW"><input type="checkbox" class="slice-lotwonly"/> LoTW</label>
           <select class="slice-band" data-i18n-title="tip.sliceBand"><option value="">—</option></select>
           <select class="slice-dmode" data-i18n-title="tip.sliceMode"><option>FT8</option><option>FT4</option></select>
           <button class="slice-toggle" data-i18n="slice.decode" data-i18n-title="tip.sliceDecode"></button>
@@ -59,6 +60,8 @@ function renderSlices() {
     bindOccupancy(s, panel.querySelector("canvas.occ") as HTMLCanvasElement);
     const cqOnly = panel.querySelector(".slice-cqonly") as HTMLInputElement;
     cqOnly.addEventListener("change", () => panel.classList.toggle("cq-only", cqOnly.checked));
+    const lotwOnly = panel.querySelector(".slice-lotwonly") as HTMLInputElement;
+    lotwOnly.addEventListener("change", () => panel.classList.toggle("lotw-only", lotwOnly.checked));
     root.appendChild(panel);
   }
   applyTranslations(root);
@@ -234,7 +237,7 @@ function resetSlices() {
 
 type Decode = {
   slice: string; band?: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean;
-  country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[]; notForMe?: boolean; blocked?: boolean;
+  country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[]; notForMe?: boolean; blocked?: boolean; lotw?: boolean;
   dxped?: boolean; fox?: boolean;
 };
 
@@ -285,6 +288,7 @@ function flushDecodes(letter: string) {
     tr.addEventListener("dblclick", () => replyTo(d));
     tr.addEventListener("contextmenu", (e) => openRowMenu(e, d));
     if (isToMe(d.message)) tr.classList.add("tome");
+    if (d.lotw) tr.classList.add("lotw");
     if (d.blocked) {
       tr.classList.add("blocked");
       tr.title = t("block.blocked");
@@ -339,6 +343,13 @@ function countryCell(d: Decode): HTMLTableCellElement {
     span.textContent = "DXped";
     td.appendChild(span);
     if (e) tips.push(dxpedTip(e));
+  }
+  if (d.lotw) {
+    const span = document.createElement("span");
+    span.className = "badge b-lotw";
+    span.textContent = "L";
+    td.appendChild(span);
+    tips.push(t("lotw.tip"));
   }
   for (const code of d.new ?? []) {
     const b = BADGES[code];
@@ -738,6 +749,7 @@ async function openSettings(sec = "station") {
   f.workedConfirmed.checked = !!c.display.workedConfirmedOnly;
   f.ntpServer.value = c.clock.ntpServer;
   f.decodeMaxAge.value = String(c.display.decodeMaxAgeMin);
+  f.lotwMaxAge.value = String(c.display.lotwMaxAgeDays ?? 365);
   f.logDecodes.checked = c.display.logDecodes;
   f.txWatchdog.value = String(c.tx.watchdogMin);
   f.huntBlock.value = String(c.hunt?.blockMin ?? 5);
@@ -783,6 +795,7 @@ function readForm() {
       workedYear: Math.max(0, parseInt(f.workedYear.value, 10) || 0),
       workedConfirmedOnly: f.workedConfirmed.checked,
       decodeMaxAgeMin: Math.max(0, parseInt(f.decodeMaxAge.value, 10) || 0),
+      lotwMaxAgeDays: Math.max(0, parseInt(f.lotwMaxAge.value, 10) || 0),
       logDecodes: f.logDecodes.checked,
     },
     hunt: {

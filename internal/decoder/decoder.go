@@ -64,6 +64,8 @@ type Decode struct {
 	// NotForMe marks a CQ directed at others ("CQ NA" when we are in EU,
 	// "CQ DX" from our own continent). OctoDeck does not answer it.
 	NotForMe bool `json:"notForMe,omitempty"`
+	// LoTW: the sender uploaded to LoTW recently.
+	LoTW bool `json:"lotw,omitempty"`
 	// Blocked: the sender is on the block list.
 	Blocked bool `json:"blocked,omitempty"`
 	// DXped is set for a station of a DXpedition running today.
