@@ -38,6 +38,7 @@
         <button data-open-sec="alarms" data-i18n="set.alarms"></button>
         <button data-open-sec="blocklist" data-i18n="set.blocklist"></button>
         <button data-open-sec="display" data-i18n="set.display"></button>
+        <button id="menu-about" data-i18n="splash.about"></button>
       </div>
     </div>
     <button id="tab-radio" class="tab" data-i18n-title="tip.tabRadio"><span data-i18n="log.title"></span> <span id="radio-badge" class="badge" hidden></span></button>
@@ -211,6 +212,20 @@
     <p id="adif-export-result" class="mono"></p>
   </section>
 </main>
+
+<div id="splash" class="splash" hidden>
+  <div class="splash-card" role="dialog" aria-labelledby="splash-title">
+    <h1 id="splash-title">OctoDeck</h1>
+    <p id="splash-version" class="splash-version mono"></p>
+    <img src="/appicon.svg" alt="" class="splash-logo" width="240" height="240"/>
+    <p class="splash-sub" data-i18n="splash.sub"></p>
+    <p class="splash-credit"><span data-i18n="splash.credit"></span><br/>
+      <strong>Holger Berkenfeld, DF1QR</strong><br/>
+      <a href="mailto:support@hamcloud.net">support@hamcloud.net</a></p>
+    <p class="splash-license" data-i18n="splash.license"></p>
+    <button id="btn-splash-close" class="primary" data-i18n="splash.close"></button>
+  </div>
+</div>
 
 <dialog id="settings">
   <form id="settings-form" method="dialog">
