@@ -316,3 +316,49 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 .wiz-radios button { text-align: left; }
 .wiz-radios button.active { border-color: var(--accent); }
 .wiz-summary { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: .5rem; margin: 0; white-space: pre-wrap; }
+
+/* ---- Stable layout: things that appear or change length never push the
+   rest of the window around. Their space is planned in; long texts are
+   cut with "…" (full text in the tooltip). ---- */
+
+/* Header chips that come and go keep their slot. */
+.slot-off { visibility: hidden; }
+#dtcorr { min-width: 9.5rem; text-align: center; }
+#btn-update { min-width: 9rem; }
+#clock { min-width: 11rem; text-align: center; }
+#utc { min-width: 7.5rem; text-align: center; }
+#worked { min-width: 13rem; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+
+/* Bottom status bar (fixed height, always visible). */
+.statusbar { position: fixed; left: 0; right: 0; bottom: 0; height: 2rem; display: flex; align-items: center; gap: .5rem;
+  padding: 0 1rem; background: var(--panel); border-top: 1px solid var(--border); z-index: 30; }
+.statusbar .chip { padding: .1rem .55rem; white-space: nowrap; }
+.statusbar-spacer { flex: 1; }
+body { padding-bottom: 2.2rem; }
+/* The header has one row; it never wraps. */
+.topbar { flex-wrap: nowrap; }
+.tabs { flex: 1; justify-content: center; }
+.status .chip, .status button { white-space: nowrap; }
+#radio { min-width: 14rem; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+/* Counter on the Radio-status tab floats over the tab. */
+#tab-radio { position: relative; }
+#radio-badge { position: absolute; top: -.35rem; right: -.35rem; }
+
+/* TX status: fixed width. */
+#tx-status { flex: 0 0 24rem; max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Queue: one line, height reserved. */
+.queue-row { min-height: 2.1rem; }
+.queue { flex-wrap: nowrap; overflow: hidden; min-height: 1.9rem; }
+/* Hunting status: fixed width. */
+#hunt-status { min-width: 15rem; max-width: 15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+
+/* Needed list and decode lists: fixed heights, they scroll instead of
+   growing. */
+.needed-list { height: 11rem; max-height: none; }
+.decodes-wrap { height: 22rem; max-height: none; }
+
+/* Slice header: room for the "TX" mark is always there. */
+.slice-id { display: inline-block; min-width: 2.6rem; }
+
+/* Result and message lines keep one line of space. */
+p.reserve { min-height: 1.3em; margin: .2rem 0; }

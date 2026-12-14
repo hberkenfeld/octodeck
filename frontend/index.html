@@ -48,15 +48,21 @@
 
   <div class="status">
     <span id="utc" class="chip mono">--:--:--</span>
-    <button id="btn-update" class="chip update" hidden></button>
     <button id="btn-theme" class="icon" data-i18n-title="tip.theme">☀</button>
-    <span id="clock" class="chip" data-i18n="clock.unknown"></span>
-    <span id="dtcorr" class="chip" data-i18n-title="tip.dtcorr" hidden></span>
-    <span id="worked" class="chip off"></span>
     <span id="radio" class="chip off" data-i18n="radio.disconnected"></span>
     <button id="btn-connect" data-i18n="radio.connect" data-i18n-title="tip.connect"></button>
   </div>
 </header>
+
+<!-- Status bar at the bottom: always there, fixed slots, so nothing in the
+     window moves when a status appears or changes. -->
+<footer class="statusbar">
+  <span id="clock" class="chip" data-i18n="clock.unknown"></span>
+  <span id="dtcorr" class="chip slot-off" data-i18n-title="tip.dtcorr"></span>
+  <span id="worked" class="chip off"></span>
+  <span class="statusbar-spacer"></span>
+  <button id="btn-update" class="chip update slot-off"></button>
+</footer>
 
 <main id="view-operate">
   <section class="txbar" id="txbar">
@@ -197,7 +203,7 @@
     <h2 data-i18n="adif.importTitle"></h2>
     <p class="hint" data-i18n="adif.importHint"></p>
     <button id="btn-adif-import" class="primary" data-i18n="adif.importButton" data-i18n-title="tip.import"></button>
-    <p id="adif-import-result" class="mono"></p>
+    <p id="adif-import-result" class="mono reserve"></p>
   </section>
 
   <section class="card">
@@ -212,7 +218,7 @@
     </div>
     <p class="hint" data-i18n="adif.exportHint"></p>
     <button id="btn-adif-export" class="primary" data-i18n="adif.exportButton" data-i18n-title="tip.export"></button>
-    <p id="adif-export-result" class="mono"></p>
+    <p id="adif-export-result" class="mono reserve"></p>
   </section>
 </main>
 
@@ -274,7 +280,7 @@
       <label class="check"><input name="wConnect" type="checkbox" checked/><span data-i18n="wiz.connectNow"></span></label>
     </section>
 
-    <p id="wiz-msg" class="msg"></p>
+    <p id="wiz-msg" class="msg reserve"></p>
     <div class="actions">
       <button type="button" id="btn-wiz-skip" data-i18n="wiz.skip"></button>
       <button type="button" id="btn-wiz-back" data-i18n="wiz.back"></button>
@@ -393,7 +399,7 @@
     </section>
     </div>
     </div>
-    <p id="settings-msg" class="msg"></p>
+    <p id="settings-msg" class="msg reserve"></p>
     <div class="actions">
       <button type="button" id="btn-settings-cancel" data-i18n="settings.cancel"></button>
       <button type="submit" class="primary" data-i18n="settings.save" data-i18n-title="tip.save"></button>

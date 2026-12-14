@@ -141,3 +141,12 @@ All slot and TX timing is done in the backend from the system clock. The UI only
 ## License note
 
 OctoDeck is GPL-3.0-or-later. This keeps the door open for code derived from WSJT-X (GPL-3.0).
+
+## UI rule: no layout shift
+
+Nothing that appears, disappears or changes its text may move the rest of
+the window. Plan the space in: fixed slots (`.slot-off` keeps an element's
+place while it is hidden), fixed widths with `…` for status texts (full text
+in the tooltip), fixed heights with scrolling for lists, reserved lines for
+result messages (`p.reserve`), floating badges, and the bottom status bar for
+status chips. Menus, dialogs, tooltips and the start screen are overlays.

@@ -39,7 +39,7 @@ Download the package for your system from the [Releases page](https://github.com
 
 To update, install the new version over the old one. Your settings stay as they are.
 
-When a new version is available, **⬆ Update x.y.z** appears at the top right. Click it to open the release page.
+When a new version is available, **⬆ Update x.y.z** appears at the bottom right, in the status bar. Click it to open the release page.
 
 ## 2. First start and setup wizard
 
@@ -75,14 +75,16 @@ To run the wizard again, choose **Settings ▾ → Setup wizard**.
 
 ![Settings menu](img/en-menu-settings.png)
 
-To the right of the menu, the header shows:
+At the right of the header are the **UTC clock**, the **☀/☾** button (light/dark) and the **connection state** with connect/disconnect.
 
-- the **UTC clock**
-- the **☀/☾** button, which switches between light and dark
+The **status bar** at the bottom of the window shows:
+
 - the **clock offset** (from NTP)
 - the **DT correction**, if one is active
 - the **log count** (QSOs from Wavelog and from your own log)
-- the **connection state**, with the connect/disconnect button
+- at the far right, the **update hint** when a new version exists
+
+Every item has a fixed place. When a message appears or a text changes, the rest of the window does not move.
 
 Most controls show a **help text** when you rest the mouse on them.
 
@@ -277,13 +279,13 @@ PSK Reporter asks programs to query at most once every 5 minutes. Between querie
 
 ## 12. Time and DT correction
 
-FT8 needs an accurate clock, within about ±1 s. To check the PC clock against an NTP server, go to Settings → Radio & time and click *Check clock*. The header then shows the offset.
+FT8 needs an accurate clock, within about ±1 s. To check the PC clock against an NTP server, go to Settings → Radio & time and click *Check clock*. The status bar then shows the offset.
 
 **Automatic DT correction** is on by default:
 
 - For each period, OctoDeck takes the median DT of the decodes.
 - If this median is more than ±0.15 s, OctoDeck adjusts the time it uses for receiving and transmitting. It does this in steps, up to ±3 s in total.
-- The **DT corr.** chip in the header shows the current correction.
+- The **DT corr.** chip in the status bar shows the current correction.
 - To reset the correction, go to Radio & time.
 
 ## 13. Settings overview
