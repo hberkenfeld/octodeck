@@ -552,3 +552,15 @@ func (s *Service) SetHoldFreq(on bool) error {
 	cfg.TX.HoldFreq = on
 	return s.SaveConfig(cfg)
 }
+
+// SetTheme sets the UI theme ("dark", "light" or "system") and saves it.
+func (s *Service) SetTheme(theme string) error {
+	switch theme {
+	case "dark", "light", "system":
+	default:
+		return fmt.Errorf("unknown theme %q", theme)
+	}
+	cfg := s.GetConfig()
+	cfg.Display.Theme = theme
+	return s.SaveConfig(cfg)
+}

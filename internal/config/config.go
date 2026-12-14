@@ -122,6 +122,8 @@ type Display struct {
 	// upload is at most this many days old (ARRL user activity list,
 	// downloaded weekly). 0 switches the marks off.
 	LoTWMaxAgeDays int `json:"lotwMaxAgeDays"`
+	// Theme of the UI: "dark" (default), "light" or "system".
+	Theme string `json:"theme"`
 	// WorkedYear is the year for the "new this year" marks (DX Marathon).
 	// 0 means the current year.
 	WorkedYear int `json:"workedYear"`

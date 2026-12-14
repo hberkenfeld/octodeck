@@ -675,6 +675,28 @@ function alarmFor(d: Decode) {
   playTones(ALARM_TONES[kind], alarms.volume);
 }
 
+// ---- Theme: dark / light / system ----
+let themeSetting = "dark";
+const mqDark = window.matchMedia("(prefers-color-scheme: dark)");
+function applyTheme(theme: string) {
+  themeSetting = theme || "dark";
+  const eff = themeSetting === "system" ? (mqDark.matches ? "dark" : "light") : themeSetting;
+  document.documentElement.dataset.theme = eff;
+  $("btn-theme").textContent = eff === "light" ? "☾" : "☀";
+  redrawOccupancy();
+  pskMap.draw();
+}
+mqDark.addEventListener("change", () => { if (themeSetting === "system") applyTheme("system"); });
+$("btn-theme").addEventListener("click", async () => {
+  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  applyTheme(next);
+  try {
+    await Service.SetTheme(next);
+  } catch (err) {
+    appendLog(`${t("error")}: ${err}`);
+  }
+});
+
 // ---- Row context menu (right-click on a decode) -------------------------
 
 const elRowMenu = document.createElement("div");
@@ -752,6 +774,7 @@ async function openSettings(sec = "station") {
   f.autoDT.checked = !!c.clock.autoDT;
   f.decodeMaxAge.value = String(c.display.decodeMaxAgeMin);
   f.lotwMaxAge.value = String(c.display.lotwMaxAgeDays ?? 365);
+  f.theme.value = c.display.theme || "dark";
   f.logDecodes.checked = c.display.logDecodes;
   f.txWatchdog.value = String(c.tx.watchdogMin);
   f.huntBlock.value = String(c.hunt?.blockMin ?? 5);
@@ -801,6 +824,7 @@ function readForm() {
       workedConfirmedOnly: f.workedConfirmed.checked,
       decodeMaxAgeMin: Math.max(0, parseInt(f.decodeMaxAge.value, 10) || 0),
       lotwMaxAgeDays: Math.max(0, parseInt(f.lotwMaxAge.value, 10) || 0),
+      theme: f.theme.value,
       logDecodes: f.logDecodes.checked,
     },
     hunt: {
@@ -820,6 +844,7 @@ async function saveSettings(e: Event) {
     await Service.SaveConfig(cfg as any);
     setLang(cfg.language as Lang);
     applyDisplay(cfg.display);
+    applyTheme((cfg.display as any).theme);
     alarms = cfg.alarms as Alarms;
     station = cfg.station;
     showRadio(await Service.RadioState());
@@ -885,10 +910,12 @@ function drawOccupancy(letter: string) {
   const xOf = (f: number) => ((f - startHz) / span) * W;
 
   // Occupancy bars.
-  g.fillStyle = "#151c26";
+  const css = getComputedStyle(document.documentElement);
+  const cv = (n: string) => css.getPropertyValue(n).trim();
+  g.fillStyle = cv("--strip-bg");
   g.fillRect(0, 0, W, OCC_BAR_H);
   if (o) {
-    g.fillStyle = "#6f8fb0";
+    g.fillStyle = cv("--strip-bar");
     o.profile.forEach((db, i) => {
       if (db < 3) return;
       const v = Math.min(1, db / 20); // 3..20 dB above the noise floor
@@ -899,8 +926,8 @@ function drawOccupancy(letter: string) {
   }
 
   // Scale.
-  g.fillStyle = "#8a97a8";
-  g.strokeStyle = "#3a4656";
+  g.fillStyle = cv("--strip-text");
+  g.strokeStyle = cv("--strip-tick");
   g.font = "10px system-ui, sans-serif";
   g.textBaseline = "top";
   for (let f = Math.ceil(startHz / 250) * 250; f <= startHz + span; f += 250) {
@@ -1579,6 +1606,7 @@ async function init() {
     const cfg = await Service.GetConfig();
     setLang((cfg.language as Lang) || "de");
     applyDisplay(cfg.display);
+    applyTheme((cfg.display as any).theme);
     alarms = (cfg as any).alarms as Alarms;
     station = cfg.station;
     inTXLevel.value = String(cfg.tx.levelPct || 90);
