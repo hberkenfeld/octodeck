@@ -218,3 +218,14 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 .subtitle { white-space: nowrap; }
 .tabs .tab { padding-left: .55rem; padding-right: .55rem; }
 .status { flex-wrap: wrap; justify-content: flex-end; }
+
+/* PSK Reporter: map next to the table */
+.psk-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 1rem; align-items: start; }
+@media (max-width: 1100px) { .psk-layout { grid-template-columns: 1fr; } }
+.psk-map-wrap { position: relative; }
+.psk-map { display: block; width: 100%; aspect-ratio: 360 / 146; border: 1px solid var(--border); border-radius: 8px; }
+.psk-table-wrap { max-height: calc(100vh - 230px); overflow-y: auto; }
+.psk-table tr { cursor: pointer; }
+.psk-table tr.sel td { background: rgba(77,171,247,.15); }
+.map-tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+  padding: .2rem .45rem; font-size: .75rem; white-space: nowrap; z-index: 5; }

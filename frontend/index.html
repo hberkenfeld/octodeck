@@ -144,13 +144,21 @@
       <span id="psk-status" class="hint"></span>
     </div>
     <div id="psk-bands" class="psk-bands"></div>
-    <table class="decodes logbook mono">
+    <div class="psk-layout">
+      <div class="psk-map-wrap">
+        <canvas id="psk-map" class="psk-map"></canvas>
+        <p class="hint" data-i18n="psk.mapLegend"></p>
+      </div>
+      <div class="psk-table-wrap">
+    <table class="decodes logbook mono psk-table">
       <thead><tr>
         <th data-i18n="logbook.time"></th><th data-i18n="psk.receiver"></th><th data-i18n="logbook.grid"></th>
         <th>km</th><th data-i18n="logbook.band"></th><th data-i18n="logbook.freq"></th><th>SNR</th><th data-i18n="logbook.mode"></th>
       </tr></thead>
       <tbody id="psk-body"></tbody>
     </table>
+      </div>
+    </div>
   </section>
 </main>
 
