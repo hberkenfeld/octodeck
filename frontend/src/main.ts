@@ -248,6 +248,12 @@ function updateSlice(s: SliceInfo) {
   if (s.decoding && s.decodeMode) sel.value = s.decodeMode;
   const bandSel = panel.querySelector(".slice-band") as HTMLSelectElement;
   const band = s.inUse ? bandOf(s.freqMHz) : "";
+  // A new band: the decodes of the old one no longer apply.
+  if (s.inUse && s.freqMHz) {
+    const prev = sliceBand.get(s.letter);
+    sliceBand.set(s.letter, band);
+    if (prev !== undefined && prev !== band) clearSliceDecodes(s.letter);
+  }
   // Not while the user has the menu open; the next update sets it.
   if (document.activeElement !== bandSel || bandSel.value === band) {
     bandSel.value = band;
@@ -292,6 +298,27 @@ type Decode = {
 // briefly and then shown as one block, sorted by audio frequency, with the
 // newest slot on top and a separator line between slots.
 const pending = new Map<string, Decode[]>();
+// The band each slice was last seen on ("" = outside the band plan).
+const sliceBand = new Map<string, string>();
+
+// Empties a slice's decode list and band occupancy (after a band change).
+function clearSliceDecodes(letter: string) {
+  pending.delete(letter);
+  const table = document.querySelector<HTMLTableElement>(`#slice-${letter} table.decodes`);
+  if (table) {
+    table.querySelectorAll("tbody.slot").forEach((b) => b.remove());
+    if (!table.querySelector("tbody.empty-body")) {
+      const body = document.createElement("tbody");
+      body.className = "empty-body";
+      body.innerHTML = `<tr class="empty"><td colspan="6" data-i18n="slices.empty"></td></tr>`;
+      table.appendChild(body);
+      applyTranslations(body);
+    }
+  }
+  occupancy.delete(`${letter}/even`);
+  occupancy.delete(`${letter}/odd`);
+  drawOccupancy(letter);
+}
 
 function addDecode(d: Decode) {
   alarmFor(d);
@@ -310,7 +337,9 @@ const DIM_AFTER_MS = 2 * 60 * 1000;
 let maxAgeMs = 5 * 60 * 1000; // from settings; 0 = keep
 
 function flushDecodes(letter: string) {
-  const list = pending.get(letter) ?? [];
+  // Decodes still in flight from the band before a change are dropped.
+  const cur = sliceBand.get(letter);
+  const list = (pending.get(letter) ?? []).filter((d) => !d.band || cur === undefined || d.band === cur);
   pending.delete(letter);
   const table = document.querySelector<HTMLTableElement>(`#slice-${letter} table.decodes`);
   if (!table || list.length === 0) return;
