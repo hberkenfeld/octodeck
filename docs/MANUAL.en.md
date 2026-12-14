@@ -1,0 +1,340 @@
+# OctoDeck – User manual
+
+*[Deutsch](MANUAL.de.md) · English*
+
+OctoDeck is an FT8/FT4 program for FlexRadio transceivers (FLEX-6000/8000). It works with the radio directly over the network. It decodes several slices at the same time. It logs QSOs straight to Wavelog. You need no DAX driver, no virtual audio cables and no CAT bridge.
+
+![Main window](img/en-main.png)
+
+## Contents
+
+1. [Installation](#1-installation)
+2. [First start and setup wizard](#2-first-start-and-setup-wizard)
+3. [The main window](#3-the-main-window)
+4. [Operating: calling, CQ, auto-sequence](#4-operating-calling-cq-auto-sequence)
+5. [TX frequency, Hold and fake split](#5-tx-frequency-hold-and-fake-split)
+6. [Needed list and hunting mode](#6-needed-list-and-hunting-mode)
+7. [DXpeditions and Fox/Hound](#7-dxpeditions-and-foxhound)
+8. [Multi-answer](#8-multi-answer)
+9. [Alarms, block list, LoTW](#9-alarms-block-list-lotw)
+10. [Logbook, Wavelog and ADIF](#10-logbook-wavelog-and-adif)
+11. [PSK Reporter and world map](#11-psk-reporter-and-world-map)
+12. [Time and DT correction](#12-time-and-dt-correction)
+13. [Settings overview](#13-settings-overview)
+14. [Transmit safety](#14-transmit-safety)
+15. [Troubleshooting](#15-troubleshooting)
+16. [Files and contact](#16-files-and-contact)
+
+---
+
+## 1. Installation
+
+Download the package for your system from the [Releases page](https://github.com/hberkenfeld/octodeck/releases).
+
+| System | File | Note |
+|---|---|---|
+| Windows 10/11 | `OctoDeck-X.Y.Z-windows-amd64-setup.exe` | The installer puts OctoDeck in `C:\Program Files\hamcloud.net\OctoDeck`. The package is not signed. If SmartScreen warns, click "More info", then "Run anyway". |
+| macOS 11+ | `OctoDeck-X.Y.Z-macos-universal.dmg` | Drag OctoDeck to Applications. For the first start, right-click OctoDeck and choose "Open". |
+| Linux | `OctoDeck-X.Y.Z-linux-x86_64.AppImage` | Run `chmod +x` on the file. It needs GTK 4 / WebKitGTK 6.0 (Ubuntu 24.04+, Mint 22+, Debian 13+) and `libfuse2t64`. |
+
+To update, install the new version over the old one. Your settings stay as they are.
+
+When a new version is available, **⬆ Update x.y.z** appears at the top right. Click it to open the release page.
+
+## 2. First start and setup wizard
+
+When OctoDeck starts, a start screen shows briefly with the version and the contact address. On the very first start, the **setup wizard** follows:
+
+![Setup wizard](img/en-wizard.png)
+
+1. **Language and look:** choose German or English, and a dark or light layout.
+2. **Station:** enter your callsign and locator (4 or 6 characters).
+3. **Radio:** click **Find radio**. OctoDeck listens for 3 seconds for FlexRadios that announce themselves on the local network. If it finds a radio, it fills in the address. If the radio is only reachable through a VPN, ZeroTier or routing, enter its IP address yourself.
+4. **Wavelog (optional):** enter the URL, the API key and the station ID, then use the test button. Without Wavelog, leave the fields empty.
+5. **Done:** save. You can connect to the radio right away.
+
+To run the wizard again, choose **Settings ▾ → Setup wizard**.
+
+**Do this once in the radio (SmartSDR):**
+
+- Set the slices to **DIGU**. OctoDeck also does this when it changes bands.
+- Set the TX power.
+- Close other programs that use DAX TX, such as SmartSDR DAX, WSJT-X or JTDX (see [Troubleshooting](#15-troubleshooting)).
+
+## 3. The main window
+
+**Menu bar:**
+
+| Item | Content |
+|---|---|
+| **Operate** | Main view: TX bar, Needed list and slices |
+| **Logbook ▾** | *Logbook* (all QSOs logged with OctoDeck) and *Import/Export* (ADIF) |
+| **PSK Reporter** | Where you are heard, with a world map |
+| **Settings ▾** | Station, Radio & time, Logger, TX & automation, Watchdog & safety, Alarms, Block list, Display, Setup wizard, About OctoDeck |
+| **Radio status** | Messages from the radio and from OctoDeck. A number on the tab shows how many messages are new. |
+
+![Settings menu](img/en-menu-settings.png)
+
+To the right of the menu, the header shows:
+
+- the **UTC clock**
+- the **☀/☾** button, which switches between light and dark
+- the **clock offset** (from NTP)
+- the **DT correction**, if one is active
+- the **log count** (QSOs from Wavelog and from your own log)
+- the **connection state**, with the connect/disconnect button
+
+Most controls show a **help text** when you rest the mouse on them.
+
+### TX bar
+
+| Element | Function |
+|---|---|
+| **TX freq** | Audio frequency for transmitting (500–2900 Hz). Press Enter to apply it. A running CQ or QSO also moves to the new frequency. |
+| **Free** | Finds a free frequency in the TX slice's occupied spectrum. |
+| **Hold** | Keeps the TX frequency fixed (see [section 5](#5-tx-frequency-hold-and-fake-split)). |
+| **Period** | 1st (even) or 2nd (odd) period. When you answer a station, OctoDeck picks the opposite period automatically. |
+| **Level** | TX audio level. At 100 %, the radio transmits with the power set in SmartSDR. |
+| Message field + **Send** | Sends a free message without the auto-sequence, in every one of your periods, until you press HALT. |
+| **HALT** (or **Esc**) | Stops any transmission at once and stops the auto-sequence. |
+| **Answer to** | Decides who in the queue is worked next: the first caller, the farthest or the strongest. |
+| **Multi (2)** | Switches on multi-answer ([section 8](#8-multi-answer)). |
+| **Queue** | Shows the waiting callers. Click a caller to remove it. Double-click a caller to move it to the front. |
+
+### Slices
+
+Each slice of the radio has its own panel:
+
+![Slice with band strip and context menu](img/en-slice.png)
+
+**Header:**
+
+- Shows the frequency, the mode and the antenna.
+- Filters: **CQ/73** shows only CQ and 73 messages. **LoTW** shows only LoTW users.
+- **Band** tunes the slice to the FT8/FT4 frequency or to a DXpedition frequency.
+- **FT8/FT4** switches the mode.
+- **Decode/Stop** starts and stops decoding.
+- **CQ** calls CQ on this slice.
+
+**Band strip:**
+
+- Bars show how busy the selected period is. The higher the bar, the stronger the signal. Gaps are free.
+- The red marker is your TX frequency.
+- The scale has a tick every 250 Hz and a label every 500 Hz.
+- **Click in the strip to set the TX frequency.**
+
+**Decode list:**
+
+- Columns: time, SNR, DT, audio frequency, message, and the country with badges.
+- `DXCC`, `Zone`, `Year`, `Band` and `Mode` badges mean "new". `DXped` marks an active DXpedition, `F/H` a Fox/Hound Fox, and `L` a LoTW user.
+- Row colours:
+  - orange: a station calls you
+  - red background: your own transmissions
+  - grey and struck through: already worked
+  - grey italic: a directed CQ that is not for you
+- Double-click a row to answer. Right-click a row to answer, block or unblock the station.
+
+## 4. Operating: calling, CQ, auto-sequence
+
+**Call a station:** double-click a decode, either a CQ or a 73/RR73. TX moves to that slice automatically. The QSO then runs by itself: locator → report → R-report → RR73/73. OctoDeck logs the finished QSO to Wavelog, to its own ADIF log and, if set up, via UDP.
+
+**Call CQ:** click **CQ** in the slice header. Click it again to stop.
+
+- OctoDeck answers callers automatically. After each QSO it goes back to calling CQ.
+- If several stations call, up to three wait in the **queue**. OctoDeck works them one after another without calling CQ in between.
+- A caller leaves the queue after 3 minutes without a signal (you can change this in the settings). A caller also leaves when it works someone else.
+
+**Repeats:** if the other station does not answer, OctoDeck repeats its last message a few times, then gives up. If the station answers within 3 minutes after that, the QSO continues automatically, as long as no other QSO is running.
+
+**Directed CQs** are shown in grey and never answered. These are:
+
+- `CQ DX` from your own continent
+- `CQ NA`, `CQ SA`, `CQ AS`, `CQ OC` and `CQ AF` when you are on another continent
+
+## 5. TX frequency, Hold and fake split
+
+The TX frequency changes only in these cases:
+
+1. You click **CQ**. With "Pick a free frequency automatically when calling CQ", OctoDeck looks for a gap once. The frequency then stays the same for the whole CQ run.
+2. You start a new QSO by answering. With "Pick a free frequency automatically when answering …", OctoDeck looks for a gap once. It never transmits on the frequency of the station you call.
+3. In Fox/Hound mode, OctoDeck moves to the Fox's frequency.
+4. You click **Free**, click in the band strip, or change the TX field.
+
+**Hold** switches off the automatic gap search of cases 1 and 2. The TX frequency then stays fixed, like "Hold Tx Freq" in WSJT-X.
+
+**Fake split** (Settings → TX & automation): the TX audio always stays between 1500 and 2000 Hz. OctoDeck makes up the rest with the slice's XIT. This keeps audio harmonics out of the signal.
+
+**Narrow TX filter:** while transmitting, OctoDeck sets the radio's TX filter tightly around the signal.
+
+## 6. Needed list and hunting mode
+
+The **Needed** list collects the stations that are new for you, across all bands. The filters decide what counts as new:
+
+- **DXCC/Zone:** never worked
+- **Year:** not worked yet this year (for example for the DX Marathon)
+- **Band/Mode:** new on this band or in this mode
+- **DXped:** active DXpeditions
+- **New calls:** calls you have never worked
+
+Double-click a station to call it on its slice.
+
+OctoDeck knows what you have worked from Wavelog and from its own log. Without Wavelog, you can import an ADIF file instead. You can count only confirmed QSOs (LoTW/QSL); see the Logger settings.
+
+**Hunting mode** calls needed stations automatically while no QSO is running:
+
+- You switch it on and off by hand only.
+- After OctoDeck has called a station, it does not call that station again for 5 minutes. You can change this time in the settings.
+- HALT stops the current transmission.
+
+## 7. DXpeditions and Fox/Hound
+
+OctoDeck knows active DXpeditions from two sources: the NG3K calendar and the file `data/dxpeditions.json`. The file holds their frequencies and modes (F/H, SuperFox).
+
+- DXpedition calls get the **DXped** badge.
+- The slice's band menu lists the DXpedition frequencies.
+
+**Fox/Hound as a Hound:** OctoDeck recognises the Fox automatically by its compound messages and marks it with **F/H**. The QSO then runs like this:
+
+1. OctoDeck calls the Fox above 1000 Hz.
+2. When the Fox sends your report, OctoDeck sends the R-report on the Fox's frequency.
+3. When the Fox sends RR73, the QSO is complete and OctoDeck logs it. It sends no 73.
+
+**MSHV multi-stream:** compound messages such as `K1ABC RR73; DA2E <A33AA> -08` are also handled in normal operation.
+
+SuperFox decoding is not included yet.
+
+## 8. Multi-answer
+
+With **Multi (2)** switched on, OctoDeck works the next caller from the queue **at the same time** while you call CQ, like MSHV does:
+
+- The second QSO runs on its own signal, 60 Hz above the first one (100 Hz in FT4).
+- Both signals share the TX power, so each one is 6 dB weaker.
+- Multi-answer does not work on the standard frequencies, for example 14.074 MHz.
+- It is off by default.
+
+## 9. Alarms, block list, LoTW
+
+**Alarms** (Settings → Alarms): each event has its own tones.
+
+- Events: station calls me, DXpedition, new DXCC, new zone, new this year, new on band/mode, new call.
+- You can set the volume and a repeat time per station.
+- **Test sounds** plays the tones.
+
+**Block list** (Settings → Block list, or right-click a decode → *block*):
+
+- OctoDeck never answers, queues or hunts the stations on this list.
+- An entry is a call, or a pattern with `*`, such as `JA1*` or `*/QRP`.
+
+**LoTW:**
+
+- Stations that uploaded to LoTW in the last 365 days get an **L**. You can change the number of days under Display.
+- OctoDeck downloads the ARRL user list once a week.
+- The **LoTW** filter in the slice header shows only these stations.
+
+## 10. Logbook, Wavelog and ADIF
+
+OctoDeck saves every finished QSO in up to three places:
+
+1. **Wavelog**, through its API, if you have set it up.
+2. OctoDeck's own ADIF log `octodeck.adi`. This always happens.
+3. Other loggers via **UDP**, if you set this up under Settings → Logger. Enter one target per line, as `host:port format`:
+   - `n1mm` for N1MM+, DXLog or hamConnect (port 12060)
+   - `wsjtx` for WSJT-X "Logged ADIF" (port 2237)
+   - `adif` for plain ADIF
+
+**Logbook ▾ → Logbook** shows all QSOs logged with OctoDeck. The filter field searches by call, band, mode, country or date.
+
+![Logbook](img/en-logbook.png)
+
+**Logbook ▾ → Import/Export:**
+
+- **Import ADIF:** the QSOs from another logger then count as worked. Duplicates are skipped.
+- **Export ADIF:** choose one of three options:
+  - *new QSOs since the last export*
+  - a *date range* (UTC dates)
+  - *all* QSOs, optionally including the imported ones
+
+![Import/Export](img/en-impexp.png)
+
+## 11. PSK Reporter and world map
+
+OctoDeck reports every station it hears to [PSK Reporter](https://pskreporter.info) every 5 minutes, like WSJT-X does. You can switch this off under Settings → Logger. There you can also enter your antenna.
+
+The **PSK Reporter** menu item shows **where you are heard**:
+
+- **Period:** from 15 minutes to 24 hours.
+- **Per band:** the number of receivers, the farthest receiver and the best SNR.
+- **World map:**
+  - receivers as dots, coloured by SNR (green is strong, red is weak)
+  - your station as a red triangle
+  - great-circle paths to the receivers
+  - the current **sun position**, day and night, and the **greyline** as a golden edge
+- Click a dot or a table row to highlight its path.
+
+PSK Reporter asks programs to query at most once every 5 minutes. Between queries, OctoDeck shows the last answer.
+
+![PSK Reporter](img/en-psk.png)
+
+## 12. Time and DT correction
+
+FT8 needs an accurate clock, within about ±1 s. To check the PC clock against an NTP server, go to Settings → Radio & time and click *Check clock*. The header then shows the offset.
+
+**Automatic DT correction** is on by default:
+
+- For each period, OctoDeck takes the median DT of the decodes.
+- If this median is more than ±0.15 s, OctoDeck adjusts the time it uses for receiving and transmitting. It does this in steps, up to ±3 s in total.
+- The **DT corr.** chip in the header shows the current correction.
+- To reset the correction, go to Radio & time.
+
+## 13. Settings overview
+
+![Settings](img/en-settings.png)
+
+| Section | Content |
+|---|---|
+| Station | Language, callsign, locator, continent (taken from the callsign automatically) |
+| Radio & time | FlexRadio address, NTP server, clock check, DT correction |
+| Logger | Wavelog (URL, API key, station ID, test), UDP targets, Wavelog stations and year for worked-before, confirmed QSOs only, PSK Reporter |
+| TX & automation | Narrow TX filter, free frequency for CQ and for answers, fake split, queue expiry, hunting-mode block time |
+| Watchdog & safety | TX watchdog (minutes without a change of the message) |
+| Alarms | See [section 9](#9-alarms-block-list-lotw) |
+| Block list | One entry per line |
+| Display | Decode age, decode log files, LoTW period, update check, appearance |
+
+## 14. Transmit safety
+
+- **HALT** or **Esc** stops any transmission immediately.
+- OctoDeck does not key while no receive audio arrives from the TX slice. This happens, for example, when RF in the LAN disturbs the network.
+- **TX watchdog:** if the message has not changed for a set time (6 minutes by default), OctoDeck stops transmitting.
+- If the radio transmits another program's DAX TX stream, OctoDeck stops with a clear message instead of transmitting nothing.
+
+## 15. Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| Radio not found | Make sure the PC and the radio are on the same network. Over a VPN or ZeroTier, enter the IP address by hand. |
+| Keyed, but no power | Close any other program that uses DAX TX (SmartSDR DAX, WSJT-X, JTDX). Check the TX antenna of the slice ("Slice A · ANT1" in the TX bar). Check that the level is high enough. Look at **Radio status**. |
+| Few decodes, DT far from 0 | Check the clock (NTP). Make sure DT correction is on. |
+| A station is not answered | It may be a directed CQ (shown in grey). The call may be on the block list. TX may be enabled on another slice. |
+| No spots on PSK Reporter | Check Settings → Logger → PSK Reporter. Look for errors in Radio status. The first report goes out about 1 minute after the start, then every 5 minutes. |
+
+## 16. Files and contact
+
+Settings, logs and cache files are stored here:
+
+- Windows: `%AppData%\octodeck`
+- macOS: `~/Library/Application Support/octodeck`
+- Linux: `~/.config/octodeck`
+
+Important files:
+
+- `config.json`: the settings
+- `octodeck.adi`: OctoDeck's own log
+- `imported.adi`: the imported ADIF
+- monthly decode logs, the country file, the LoTW list and the DXpedition data
+
+**Idea and development:** Holger Berkenfeld, DF1QR – support@hamcloud.net
+
+**Bugs and wishes:** [GitHub Issues](https://github.com/hberkenfeld/octodeck/issues)
+
+OctoDeck is free software under the GPL-3.0-or-later.

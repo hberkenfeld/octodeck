@@ -4,6 +4,8 @@
 
 **Cross-platform FT8/FT4 client for FlexRadio – native SmartSDR API, multi-slice decoding and direct Wavelog logging. No DAX, no virtual audio cables.**
 
+📖 **User manual:** [Deutsch](docs/MANUAL.de.md) · [English](docs/MANUAL.en.md)
+
 > ⚠️ **Status:** Early version (0.1) – in use on air at DA2E, expect rough edges.
 
 ---
