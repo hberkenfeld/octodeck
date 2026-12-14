@@ -37,6 +37,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | DXpeditions: NG3K ADXO feed (as Wavelog's DX calendar) merged with `data/dxpeditions.json` (frequencies, SuperFox/F&H); "DXped" badge, Needed filter, DXpedition frequencies in the slice band menu | ✅ first version (Hound/SuperFox decoding: #36) |
 | Fox/Hound (WSJT-X FT8 DXpedition Mode) as Hound: DXpedition messages decoded („K1ABC RR73; DA2E <FOX> -08“), Fox detected automatically (badge F/H), call above 1000 Hz, R-report on the Fox's frequency, QSO complete with the Fox's RR73. MSHV multi-stream answers handled in normal mode | ✅ first version |
 | Local ADIF backup of all QSOs | ✅ |
+| Setup wizard on the first start (language/look, callsign and locator, radio – finds FlexRadios on the network via their discovery broadcasts –, optional Wavelog with test); again via Settings ▾ → Setup wizard | ✅ |
 | Update hint: once a day OctoDeck asks GitHub for the latest release and shows “⬆ Update x.y.z” in the header (click opens the release page); can be switched off under Settings → Display | ✅ |
 | Start screen with logo, version and contact (closes after 4 s, click or Esc); again via Settings ▾ → About OctoDeck | ✅ |
 | Light and dark layout: ☀/☾ button in the header, or Settings → Display (dark, light, follow the system) | ✅ |

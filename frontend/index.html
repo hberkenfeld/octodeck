@@ -38,6 +38,7 @@
         <button data-open-sec="alarms" data-i18n="set.alarms"></button>
         <button data-open-sec="blocklist" data-i18n="set.blocklist"></button>
         <button data-open-sec="display" data-i18n="set.display"></button>
+        <button id="menu-wizard" data-i18n="wiz.title"></button>
         <button id="menu-about" data-i18n="splash.about"></button>
       </div>
     </div>
@@ -227,6 +228,59 @@
     <button id="btn-splash-close" class="primary" data-i18n="splash.close"></button>
   </div>
 </div>
+
+<dialog id="wizard" class="wizard">
+  <form id="wizard-form" method="dialog">
+    <h2 data-i18n="wiz.title"></h2>
+    <ol class="wiz-steps"><li data-step="0" data-i18n="wiz.s0"></li><li data-step="1" data-i18n="wiz.s1"></li><li data-step="2" data-i18n="wiz.s2"></li><li data-step="3" data-i18n="wiz.s3"></li><li data-step="4" data-i18n="wiz.s4"></li></ol>
+
+    <section class="wiz-page" data-step="0">
+      <p data-i18n="wiz.welcome"></p>
+      <label><span data-i18n="settings.language"></span>
+        <select name="wLanguage"><option value="de">Deutsch</option><option value="en">English</option></select>
+      </label>
+      <label><span data-i18n="settings.theme"></span>
+        <select name="wTheme">
+          <option value="dark" data-i18n="theme.dark"></option><option value="light" data-i18n="theme.light"></option><option value="system" data-i18n="theme.system"></option>
+        </select>
+      </label>
+    </section>
+
+    <section class="wiz-page" data-step="1">
+      <p data-i18n="wiz.stationHint"></p>
+      <label><span data-i18n="settings.callsign"></span><input name="wCall" autocomplete="off" required/></label>
+      <label><span data-i18n="settings.grid"></span><input name="wGrid" autocomplete="off" placeholder="JO31LK"/></label>
+    </section>
+
+    <section class="wiz-page" data-step="2">
+      <p data-i18n="wiz.radioHint"></p>
+      <div class="actions"><button type="button" id="btn-wiz-discover" data-i18n="wiz.discover"></button></div>
+      <div id="wiz-radios" class="wiz-radios"></div>
+      <label><span data-i18n="settings.radioHost"></span><input name="wHost" placeholder="192.168.1.50" autocomplete="off"/></label>
+    </section>
+
+    <section class="wiz-page" data-step="3">
+      <p data-i18n="wiz.wavelogHint"></p>
+      <label><span data-i18n="settings.wavelogUrl"></span><input name="wWlUrl" placeholder="https://log.example.org" autocomplete="off"/></label>
+      <label><span data-i18n="settings.wavelogKey"></span><input name="wWlKey" type="password" autocomplete="off"/></label>
+      <label><span data-i18n="settings.wavelogStation"></span><input name="wWlStation" autocomplete="off"/></label>
+      <div class="actions"><button type="button" id="btn-wiz-wltest" data-i18n="settings.testWavelog"></button></div>
+    </section>
+
+    <section class="wiz-page" data-step="4">
+      <p data-i18n="wiz.done"></p>
+      <pre id="wiz-summary" class="mono wiz-summary"></pre>
+      <label class="check"><input name="wConnect" type="checkbox" checked/><span data-i18n="wiz.connectNow"></span></label>
+    </section>
+
+    <p id="wiz-msg" class="msg"></p>
+    <div class="actions">
+      <button type="button" id="btn-wiz-skip" data-i18n="wiz.skip"></button>
+      <button type="button" id="btn-wiz-back" data-i18n="wiz.back"></button>
+      <button type="button" id="btn-wiz-next" class="primary" data-i18n="wiz.next"></button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="settings">
   <form id="settings-form" method="dialog">
