@@ -37,6 +37,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | DXpeditions: NG3K ADXO feed (as Wavelog's DX calendar) merged with `data/dxpeditions.json` (frequencies, SuperFox/F&H); "DXped" badge, Needed filter, DXpedition frequencies in the slice band menu | ✅ first version (Hound/SuperFox decoding: #36) |
 | Fox/Hound (WSJT-X FT8 DXpedition Mode) as Hound: DXpedition messages decoded („K1ABC RR73; DA2E <FOX> -08“), Fox detected automatically (badge F/H), call above 1000 Hz, R-report on the Fox's frequency, QSO complete with the Fox's RR73. MSHV multi-stream answers handled in normal mode | ✅ first version |
 | Local ADIF backup of all QSOs | ✅ |
+| Alarms (Settings → Alarms): own tones for “station calls me”, active DXpedition, new DXCC, new zone, new this year, new on band/mode, new call; volume; repeat time per station; test button | ✅ |
 | Block list (Settings → Block list, or right-click a decode → block): calls or patterns with `*` (`JA1*`, `*/QRP`) are never answered, queued or hunted; blocked decodes are struck through | ✅ |
 | Settings in the menu bar with sections: station, radio & time, logger, TX & automation, watchdog & safety, block list, display | ✅ |
 | Band strip under each slice header: occupancy of the selected TX period as bars (higher = stronger), red marker = TX frequency, frequency scale (ticks every 250 Hz, labels every 500 Hz). Hover shows the frequency, **a click sets the TX frequency** (also moves a running CQ/QSO from its next transmission; 500–2900 Hz). | ✅ |

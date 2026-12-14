@@ -34,6 +34,7 @@
         <button data-open-sec="logger" data-i18n="set.logger"></button>
         <button data-open-sec="tx" data-i18n="set.tx"></button>
         <button data-open-sec="safety" data-i18n="set.safety"></button>
+        <button data-open-sec="alarms" data-i18n="set.alarms"></button>
         <button data-open-sec="blocklist" data-i18n="set.blocklist"></button>
         <button data-open-sec="display" data-i18n="set.display"></button>
       </div>
@@ -186,6 +187,7 @@
       <button type="button" data-sec="logger" data-i18n="set.logger"></button>
       <button type="button" data-sec="tx" data-i18n="set.tx"></button>
       <button type="button" data-sec="safety" data-i18n="set.safety"></button>
+      <button type="button" data-sec="alarms" data-i18n="set.alarms"></button>
       <button type="button" data-sec="blocklist" data-i18n="set.blocklist"></button>
       <button type="button" data-sec="display" data-i18n="set.display"></button>
     </nav>
@@ -243,6 +245,20 @@
       <h3 data-i18n="set.safety"></h3>
       <label><span data-i18n="settings.txWatchdog"></span><input name="txWatchdog" type="number" min="0" max="60" step="1"/></label>
       <p class="hint" data-i18n="set.safetyHint"></p>
+    </section>
+    <section class="set-sec" data-sec="alarms">
+      <h3 data-i18n="set.alarms"></h3>
+      <p class="hint" data-i18n="al.hint"></p>
+      <label class="check"><input name="al_toMe" type="checkbox"/><span data-i18n="al.toMe"></span></label>
+      <label class="check"><input name="al_dxped" type="checkbox"/><span data-i18n="al.dxped"></span></label>
+      <label class="check"><input name="al_dxcc" type="checkbox"/><span data-i18n="al.dxcc"></span></label>
+      <label class="check"><input name="al_zone" type="checkbox"/><span data-i18n="al.zone"></span></label>
+      <label class="check"><input name="al_year" type="checkbox"/><span data-i18n="al.year"></span></label>
+      <label class="check"><input name="al_bandMode" type="checkbox"/><span data-i18n="al.bandMode"></span></label>
+      <label class="check"><input name="al_call" type="checkbox"/><span data-i18n="al.call"></span></label>
+      <label><span data-i18n="al.volume"></span><input name="alVolume" type="range" min="0" max="100" step="5"/></label>
+      <label><span data-i18n="al.repeat"></span><input name="alRepeat" type="number" min="0" max="240" step="1"/></label>
+      <div class="actions"><button type="button" id="btn-alarm-test" data-i18n="al.test"></button></div>
     </section>
     <section class="set-sec" data-sec="blocklist">
       <h3 data-i18n="set.blocklist"></h3>
