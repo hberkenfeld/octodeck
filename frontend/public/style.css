@@ -96,6 +96,9 @@ h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: .06em; color
 .chip.on { color: var(--ok); border-color: var(--ok); }
 .chip.off { color: var(--muted); }
 .chip.warn { color: var(--warn); border-color: var(--warn); }
+.psk-bands button.chip { background: transparent; cursor: pointer; }
+#psk-band { width: 11rem; }
+.psk-bands button.chip.on { color: var(--accent); border-color: var(--accent); }
 
 button {
   background: var(--btn); color: var(--text); border: 1px solid var(--border);

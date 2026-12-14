@@ -1704,35 +1704,61 @@ window.setInterval(() => { if (currentView === "psk") pskMap.draw(); }, 60000);
 type HeardEntry = { time: string; receiver: string; locator: string; distKm: number; lat: number; lon: number; hasPos: boolean; band: string; freqMHz: number; mode: string; snr?: number };
 type HeardState = { reports: HeardEntry[] | null; fetched: string; cached: boolean; sent: number; sendErr: string; enabled: boolean; callsign: string; myLat: number; myLon: number; myPos: boolean };
 const selPSKPeriod = $<HTMLSelectElement>("psk-period");
+const BAND_ORDER = ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m", "4m", "2m"];
 let pskTimer: number | undefined;
 
-async function refreshPSK() {
+
+// Last PSK Reporter answer; the band menu filters it without a new query.
+let pskLast: HeardState | null = null;
+const selPSKBand = $<HTMLSelectElement>("psk-band");
+selPSKBand.addEventListener("change", () => renderPSK());
+
+function renderPSK() {
+  const st = pskLast;
+  if (!st) return;
   const status = $("psk-status");
-  status.textContent = t("psk.loading");
-  let st: HeardState;
-  try {
-    st = (await Service.PSKHeard(Number(selPSKPeriod.value))) as any;
-  } catch (err) {
-    status.textContent = `${t("error")}: ${err}`;
-    return;
-  }
-  const rows = st.reports ?? [];
+  const all = st.reports ?? [];
   const up = st.enabled ? `${t("psk.sent")}: ${st.sent}${st.sendErr ? ` (${t("error")}: ${st.sendErr})` : ""}` : t("psk.off");
-  status.textContent = `${st.callsign}: ${rows.length} ${t("psk.reports")} · ${t("psk.asOf")} ${fmtUTC(st.fetched)}${st.cached ? ` (${t("psk.cached")})` : ""} · ${up}`;
+  status.textContent = `${st.callsign}: ${all.length} ${t("psk.reports")} · ${t("psk.asOf")} ${fmtUTC(st.fetched)}${st.cached ? ` (${t("psk.cached")})` : ""} · ${up}`;
   // Per band: count, farthest, best SNR.
   const bands = new Map<string, { n: number; far: number; farCall: string; best?: number }>();
-  for (const r of rows) {
+  for (const r of all) {
     const b = bands.get(r.band) ?? { n: 0, far: 0, farCall: "" };
     b.n++;
     if (r.distKm > b.far) { b.far = r.distKm; b.farCall = r.receiver; }
     if (r.snr !== undefined && (b.best === undefined || r.snr > b.best)) b.best = r.snr;
     bands.set(r.band, b);
   }
+  // Band menu: all bands plus the bands in the answer (the chosen one
+  // stays even without reports).
+  const chosen = selPSKBand.value;
+  const order = (b: string) => BAND_ORDER.indexOf(b) < 0 ? 99 : BAND_ORDER.indexOf(b);
+  const names = Array.from(new Set(Array.from(bands.keys()).concat(chosen ? [chosen] : []))).sort((a, b) => order(a) - order(b));
+  selPSKBand.replaceChildren();
+  const optAll = document.createElement("option");
+  optAll.value = "";
+  optAll.textContent = `${t("psk.allBands")} (${all.length})`;
+  selPSKBand.appendChild(optAll);
+  for (const n of names) {
+    const o = document.createElement("option");
+    o.value = n;
+    o.textContent = `${n} (${bands.get(n)?.n ?? 0})`;
+    selPSKBand.appendChild(o);
+  }
+  selPSKBand.value = chosen;
+  const rows = chosen ? all.filter((r) => r.band === chosen) : all;
+
   const elBands = $("psk-bands");
   elBands.replaceChildren();
-  for (const [band, b] of Array.from(bands.entries()).sort()) {
-    const chip = document.createElement("span");
-    chip.className = "chip";
+  for (const [band, b] of Array.from(bands.entries()).sort((x, y) => order(x[0]) - order(y[0]))) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip" + (band === chosen ? " on" : "");
+    chip.title = t("tip.pskBandChip");
+    chip.addEventListener("click", () => {
+      selPSKBand.value = band === chosen ? "" : band;
+      renderPSK();
+    });
     chip.textContent = `${band}: ${b.n} · ${t("psk.farthest")} ${b.far.toLocaleString()} km (${b.farCall})${b.best !== undefined ? ` · ${t("psk.best")} ${b.best} dB` : ""}`;
     elBands.appendChild(chip);
   }
@@ -1771,6 +1797,20 @@ async function refreshPSK() {
     tr.addEventListener("click", () => selectPSKRow(r.receiver));
     body.appendChild(tr);
   }
+}
+
+async function refreshPSK() {
+  const status = $("psk-status");
+  status.textContent = t("psk.loading");
+  let st: HeardState;
+  try {
+    st = (await Service.PSKHeard(Number(selPSKPeriod.value))) as any;
+  } catch (err) {
+    status.textContent = `${t("error")}: ${err}`;
+    return;
+  }
+  pskLast = st;
+  renderPSK();
   // While the view is open it refreshes itself (PSK Reporter: at most every 5 min).
   window.clearTimeout(pskTimer);
   pskTimer = window.setTimeout(() => { if (currentView === "psk") refreshPSK(); }, 5 * 60 * 1000 + 5000);
