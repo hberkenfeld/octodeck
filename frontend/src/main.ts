@@ -154,8 +154,29 @@ function dxpedTip(e: DXped): string {
 
 // Tunes a slice to the usual frequency of the band for its mode, or to a
 // DXpedition frequency ("dx:MODE:kHz").
+// Band changes per slice run one after another; while one is running only
+// the newest request is kept (a mouse wheel over the menu fires one change
+// per step).
+const tuneBusy = new Set<string>();
+const tuneNext = new Map<string, string>();
 async function tuneBand(letter: string, band: string) {
   if (!band) return;
+  if (tuneBusy.has(letter)) {
+    tuneNext.set(letter, band);
+    return;
+  }
+  tuneBusy.add(letter);
+  try {
+    await tuneBandNow(letter, band);
+  } finally {
+    tuneBusy.delete(letter);
+    const next = tuneNext.get(letter);
+    tuneNext.delete(letter);
+    if (next && next !== band) void tuneBand(letter, next);
+  }
+}
+
+async function tuneBandNow(letter: string, band: string) {
   if (band.startsWith("dx:")) {
     const [, mode, khz] = band.split(":");
     try {
