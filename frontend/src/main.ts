@@ -700,7 +700,7 @@ const occupancy = new Map<string, Occupancy>();
 // as bars (higher = stronger signals), the TX frequency as a red marker and
 // a frequency scale (ticks every 250 Hz, labels every 500 Hz). A click sets
 // the TX frequency.
-const OCC_BAR_H = 16, OCC_SCALE_H = 14;
+const OCC_BAR_H = 16, OCC_SCALE_H = 20;
 const occHover = new Map<string, number>(); // slice → hovered frequency
 
 function occRange(letter: string): { startHz: number; span: number; o?: Occupancy } {
@@ -753,7 +753,7 @@ function drawOccupancy(letter: string) {
     if (major) {
       const label = String(f);
       const tw = g.measureText(label).width;
-      g.fillText(label, Math.min(Math.max(x - tw / 2, 0), W - tw), OCC_BAR_H + 4);
+      g.fillText(label, Math.min(Math.max(x - tw / 2, 3), W - tw - 3), OCC_BAR_H + 6);
     }
   }
 
