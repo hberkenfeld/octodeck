@@ -196,7 +196,7 @@ func (s *Service) huntDecide() {
 		if until, ok := h.blocked[p.From]; ok && now.Before(until) {
 			continue
 		}
-		if c.d.NotForMe {
+		if c.d.NotForMe || c.d.Blocked {
 			continue
 		}
 		pick = c

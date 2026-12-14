@@ -78,6 +78,7 @@ func (s *Service) configureQueue(q *qso.Seq) {
 		q.QueueMax = 3
 	}
 	q.QueueExpiry = time.Duration(cfg.TX.QueueExpiryMin) * time.Minute
+	q.Blocked = s.isBlocked
 	myLat, myLon, myOK := qso.GridLatLon(cfg.Station.Grid)
 	q.Distance = func(call, grid string) float64 {
 		if !myOK {
@@ -160,6 +161,9 @@ func (s *Service) Answer(d decoder.Decode, freqHz float64) error {
 		return fmt.Errorf("TX is enabled on slice %s, not %s", t.letter, d.Slice)
 	}
 	// Checked here from the message itself, so no way of answering skips it.
+	if p, ok := qso.Parse(d.Message); ok && s.isBlocked(p.From) {
+		return fmt.Errorf("%s is on the block list; not answering", p.From)
+	}
 	if s.notForMe(d.Message) {
 		return fmt.Errorf("%q is directed at other stations (we are in %s); not answering", d.Message, s.myContinent())
 	}
