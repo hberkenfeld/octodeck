@@ -804,6 +804,10 @@ $("btn-wiz-next").addEventListener("click", async () => {
 $("btn-wiz-back").addEventListener("click", () => wizShow(wizStep - 1));
 $("btn-wiz-skip").addEventListener("click", () => dlgWizard.close());
 $("menu-wizard").addEventListener("click", () => openWizard());
+$("menu-manual").addEventListener("click", () => {
+  const lang = document.documentElement.lang === "en" ? "en" : "de";
+  Browser.OpenURL(`https://github.com/hberkenfeld/octodeck/blob/main/docs/MANUAL.${lang}.md`);
+});
 $("btn-wiz-discover").addEventListener("click", async () => {
   const box = $("wiz-radios");
   box.textContent = t("wiz.searching");
