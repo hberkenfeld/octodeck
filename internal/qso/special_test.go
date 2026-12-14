@@ -1,0 +1,101 @@
+package qso
+
+import (
+	"testing"
+	"time"
+
+	"github.com/hberkenfeld/octodeck/internal/decoder"
+)
+
+func sdec(msg string, snr int) decoder.Decode { return decoder.Decode{Message: msg, SNR: snr} }
+
+func TestStandardCall(t *testing.T) {
+	for _, c := range []string{"DA2E", "K1ABC", "W9XYZ", "9A1AA", "G4ABC", "DL1T", "A33AA", "KH7Z", "3B8XX"} {
+		if !StandardCall(c) {
+			t.Errorf("%s should be standard", c)
+		}
+	}
+	for _, c := range []string{"KH1/KH7Z", "DA2E/P", "DL/K1ABC", "YW18FIFA", "ABC", "K1", "<DA2E>", "DA2EXYZ"} {
+		if StandardCall(c) {
+			t.Errorf("%s should not be standard", c)
+		}
+	}
+}
+
+func TestEvenReport(t *testing.T) {
+	for in, want := range map[int]int{-13: -14, -12: -12, 3: 2, 0: 0, -35: -30, 40: 30, -1: -2} {
+		if g := evenReport(in); g != want {
+			t.Errorf("%d: %d, want %d", in, g, want)
+		}
+	}
+}
+
+// A CQ with two callers: the R-report of the first is answered with
+// "K1ABC RR73; W9XYZ <DA2E> -14", the QSO with K1ABC is logged and the
+// one with W9XYZ continues normally.
+func TestSpecialMessage(t *testing.T) {
+	now := time.Date(2026, 12, 14, 20, 0, 0, 0, time.UTC)
+	q := &Seq{MyCall: "DA2E", MyGrid: "JO31", Mode: decoder.FT8, QueueMax: 3, Special: true}
+	q.StartCQ()
+	a := q.OnDecodes([]decoder.Decode{sdec("DA2E K1ABC FN42", -5), sdec("DA2E W9XYZ EN52", -13)}, now)
+	if a.Message != "K1ABC DA2E -05" {
+		t.Fatalf("first: %q", a.Message)
+	}
+	q.OnTransmitted()
+	now = now.Add(30 * time.Second)
+	a = q.OnDecodes([]decoder.Decode{sdec("DA2E K1ABC R-10", -6), sdec("DA2E W9XYZ EN52", -13)}, now)
+	if a.Message != "K1ABC RR73; W9XYZ <DA2E> -14" {
+		t.Fatalf("special: %q", a.Message)
+	}
+	if a.Log == nil || a.Log.Call != "K1ABC" || a.Log.RSTRcvd != "-10" {
+		t.Fatalf("log: %+v", a.Log)
+	}
+	if q.DXCall != "W9XYZ" || q.State != SentReport {
+		t.Fatalf("state %s %s", q.DXCall, q.State)
+	}
+	// Repeat without an answer: only the report.
+	if a = q.OnTransmitted(); a.Message != "W9XYZ DA2E -14" {
+		t.Fatalf("repeat: %q", a.Message)
+	}
+	// K1ABC did not hear the RR73 and asks again: special message again.
+	now = now.Add(30 * time.Second)
+	a = q.OnDecodes([]decoder.Decode{sdec("DA2E K1ABC R-10", -6)}, now)
+	if a.Message != "K1ABC RR73; W9XYZ <DA2E> -14" || a.Log != nil {
+		t.Fatalf("again: %q %+v", a.Message, a.Log)
+	}
+	q.OnTransmitted()
+	// W9XYZ answers with the R-report: RR73, back to CQ afterwards.
+	now = now.Add(30 * time.Second)
+	a = q.OnDecodes([]decoder.Decode{sdec("DA2E W9XYZ R-08", -12)}, now)
+	if a.Message != "W9XYZ DA2E RR73" || a.Log == nil || a.Log.Call != "W9XYZ" || a.Log.RSTSent != "-14" {
+		t.Fatalf("end: %q %+v", a.Message, a.Log)
+	}
+}
+
+func TestSpecialFallback(t *testing.T) {
+	now := time.Date(2026, 12, 14, 20, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name    string
+		special bool
+		mode    decoder.Mode
+		second  string
+	}{
+		{"off", false, decoder.FT8, "DA2E W9XYZ EN52"},
+		{"FT4", true, decoder.FT4, "DA2E W9XYZ EN52"},
+		{"compound caller", true, decoder.FT8, "DA2E DL/W9XYZ"},
+		{"empty queue", true, decoder.FT8, ""},
+	} {
+		q := &Seq{MyCall: "DA2E", MyGrid: "JO31", Mode: tc.mode, QueueMax: 3, Special: tc.special}
+		q.StartCQ()
+		ds := []decoder.Decode{sdec("DA2E K1ABC FN42", -5)}
+		if tc.second != "" {
+			ds = append(ds, sdec(tc.second, -13))
+		}
+		q.OnDecodes(ds, now)
+		q.OnTransmitted()
+		a := q.OnDecodes([]decoder.Decode{sdec("DA2E K1ABC R-10", -6)}, now.Add(30*time.Second))
+		if a.Message != "K1ABC DA2E RR73" || a.Log == nil {
+			t.Errorf("%s: %q", tc.name, a.Message)
+		}
+	}
+}

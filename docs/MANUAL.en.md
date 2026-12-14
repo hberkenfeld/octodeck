@@ -223,6 +223,18 @@ With **Multi (2)** switched on, OctoDeck works the next caller from the queue **
 - Multi-answer does not work on the standard frequencies, for example 14.074 MHz.
 - It is off by default.
 
+**Special messages (FT8):** Independently of that, while you call CQ OctoDeck ends a QSO and starts the next caller in **one** transmission, as MSHV does:
+
+```
+K1ABC RR73; W9XYZ <DA2E> -14
+```
+
+- K1ABC gets the RR73 and the QSO is logged. W9XYZ, next in the queue, gets the report in the same transmission. This saves one transmission per QSO, at full power.
+- It is used only when someone is already waiting when the R-report arrives and both calls are standard callsigns (no `/P`, no `DL/…`). Otherwise everything works as usual: first RR73, then the next caller.
+- The report goes out in 2 dB steps (−30 to +30), your call only as the short form `<…>`; the caller knows it because they called you.
+- If the new caller does not answer, the report follows as a normal message. If K1ABC sends the R-report again, OctoDeck repeats the special message.
+- FT8 only. Switch it on or off under **Settings → TX & automation** (default: on).
+
 ## 9. Alarms, block list, LoTW
 
 **Alarms** (Settings → Alarms): each event has its own tones.
