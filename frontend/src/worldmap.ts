@@ -1,17 +1,46 @@
-// World map for the PSK Reporter view: land outlines (Natural Earth via
-// world-atlas), day/night shading with the greyline, the sun's position,
-// our station and the stations that heard us.
+// World map for the PSK Reporter view: land outlines and country borders
+// (Natural Earth via world-atlas), cities (Natural Earth populated places),
+// day/night shading with the greyline, the sun's position, our station and
+// the stations that heard us. Zoom with the mouse wheel or the buttons,
+// move by dragging.
 
 export type MapPoint = { lat: number; lon: number; label: string; snr?: number; key: string };
 
 const LAT_TOP = 84;
 const LAT_BOTTOM = -62;
 
-let land: number[][] | null = null;
-async function loadLand(): Promise<number[][]> {
-  if (!land) land = (await import("./world-land.json")).default as number[][];
-  return land;
+// Map data, loaded on first use. Lines are flat [lon, lat, lon, lat, …].
+type City = [string, number, number, number, number]; // name, lat, lon, min zoom, capital
+type MapData = { land: Path2D; borders: Path2D; cities: City[] };
+let data: Promise<MapData> | null = null;
+
+// A Path2D in degrees (x = lon + 180, y = LAT_TOP - lat); a jump across the
+// date line starts a new sub-path.
+function degPath(lines: number[][], close: boolean): Path2D {
+  const p = new Path2D();
+  for (const l of lines) {
+    for (let i = 0; i < l.length; i += 2) {
+      const x = l[i] + 180, y = LAT_TOP - l[i + 1];
+      if (i === 0 || Math.abs(l[i] - l[i - 2]) > 180) p.moveTo(x, y);
+      else p.lineTo(x, y);
+    }
+    if (close) p.closePath();
+  }
+  return p;
 }
+
+function loadData(): Promise<MapData> {
+  data ??= Promise.all([import("./world-land.json"), import("./world-borders.json"), import("./world-cities.json")]).then(
+    ([l, b, c]) => ({
+      land: degPath(l.default as number[][], true),
+      borders: degPath(b.default as number[][], false),
+      cities: c.default as unknown as City[],
+    }),
+  );
+  return data;
+}
+
+const MAX_ZOOM = 64;
 
 // Sun position (NOAA approximation): subsolar latitude = declination,
 // longitude from the UTC time and the equation of time.
@@ -67,17 +96,74 @@ export class WorldMap {
   private me: { lat: number; lon: number } | null = null;
   private highlight = "";
   private tip: HTMLDivElement;
+  // View: zoom factor and the map point (0…1) at the canvas centre.
+  private zoom = 1;
+  private cx = 0.5;
+  private cy = 0.5;
+  private drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
+  private frame = 0;
   onPick?: (key: string) => void;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
+    const wrap = canvas.parentElement!;
     this.tip = document.createElement("div");
     this.tip.className = "map-tip";
     this.tip.hidden = true;
-    canvas.parentElement!.appendChild(this.tip);
+    wrap.appendChild(this.tip);
+
+    // Zoom buttons, laid over the map (they take no layout space).
+    const ctl = document.createElement("div");
+    ctl.className = "map-zoom";
+    for (const [label, fn, title] of [
+      ["+", () => this.zoomAt(2), "map.zoomIn"],
+      ["−", () => this.zoomAt(0.5), "map.zoomOut"],
+      ["⤢", () => this.reset(), "map.reset"],
+    ] as [string, () => void, string][]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.dataset.i18nTitle = title;
+      b.addEventListener("click", fn);
+      ctl.appendChild(b);
+    }
+    wrap.appendChild(ctl);
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect();
+      this.zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    canvas.addEventListener("dblclick", (e) => {
+      const r = canvas.getBoundingClientRect();
+      this.zoomAt(2, e.clientX - r.left, e.clientY - r.top);
+    });
+    canvas.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      this.drag = { x: e.clientX, y: e.clientY, cx: this.cx, cy: this.cy, moved: false };
+    });
+    window.addEventListener("mousemove", (e) => {
+      const d = this.drag;
+      if (!d) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.moved && dx * dx + dy * dy < 16) return;
+      d.moved = true;
+      this.tip.hidden = true;
+      canvas.style.cursor = "grabbing";
+      const r = canvas.getBoundingClientRect();
+      this.cx = d.cx - dx / (r.width * this.zoom);
+      this.cy = d.cy - dy / (r.height * this.zoom);
+      this.clamp();
+      this.schedule();
+    });
+    window.addEventListener("mouseup", () => {
+      if (this.drag?.moved) canvas.style.cursor = "grab";
+      setTimeout(() => (this.drag = null), 0);
+    });
     canvas.addEventListener("mousemove", (e) => this.hover(e));
     canvas.addEventListener("mouseleave", () => (this.tip.hidden = true));
     canvas.addEventListener("click", (e) => {
+      if (this.drag?.moved) return;
       const p = this.nearest(e);
       if (p && this.onPick) this.onPick(p.key);
     });
@@ -95,8 +181,53 @@ export class WorldMap {
     this.draw();
   }
 
+  // Zooms by factor f around the canvas point (px, py), default the centre.
+  private zoomAt(f: number, px?: number, py?: number) {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    if (!w || !h) return;
+    px ??= w / 2;
+    py ??= h / 2;
+    const z = Math.max(1, Math.min(MAX_ZOOM, this.zoom * f));
+    // Keep the map point under the cursor in place.
+    const mx = this.cx + (px - w / 2) / (w * this.zoom);
+    const my = this.cy + (py - h / 2) / (h * this.zoom);
+    this.zoom = z;
+    this.cx = mx - (px - w / 2) / (w * z);
+    this.cy = my - (py - h / 2) / (h * z);
+    this.clamp();
+    this.schedule();
+  }
+
+  private reset() {
+    this.zoom = 1;
+    this.cx = this.cy = 0.5;
+    this.schedule();
+  }
+
+  private clamp() {
+    const m = 0.5 / this.zoom;
+    this.cx = Math.max(m, Math.min(1 - m, this.cx));
+    this.cy = Math.max(m, Math.min(1 - m, this.cy));
+    this.canvas.style.cursor = this.zoom > 1 ? "grab" : "default";
+  }
+
+  private schedule() {
+    if (this.frame) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      void this.draw();
+    });
+  }
+
+  // Scale (px per degree) and offset of the current view.
+  private view(w: number, h: number) {
+    const W = w * this.zoom, H = h * this.zoom;
+    return { sx: W / 360, sy: H / (LAT_TOP - LAT_BOTTOM), ox: w / 2 - this.cx * W, oy: h / 2 - this.cy * H, W, H };
+  }
+
   private xy(lat: number, lon: number, w: number, h: number): [number, number] {
-    return [((lon + 180) / 360) * w, ((LAT_TOP - lat) / (LAT_TOP - LAT_BOTTOM)) * h];
+    const v = this.view(w, h);
+    return [(lon + 180) * v.sx + v.ox, (LAT_TOP - lat) * v.sy + v.oy];
   }
 
   async draw() {
@@ -108,27 +239,18 @@ export class WorldMap {
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
     }
-    const rings = await loadLand();
+    const md = await loadData();
     const g = c.getContext("2d")!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const css = getComputedStyle(document.documentElement);
     const cv = (n: string) => css.getPropertyValue(n).trim();
     const light = document.documentElement.dataset.theme === "light";
-
-    // The land outlines as one path (filled before, stroked after the
-    // night shading, so coasts stay visible at night).
+    const v = this.view(w, h);
+    const m = new DOMMatrix([v.sx, 0, 0, v.sy, v.ox, v.oy]);
     const landPath = new Path2D();
-    for (const r of rings) {
-      let prevX = NaN;
-      for (let i = 0; i < r.length; i += 2) {
-        const [x, y] = this.xy(r[i + 1], r[i], w, h);
-        // A jump across the date line starts a new sub-path.
-        if (i === 0 || Math.abs(x - prevX) > w / 2) landPath.moveTo(x, y);
-        else landPath.lineTo(x, y);
-        prevX = x;
-      }
-      landPath.closePath();
-    }
+    landPath.addPath(md.land, m);
+    const borderPath = new Path2D();
+    borderPath.addPath(md.borders, m);
 
     // Ocean, land.
     g.fillStyle = cv("--map-ocean");
@@ -136,32 +258,35 @@ export class WorldMap {
     g.fillStyle = cv("--map-land");
     g.fill(landPath, "evenodd");
 
-    // Grid every 30°.
+    // Grid, finer when zoomed in.
+    const step = this.zoom >= 8 ? 5 : this.zoom >= 3 ? 10 : 30;
     g.strokeStyle = cv("--map-grid");
     g.lineWidth = 1;
-    for (let lon = -150; lon < 180; lon += 30) {
+    for (let lon = -180 + step; lon < 180; lon += step) {
       const [x] = this.xy(0, lon, w, h);
-      g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, h); g.stroke();
+      if (x < 0 || x > w) continue;
+      g.beginPath(); g.moveTo(Math.round(x) + 0.5, 0); g.lineTo(Math.round(x) + 0.5, h); g.stroke();
     }
-    for (let lat = -60; lat <= 60; lat += 30) {
+    for (let lat = -90 + step; lat < 90; lat += step) {
       const [, y] = this.xy(lat, 0, w, h);
-      g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5); g.stroke();
+      if (y < 0 || y > h) continue;
+      g.beginPath(); g.moveTo(0, Math.round(y) + 0.5); g.lineTo(w, Math.round(y) + 0.5); g.stroke();
     }
 
     // Night and twilight from the sun's elevation, computed on a coarse grid
-    // and scaled up smoothly; the greyline (sunrise/sunset, 0…-6°) gets a
-    // warm tint.
+    // over the visible part and scaled up smoothly; the greyline (sunrise/
+    // sunset, 0…-6°) gets a warm tint.
     const sun = subsolar(new Date());
-    const gw = 720, gh = 292;
+    const gw = 480, gh = Math.max(1, Math.round((gw * h) / w));
     const off = document.createElement("canvas");
     off.width = gw;
     off.height = gh;
     const og = off.getContext("2d")!;
     const img = og.createImageData(gw, gh);
     for (let j = 0; j < gh; j++) {
-      const lat = LAT_TOP - ((j + 0.5) / gh) * (LAT_TOP - LAT_BOTTOM);
+      const lat = LAT_TOP - (((j + 0.5) / gh) * h - v.oy) / v.sy;
       for (let i = 0; i < gw; i++) {
-        const lon = -180 + ((i + 0.5) / gw) * 360;
+        const lon = (((i + 0.5) / gw) * w - v.ox) / v.sx - 180;
         const el = elevation(lat, lon, sun);
         const k = (j * gw + i) * 4;
         // Day clear; greyline (sun 0…-6° below the horizon) warm;
@@ -185,10 +310,46 @@ export class WorldMap {
     g.imageSmoothingEnabled = true;
     g.drawImage(off, 0, 0, w, h);
 
-    // Coastlines on top of the shading.
+    // Borders and coastlines on top of the shading.
+    g.strokeStyle = cv("--map-border");
+    g.lineWidth = this.zoom >= 4 ? 0.9 : 0.6;
+    g.setLineDash([3, 2]);
+    g.stroke(borderPath);
+    g.setLineDash([]);
     g.strokeStyle = cv("--map-coast");
-    g.lineWidth = 0.7;
+    g.lineWidth = this.zoom >= 4 ? 1 : 0.7;
     g.stroke(landPath);
+
+    // Cities by Natural Earth's min_zoom (web map zoom level); none on the
+    // whole-world view. Labels that would overlap are left out.
+    const webZoom = Math.log2(v.W / 256);
+    if (this.zoom >= 2) {
+      const boxes: [number, number, number, number][] = [];
+      g.font = "11px system-ui, sans-serif";
+      g.textBaseline = "middle";
+      const dot = cv("--map-city");
+      const halo = cv("--map-ocean");
+      for (const [name, lat, lon, minZoom, cap] of md.cities) {
+        if (minZoom > webZoom) break; // sorted by min zoom
+        const [x, y] = this.xy(lat, lon, w, h);
+        if (x < -2 || y < -2 || x > w + 2 || y > h + 2) continue;
+        const tw = g.measureText(name).width;
+        const box: [number, number, number, number] = [x - 3, y - 7, x + 6 + tw, y + 7];
+        if (boxes.some((b) => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) continue;
+        boxes.push(box);
+        g.fillStyle = dot;
+        g.beginPath();
+        if (cap) g.rect(x - 2.5, y - 2.5, 5, 5);
+        else g.arc(x, y, 2, 0, 2 * Math.PI);
+        g.fill();
+        g.lineWidth = 3;
+        g.strokeStyle = halo;
+        g.globalAlpha = 0.7;
+        g.strokeText(name, x + 5, y);
+        g.globalAlpha = 1;
+        g.fillText(name, x + 5, y);
+      }
+    }
 
     // Sun.
     const [sx, sy] = this.xy(sun.lat, sun.lon, w, h);
@@ -212,12 +373,12 @@ export class WorldMap {
         g.strokeStyle = hl ? (light ? "rgba(0,0,0,.85)" : "rgba(255,255,255,.9)") : cv("--map-path");
         g.lineWidth = hl ? 1.6 : 1;
         g.beginPath();
-        let prevX = NaN;
+        let prevLon = NaN;
         for (const [la, lo] of greatCircle(this.me, p)) {
           const [x, y] = this.xy(la, lo, w, h);
-          if (isNaN(prevX) || Math.abs(x - prevX) > w / 2) g.moveTo(x, y);
+          if (isNaN(prevLon) || Math.abs(lo - prevLon) > 180) g.moveTo(x, y);
           else g.lineTo(x, y);
-          prevX = x;
+          prevLon = lo;
         }
         g.stroke();
       }
@@ -254,10 +415,11 @@ export class WorldMap {
   }
 
   private hover(e: MouseEvent) {
+    if (this.drag?.moved) return;
     const p = this.nearest(e);
     if (!p) {
       this.tip.hidden = true;
-      this.canvas.style.cursor = "default";
+      this.canvas.style.cursor = this.zoom > 1 ? "grab" : "default";
       return;
     }
     this.canvas.style.cursor = "pointer";

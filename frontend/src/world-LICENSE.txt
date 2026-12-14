@@ -1,6 +1,11 @@
-frontend/src/world-land.json: land outlines from world-atlas 2.0.2 (land-50m,
-https://github.com/topojson/world-atlas), converted to plain coordinate rings
-(rounded to 0.2°). The data comes from Natural Earth (public domain).
+frontend/src/world-land.json and world-borders.json: land outlines and
+country borders from world-atlas 2.0.2 (land-50m, countries-50m,
+https://github.com/topojson/world-atlas), converted to plain coordinate lines
+(rounded to 0.05°) by scripts/make-map-data.mjs. The data comes from Natural
+Earth (public domain).
+
+frontend/src/world-cities.json: Natural Earth 10m populated places (simple),
+https://github.com/nvkelso/natural-earth-vector, public domain.
 
 world-atlas:
 Copyright 2013-2019 Michael Bostock
