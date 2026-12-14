@@ -32,11 +32,11 @@ function renderSlices() {
       <header>
         <span class="slice-id">${s}</span><span class="slice-freq mono">—</span><span class="slice-mode">—</span>
         <span class="slice-rx">
-          <label class="slice-filter" title="CQ / 73"><input type="checkbox" class="slice-cqonly"/> CQ/73</label>
-          <select class="slice-band" title="Band"><option value="">—</option></select>
-          <select class="slice-dmode"><option>FT8</option><option>FT4</option></select>
-          <button class="slice-toggle" data-i18n="slice.decode"></button>
-          <button class="slice-cq" title="CQ">CQ</button>
+          <label class="slice-filter" data-i18n-title="tip.sliceCQ"><input type="checkbox" class="slice-cqonly"/> CQ/73</label>
+          <select class="slice-band" data-i18n-title="tip.sliceBand"><option value="">—</option></select>
+          <select class="slice-dmode" data-i18n-title="tip.sliceMode"><option>FT8</option><option>FT4</option></select>
+          <button class="slice-toggle" data-i18n="slice.decode" data-i18n-title="tip.sliceDecode"></button>
+          <button class="slice-cq" data-i18n-title="tip.sliceCQcall">CQ</button>
         </span>
       </header>
       <canvas class="occ" width="560" height="12" title=""></canvas>
@@ -553,10 +553,17 @@ function showRadio(st: RadioState) {
   if (!st.connected) resetSlices();
 }
 
+let radioUnread = 0;
 function appendLog(line: string) {
   const lines = (elLog.textContent + line + "\n").split("\n");
   elLog.textContent = lines.slice(-MAX_LOG_LINES - 1).join("\n");
   elLog.scrollTop = elLog.scrollHeight;
+  if (currentView !== "radio") {
+    radioUnread++;
+    const badge = $("radio-badge");
+    badge.textContent = radioUnread > 99 ? "99+" : String(radioUnread);
+    badge.hidden = false;
+  }
 }
 
 async function checkClock() {
@@ -992,6 +999,7 @@ Events.On("slice:occupancy", (ev) => {
   drawOccupancy(o.slice);
 });
 Events.On("qso:logged", (ev) => {
+  if (currentView === "logbook") refreshLogbook();
   const q = ev.data as QSOLogEntry;
   removeNeeded(q.call, q.band);
   const line = `QSO ${q.call} ${q.grid} ${q.band} ${q.mode} S ${q.rstSent} R ${q.rstRcvd}`;
@@ -1016,16 +1024,94 @@ async function step(name: string, f: () => Promise<void> | void) {
 }
 
 
-// ---- Header tabs: Operate / ADIF ----
-function showTab(name: "operate" | "adif") {
-  $("view-operate").hidden = name !== "operate";
-  $("view-adif").hidden = name !== "adif";
-  $("tab-operate").classList.toggle("active", name === "operate");
-  $("tab-adif").classList.toggle("active", name === "adif");
-  if (name === "adif") refreshADIF();
+// ---- Menu bar: Operate | Logbook ▾ (Logbook, Import/Export) | Radio status ----
+type View = "operate" | "logbook" | "adif" | "radio";
+let currentView: View = "operate";
+const elMenuLog = $("menu-log");
+function showView(v: View) {
+  currentView = v;
+  for (const id of ["operate", "logbook", "adif", "radio"] as View[]) {
+    $(`view-${id}`).hidden = id !== v;
+  }
+  $("tab-operate").classList.toggle("active", v === "operate");
+  $("tab-log").classList.toggle("active", v === "logbook" || v === "adif");
+  $("tab-radio").classList.toggle("active", v === "radio");
+  elMenuLog.hidden = true;
+  if (v === "adif") refreshADIF();
+  if (v === "logbook") refreshLogbook();
+  if (v === "radio") {
+    radioUnread = 0;
+    $("radio-badge").hidden = true;
+    elLog.scrollTop = elLog.scrollHeight;
+  }
 }
-$("tab-operate").addEventListener("click", () => showTab("operate"));
-$("tab-adif").addEventListener("click", () => showTab("adif"));
+$("tab-operate").addEventListener("click", () => showView("operate"));
+$("tab-radio").addEventListener("click", () => showView("radio"));
+$("tab-log").addEventListener("click", (e) => {
+  e.stopPropagation();
+  elMenuLog.hidden = !elMenuLog.hidden;
+});
+$("menu-logbook").addEventListener("click", () => showView("logbook"));
+$("menu-impexp").addEventListener("click", () => showView("adif"));
+document.addEventListener("click", () => (elMenuLog.hidden = true));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") elMenuLog.hidden = true;
+});
+$("btn-log-clear").addEventListener("click", () => (elLog.textContent = ""));
+
+// ---- Logbook view ----
+type LogbookEntry = {
+  date: string; timeOn: string; timeOff: string; call: string; band: string; mode: string; freqMHz: number;
+  rstSent: string; rstRcvd: string; grid: string; country: string; comment: string;
+};
+let logbook: LogbookEntry[] = [];
+const elLogbookFilter = $<HTMLInputElement>("logbook-filter");
+
+async function refreshLogbook() {
+  try {
+    logbook = ((await Service.Logbook()) || []) as LogbookEntry[];
+  } catch (err) {
+    logbook = [];
+    $("logbook-count").textContent = `${t("error")}: ${err}`;
+    return;
+  }
+  renderLogbook();
+}
+
+function renderLogbook() {
+  const q = elLogbookFilter.value.trim().toUpperCase();
+  const rows = q
+    ? logbook.filter((e) => `${e.call} ${e.band} ${e.mode} ${e.country} ${e.date} ${e.grid}`.toUpperCase().includes(q))
+    : logbook;
+  const body = $("logbook-body");
+  body.innerHTML = "";
+  if (rows.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 10;
+    td.className = "empty";
+    td.textContent = logbook.length === 0 ? t("logbook.empty") : "—";
+    tr.appendChild(td);
+    body.appendChild(tr);
+  }
+  for (const e of rows) {
+    const tr = document.createElement("tr");
+    const cells = [
+      e.date, e.timeOn.slice(0, 5), e.call, e.band, e.mode,
+      e.freqMHz ? e.freqMHz.toFixed(6).replace(/0{1,3}$/, "") : "", e.rstSent, e.rstRcvd, e.grid, e.country,
+    ];
+    for (const c of cells) {
+      const td = document.createElement("td");
+      td.textContent = c;
+      tr.appendChild(td);
+    }
+    if (e.comment) tr.title = e.comment;
+    body.appendChild(tr);
+  }
+  $("logbook-count").textContent = q ? `${rows.length} / ${logbook.length} ${t("logbook.qsos")}` : `${logbook.length} ${t("logbook.qsos")}`;
+}
+elLogbookFilter.addEventListener("input", renderLogbook);
+$("btn-logbook-refresh").addEventListener("click", refreshLogbook);
 
 function fmtUTC(iso: string): string {
   return iso ? iso.replace("T", " ").replace(/:\d\dZ$/, "Z") : "";

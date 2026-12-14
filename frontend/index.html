@@ -18,8 +18,15 @@
   </div>
 
   <nav class="tabs">
-    <button id="tab-operate" class="tab active" data-i18n="tab.operate"></button>
-    <button id="tab-adif" class="tab" data-i18n="tab.adif"></button>
+    <button id="tab-operate" class="tab active" data-i18n="tab.operate" data-i18n-title="tip.tabOperate"></button>
+    <div class="menu">
+      <button id="tab-log" class="tab" data-i18n-title="tip.tabLog"><span data-i18n="tab.log"></span> ▾</button>
+      <div id="menu-log" class="menu-items" hidden>
+        <button id="menu-logbook" data-i18n="tab.logbook" data-i18n-title="tip.menuLogbook"></button>
+        <button id="menu-impexp" data-i18n="tab.impexp" data-i18n-title="tip.menuImpexp"></button>
+      </div>
+    </div>
+    <button id="tab-radio" class="tab" data-i18n-title="tip.tabRadio"><span data-i18n="log.title"></span> <span id="radio-badge" class="badge" hidden></span></button>
   </nav>
 
   <div class="status">
@@ -27,8 +34,8 @@
     <span id="clock" class="chip" data-i18n="clock.unknown"></span>
     <span id="worked" class="chip off"></span>
     <span id="radio" class="chip off" data-i18n="radio.disconnected"></span>
-    <button id="btn-connect" data-i18n="radio.connect"></button>
-    <button id="btn-settings" class="icon" title="Settings">⚙</button>
+    <button id="btn-connect" data-i18n="radio.connect" data-i18n-title="tip.connect"></button>
+    <button id="btn-settings" class="icon" data-i18n-title="tip.settings">⚙</button>
   </div>
 </header>
 
@@ -36,27 +43,27 @@
   <section class="txbar" id="txbar">
     <h2>TX</h2>
     <div class="txrow">
-      <label><span data-i18n="tx.freq"></span>
+      <label data-i18n-title="tip.txFreq"><span data-i18n="tx.freq"></span>
         <input id="tx-freq" type="number" min="500" max="3000" step="1" value="1500" class="mono"/>
       </label>
-      <button id="btn-tx-free" data-i18n="tx.free"></button>
-      <label><span data-i18n="tx.period"></span>
+      <button id="btn-tx-free" data-i18n="tx.free" data-i18n-title="tip.txFree"></button>
+      <label data-i18n-title="tip.txParity"><span data-i18n="tx.period"></span>
         <select id="tx-parity">
           <option value="even" data-i18n="tx.even"></option>
           <option value="odd" data-i18n="tx.odd"></option>
         </select>
       </label>
-      <label title="TX-Pegel / TX level"><span data-i18n="tx.level"></span>
+      <label data-i18n-title="tip.txLevel"><span data-i18n="tx.level"></span>
         <input id="tx-level" type="range" min="10" max="100" step="5"/>
         <span id="tx-level-val" class="mono">90 %</span>
       </label>
-      <input id="tx-msg" class="mono" maxlength="37" placeholder="CQ DA2E JO31" autocomplete="off"/>
-      <button id="btn-tx-send" class="primary" data-i18n="tx.send"></button>
-      <button id="btn-tx-halt" class="halt" data-i18n="tx.halt"></button>
+      <input id="tx-msg" data-i18n-title="tip.txMsg" class="mono" maxlength="37" placeholder="CQ DA2E JO31" autocomplete="off"/>
+      <button id="btn-tx-send" class="primary" data-i18n="tx.send" data-i18n-title="tip.txSend"></button>
+      <button id="btn-tx-halt" class="halt" data-i18n="tx.halt" data-i18n-title="tip.txHalt"></button>
       <span id="tx-status" class="chip" data-i18n="tx.off"></span>
     </div>
     <div class="txrow queue-row">
-      <label><span data-i18n="queue.rule"></span>
+      <label data-i18n-title="tip.answerRule"><span data-i18n="queue.rule"></span>
         <select id="answer-rule">
           <option value="first" data-i18n="queue.first"></option>
           <option value="distance" data-i18n="queue.distance"></option>
@@ -73,13 +80,13 @@
   <section class="needed" id="needed">
     <div class="needed-head">
       <h2 data-i18n="needed.title"></h2>
-      <label class="check"><input type="checkbox" data-need="dxcc,zone" checked/><span data-i18n="needed.fDXCC"></span></label>
-      <label class="check"><input type="checkbox" data-need="dxccYear,zoneYear" checked/><span data-i18n="needed.fYear"></span></label>
-      <label class="check"><input type="checkbox" data-need="dxccBand,dxccMode" checked/><span data-i18n="needed.fBand"></span></label>
-      <label class="check"><input type="checkbox" data-need="dxped" checked/><span>DXped</span></label>
-      <label class="check"><input type="checkbox" data-need="call"/><span data-i18n="needed.fCall"></span></label>
+      <label class="check" data-i18n-title="tip.nDXCC"><input type="checkbox" data-need="dxcc,zone" checked/><span data-i18n="needed.fDXCC"></span></label>
+      <label class="check" data-i18n-title="tip.nYear"><input type="checkbox" data-need="dxccYear,zoneYear" checked/><span data-i18n="needed.fYear"></span></label>
+      <label class="check" data-i18n-title="tip.nBand"><input type="checkbox" data-need="dxccBand,dxccMode" checked/><span data-i18n="needed.fBand"></span></label>
+      <label class="check" data-i18n-title="tip.nDXped"><input type="checkbox" data-need="dxped" checked/><span>DXped</span></label>
+      <label class="check" data-i18n-title="tip.nCall"><input type="checkbox" data-need="call"/><span data-i18n="needed.fCall"></span></label>
       <span class="spacer"></span>
-      <button id="btn-hunt" class="hunt" data-i18n="hunt.button"></button>
+      <button id="btn-hunt" class="hunt" data-i18n="hunt.button" data-i18n-title="tip.hunt"></button>
       <span id="hunt-status" class="chip off" data-i18n="hunt.off"></span>
     </div>
     <p class="hint" data-i18n="needed.hint"></p>
@@ -97,9 +104,34 @@
     <div id="slices" class="slices"></div>
   </section>
 
+</main>
+
+<main id="view-radio" class="radio-view" hidden>
   <section class="log">
     <h2 data-i18n="log.title"></h2>
+    <p class="hint" data-i18n="log.hint"></p>
+    <button id="btn-log-clear" data-i18n="log.clear" data-i18n-title="tip.logClear"></button>
     <pre id="radio-log" class="mono"></pre>
+  </section>
+</main>
+
+<main id="view-logbook" class="logbook-view" hidden>
+  <section>
+    <h2 data-i18n="tab.logbook"></h2>
+    <div class="logbook-bar">
+      <input id="logbook-filter" type="search" data-i18n-title="tip.logbookFilter" data-i18n-placeholder="logbook.filter" autocomplete="off"/>
+      <span id="logbook-count" class="hint"></span>
+      <button id="btn-logbook-refresh" data-i18n="logbook.refresh" data-i18n-title="tip.logbookRefresh"></button>
+    </div>
+    <table class="decodes logbook mono">
+      <thead><tr>
+        <th data-i18n="logbook.date"></th><th data-i18n="logbook.time"></th><th data-i18n="logbook.call"></th>
+        <th data-i18n="logbook.band"></th><th data-i18n="logbook.mode"></th><th data-i18n="logbook.freq"></th>
+        <th data-i18n="logbook.sent"></th><th data-i18n="logbook.rcvd"></th><th data-i18n="logbook.grid"></th>
+        <th data-i18n="decode.country"></th>
+      </tr></thead>
+      <tbody id="logbook-body"></tbody>
+    </table>
   </section>
 </main>
 
@@ -112,22 +144,22 @@
   <section class="card">
     <h2 data-i18n="adif.importTitle"></h2>
     <p class="hint" data-i18n="adif.importHint"></p>
-    <button id="btn-adif-import" class="primary" data-i18n="adif.importButton"></button>
+    <button id="btn-adif-import" class="primary" data-i18n="adif.importButton" data-i18n-title="tip.import"></button>
     <p id="adif-import-result" class="mono"></p>
   </section>
 
   <section class="card">
     <h2 data-i18n="adif.exportTitle"></h2>
     <div class="adif-export">
-      <label class="check"><input type="radio" name="adif-range" value="since" checked/><span data-i18n="adif.since"></span></label>
-      <label class="check"><input type="radio" name="adif-range" value="range"/><span data-i18n="adif.range"></span></label>
+      <label class="check" data-i18n-title="tip.since"><input type="radio" name="adif-range" value="since" checked/><span data-i18n="adif.since"></span></label>
+      <label class="check" data-i18n-title="tip.range"><input type="radio" name="adif-range" value="range"/><span data-i18n="adif.range"></span></label>
       <label><span data-i18n="adif.from"></span> <input id="adif-from" type="date"/></label>
       <label><span data-i18n="adif.to"></span> <input id="adif-to" type="date"/></label>
-      <label class="check"><input type="radio" name="adif-range" value="all"/><span data-i18n="adif.all"></span></label>
+      <label class="check" data-i18n-title="tip.all"><input type="radio" name="adif-range" value="all"/><span data-i18n="adif.all"></span></label>
       <label class="check"><input id="adif-imported" type="checkbox"/><span data-i18n="adif.includeImported"></span></label>
     </div>
     <p class="hint" data-i18n="adif.exportHint"></p>
-    <button id="btn-adif-export" class="primary" data-i18n="adif.exportButton"></button>
+    <button id="btn-adif-export" class="primary" data-i18n="adif.exportButton" data-i18n-title="tip.export"></button>
     <p id="adif-export-result" class="mono"></p>
   </section>
 </main>
@@ -172,10 +204,10 @@
     <label><span data-i18n="settings.txWatchdog"></span><input name="txWatchdog" type="number" min="0" max="60" step="1"/></label>
     <p id="settings-msg" class="msg"></p>
     <div class="actions">
-      <button type="button" id="btn-test-wavelog" data-i18n="settings.testWavelog"></button>
-      <button type="button" id="btn-test-udp" data-i18n="settings.testUdp"></button>
-      <button type="button" id="btn-check-clock" data-i18n="clock.check"></button>
-      <button type="submit" class="primary" data-i18n="settings.save"></button>
+      <button type="button" id="btn-test-wavelog" data-i18n="settings.testWavelog" data-i18n-title="tip.testWavelog"></button>
+      <button type="button" id="btn-test-udp" data-i18n="settings.testUdp" data-i18n-title="tip.testUdp"></button>
+      <button type="button" id="btn-check-clock" data-i18n="clock.check" data-i18n-title="tip.checkClock"></button>
+      <button type="submit" class="primary" data-i18n="settings.save" data-i18n-title="tip.save"></button>
     </div>
   </form>
 </dialog>
