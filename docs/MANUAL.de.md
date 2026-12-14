@@ -246,6 +246,14 @@ Jedes fertige QSO wird gespeichert:
    - `wsjtx` für das WSJT-X-Format „Logged ADIF“ (Port 2237),
    - `adif` für reines ADIF.
 
+**Sonder- und Clubrufzeichen – Operator:** Funkst du unter einem Sonderrufzeichen (z. B. für den World Wide Award) oder einem Clubrufzeichen, trägst du unter **Einstellungen → Station**
+- bei **Rufzeichen** das gesendete Rufzeichen ein (z. B. `DL26WWA`) und
+- bei **Operator-Rufzeichen** dein eigenes (z. B. `DF1QR`).
+
+Jedes QSO bekommt dann im ADIF `STATION_CALLSIGN` = gesendetes Rufzeichen und `OPERATOR` = dein Rufzeichen – in Wavelog, im eigenen Log und per UDP (bei N1MM+ als Operator). So lässt sich später jeder Operator zuordnen. Die Statusleiste zeigt dann „DL26WWA · OP DF1QR“; ein Klick öffnet die Station-Einstellungen, z. B. beim Operatorwechsel.
+- Für das Sonderrufzeichen in Wavelog am besten einen **eigenen Stationsstandort** anlegen und dessen ID unter Einstellungen → Logger eintragen.
+- Funkst du unter deinem eigenen Rufzeichen, bleibt das Operator-Feld leer.
+
 **Logbuch ▾ → Logbuch** zeigt alle mit OctoDeck geloggten QSOs. Mit dem Filterfeld suchst du nach Rufzeichen, Band, Mode, Land oder Datum.
 
 ![Logbuch](img/de-logbook.png)
@@ -299,7 +307,7 @@ Die **automatische DT-Korrektur** ist standardmäßig an:
 
 | Bereich | Inhalt |
 |---|---|
-| Station | Sprache, Rufzeichen, Locator, Kontinent (automatisch aus dem Rufzeichen) |
+| Station | Sprache, Rufzeichen (wird gesendet), Operator-Rufzeichen (optional), Locator, Kontinent (automatisch aus dem Rufzeichen) |
 | Radio & Zeit | Adresse des FlexRadio, NTP-Server, Uhr prüfen, DT-Korrektur |
 | Logger | Wavelog (URL, API-Key, Station-ID, Test), UDP-Ziele, Wavelog-Stationen und Jahr für „schon gearbeitet“, nur bestätigte QSOs, PSK Reporter |
 | Senden & Automatik | Schmaler TX-Filter, freie Frequenz bei CQ und beim Anrufen, Fake-Split, Verfallszeit der Warteschlange, Sperrzeit im Jagdmodus |

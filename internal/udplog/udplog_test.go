@@ -67,6 +67,18 @@ func TestN1MM(t *testing.T) {
 	if !strings.Contains(string(data), "<snt>-04</snt>") || !strings.Contains(string(data), "<rcv>-13</rcv>") {
 		t.Errorf("reports missing:\n%s", data)
 	}
+	if !strings.Contains(string(data), "<operator>DF1QR</operator>") {
+		t.Errorf("operator (station call when no operator set):\n%s", data)
+	}
+	q := testQSO
+	q.StationCallsign, q.Operator = "DL26WWA", "df1qr"
+	if errs := Send([]Target{{Addr: addr, Format: FormatN1MM}}, q, Extra{}); errs != nil {
+		t.Fatal(errs)
+	}
+	data = recv(t, c)
+	if !strings.Contains(string(data), "<mycall>DL26WWA</mycall>") || !strings.Contains(string(data), "<operator>DF1QR</operator>") {
+		t.Errorf("special call + operator:\n%s", data)
+	}
 }
 
 func TestADIFAndWSJTX(t *testing.T) {

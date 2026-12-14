@@ -265,6 +265,16 @@ OctoDeck saves every finished QSO in up to three places:
    - `wsjtx` for WSJT-X "Logged ADIF" (port 2237)
    - `adif` for plain ADIF
 
+**Special event and club calls – operator:** When you operate a special event call (e.g. for the World Wide Award) or a club call, enter under **Settings → Station**
+
+- the call sent on the air under **Callsign** (e.g. `DL26WWA`), and
+- your own call under **Operator callsign** (e.g. `DF1QR`).
+
+Every QSO then gets `STATION_CALLSIGN` = the call sent on the air and `OPERATOR` = your call in the ADIF: in Wavelog, in the own log and via UDP (as the operator for N1MM+). This way each QSO can be assigned to its operator later. The status bar then shows "DL26WWA · OP DF1QR"; clicking it opens the station settings, e.g. when the operator changes.
+
+- In Wavelog, best create a **separate station location** for the special call and enter its ID under Settings → Logger.
+- When you operate under your own call, leave the operator field empty.
+
 **Logbook ▾ → Logbook** shows all QSOs logged with OctoDeck. The filter field searches by call, band, mode, country or date.
 
 ![Logbook](img/en-logbook.png)
@@ -321,7 +331,7 @@ FT8 needs an accurate clock, within about ±1 s. To check the PC clock against a
 
 | Section | Content |
 |---|---|
-| Station | Language, callsign, locator, continent (taken from the callsign automatically) |
+| Station | Language, callsign (sent on the air), operator callsign (optional), locator, continent (taken from the callsign automatically) |
 | Radio & time | FlexRadio address, NTP server, clock check, DT correction |
 | Logger | Wavelog (URL, API key, station ID, test), UDP targets, Wavelog stations and year for worked-before, confirmed QSOs only, PSK Reporter |
 | TX & automation | Narrow TX filter, free frequency for CQ and for answers, fake split, queue expiry, hunting-mode block time |

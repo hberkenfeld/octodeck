@@ -40,6 +40,21 @@ func TestADIF(t *testing.T) {
 	}
 }
 
+func TestADIFOperator(t *testing.T) {
+	q := QSO{Call: "K1ABC", Mode: "FT8", StationCallsign: "dl26wwa", Operator: "df1qr"}
+	got := q.ADIF()
+	for _, want := range []string{"<station_callsign:7>DL26WWA ", "<operator:5>DF1QR "} {
+		if !strings.Contains(got, want) {
+			t.Errorf("ADIF missing %q in %q", want, got)
+		}
+	}
+	// Without STATION_CALLSIGN, OPERATOR would mean the call used on the air.
+	q.StationCallsign = ""
+	if got := q.ADIF(); strings.Contains(got, "operator") {
+		t.Errorf("operator without station_callsign: %q", got)
+	}
+}
+
 func TestBandForHz(t *testing.T) {
 	cases := map[int64]string{7_074_000: "40m", 50_313_000: "6m", 144_360_000: "2m", 15_000_000: ""}
 	for hz, want := range cases {

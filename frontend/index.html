@@ -61,6 +61,7 @@
   <span id="dtcorr" class="chip slot-off" data-i18n-title="tip.dtcorr"></span>
   <span id="worked" class="chip off"></span>
   <span id="profile" class="chip" hidden></span>
+  <button id="btn-operator" class="chip" hidden data-i18n-title="tip.operatorChip"></button>
   <span class="statusbar-spacer"></span>
   <button id="btn-update" class="chip update slot-off"></button>
 </footer>
@@ -260,6 +261,7 @@
     <section class="wiz-page" data-step="1">
       <p data-i18n="wiz.stationHint"></p>
       <label><span data-i18n="settings.callsign"></span><input name="wCall" autocomplete="off" required/></label>
+      <label data-i18n-title="tip.operator"><span data-i18n="settings.operator"></span><input name="wOperator" autocomplete="off" data-i18n-placeholder="settings.operatorPh"/></label>
       <label><span data-i18n="settings.grid"></span><input name="wGrid" autocomplete="off" placeholder="JO31LK"/></label>
     </section>
 
@@ -317,6 +319,7 @@
         </select>
       </label>
       <label><span data-i18n="settings.callsign"></span><input name="callsign" autocomplete="off"/></label>
+      <label data-i18n-title="tip.operator"><span data-i18n="settings.operator"></span><input name="operator" autocomplete="off" data-i18n-placeholder="settings.operatorPh"/></label>
       <label><span data-i18n="settings.grid"></span><input name="grid" autocomplete="off"/></label>
       <label><span data-i18n="settings.continent"></span>
         <select name="continent">
