@@ -676,7 +676,8 @@ function neededRow(d: Decode, reasons: string[], key: string, spot: boolean): HT
   const tr = document.createElement("tr");
   const time = new Date(d.slot).toISOString().substring(11, 19).replace(/:/g, "");
   const where = spot ? t("needed.spotted").replace("{n}", String(d.spotters!.length)) : d.slice;
-  const freq = spot && !d.freqHz ? ((d.rfHz ?? 0) / 1e6).toFixed(3) : String(Math.round(d.freqHz));
+  // Spots: the station's RF frequency (it may work off the usual frequency).
+  const freq = spot ? ((d.rfHz ?? 0) / 1e6).toFixed(4) : String(Math.round(d.freqHz));
   for (const v of [time, `${d.band ?? ""} ${d.mode} · ${where}`, String(d.snr), freq, d.message]) {
     const td = document.createElement("td");
     td.textContent = v;
