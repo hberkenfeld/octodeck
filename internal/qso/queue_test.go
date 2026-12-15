@@ -143,3 +143,21 @@ func TestGridDistance(t *testing.T) {
 		t.Error("bad grid accepted")
 	}
 }
+
+func TestGridLatLonLong(t *testing.T) {
+	lat6, lon6, _ := GridLatLon("JO30VF")
+	for _, g := range []string{"JO30vf92", "JO30VF92AB", "in98wi31"} {
+		lat, lon, ok := GridLatLon(g)
+		if !ok {
+			t.Fatalf("%s not accepted", g)
+		}
+		if g == "JO30vf92" || g == "JO30VF92AB" {
+			if lat != lat6 || lon != lon6 {
+				t.Errorf("%s: %.4f %.4f, want %.4f %.4f", g, lat, lon, lat6, lon6)
+			}
+		}
+	}
+	if _, _, ok := GridLatLon("JO30VF9"); ok {
+		t.Error("7 characters accepted")
+	}
+}
