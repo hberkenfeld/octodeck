@@ -227,6 +227,8 @@ jobs:
 
           Build provenance: \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`
 
+          **Code signing:** Windows releases are to be signed through the SignPath Foundation (application submitted). Free code signing provided by SignPath.io, certificate by SignPath Foundation.
+
           Code signing policy: https://github.com/$GITHUB_REPOSITORY/blob/main/CODE_SIGNING_POLICY.md · Privacy: https://github.com/$GITHUB_REPOSITORY/blob/main/PRIVACY.md
           EOF
           )"
