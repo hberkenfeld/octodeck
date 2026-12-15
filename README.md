@@ -10,6 +10,9 @@
 
 ---
 
+
+**Code signing policy:** [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) · **Privacy:** [PRIVACY.md](PRIVACY.md)
+
 ## Why OctoDeck?
 
 Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but on a FlexRadio they usually need DAX, CAT bridges and an extra gateway to reach Wavelog. OctoDeck talks to the radio directly, decodes several slices in parallel and logs straight to Wavelog.

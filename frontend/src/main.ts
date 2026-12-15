@@ -1005,6 +1005,9 @@ async function openWizard() {
   f.wWlUrl.value = c.wavelog?.url ?? "";
   f.wWlKey.value = c.wavelog?.apiKey ?? "";
   f.wWlStation.value = c.wavelog?.stationProfileId ?? "";
+  f.wPsk.checked = c.pskReporter?.enabled ?? true;
+  f.wPskLive.checked = (c.pskReporter?.live ?? true) || (c.pskReporter?.dxpedSpots ?? true);
+  f.wUpdate.checked = c.display?.updateCheck ?? true;
   $("wiz-radios").replaceChildren();
   wizShow(0);
   dlgWizard.showModal();
@@ -1018,7 +1021,8 @@ function wizConfig(c: any) {
     station: { ...c.station, callsign: f.wCall.value.trim().toUpperCase(), operator: f.wOperator.value.trim().toUpperCase(), grid: f.wGrid.value.trim().toUpperCase() },
     radio: { ...c.radio, host: f.wHost.value.trim() },
     wavelog: { ...c.wavelog, url: f.wWlUrl.value.trim(), apiKey: f.wWlKey.value.trim(), stationProfileId: f.wWlStation.value.trim() },
-    display: { ...c.display, theme: f.wTheme.value },
+    display: { ...c.display, theme: f.wTheme.value, updateCheck: f.wUpdate.checked },
+    pskReporter: { ...c.pskReporter, enabled: f.wPsk.checked, live: f.wPskLive.checked, dxpedSpots: f.wPskLive.checked },
   };
 }
 
@@ -1073,6 +1077,10 @@ Promise.all([Service.Profile(), Service.DataFolder()]).then(([p, dir]: [string, 
   el.hidden = false;
 }).catch(() => {});
 $("btn-operator").addEventListener("click", () => openSettings("station"));
+$("wiz-privacy-link").addEventListener("click", (e) => {
+  e.preventDefault();
+  Browser.OpenURL("https://github.com/hberkenfeld/octodeck/blob/main/PRIVACY.md");
+});
 $("btn-wav-folder").addEventListener("click", () => {
   Service.OpenWAVFolder().catch((err: unknown) => appendLog(`${t("error")}: ${err}`));
 });
