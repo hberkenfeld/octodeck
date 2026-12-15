@@ -12,6 +12,7 @@
   --on-accent: #04121f;
   --active-border: #34507a;
   --row-alt: #1b1f2a;
+  --row-stripe: #1f2431;
   --row-hover: #22283a;
   --tome-bg: #6b3f0e;
   --tome-fg: #ffe0b0;
@@ -53,6 +54,7 @@
   --on-accent: #ffffff;
   --active-border: #74a6e0;
   --row-alt: #f1f4f9;
+  --row-stripe: #edf1f7;
   --row-hover: #e3ecf8;
   --tome-bg: #ffe8cc;
   --tome-fg: #7a3d00;
@@ -131,6 +133,9 @@ section { min-width: 0; }
 .decodes th { text-align: left; color: var(--muted); font-weight: 500; padding: .25rem .5rem; }
 .decodes td { padding: .15rem .5rem; white-space: nowrap; }
 .decodes tbody.slot tr:nth-child(even) { background: var(--row-alt); }
+/* Logbook, PSK and Needed tables: every second row lightly shaded. */
+.decodes.logbook tbody tr:nth-child(even),
+.needed-list tbody.needed-row:nth-of-type(even) tr { background: var(--row-stripe); }
 .decodes .empty td { color: var(--muted); font-family: system-ui, sans-serif; padding: .8rem .5rem; white-space: normal; }
 
 .log pre {
