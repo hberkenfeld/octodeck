@@ -136,6 +136,8 @@ Jede Slice des Radios hat ein eigenes Feld:
   - Locator → Rapport → R-Rapport → RR73/73.
   - Das fertige QSO wird geloggt: Wavelog, eigenes ADIF und eventuell UDP.
 - **CQ rufen:** **CQ** im Slice-Kopf klicken. Erneut klicken stoppt den CQ.
+  - Der CQ läuft weiter, bis du ihn stoppst (CQ-Knopf, HALT/Esc) oder der **TX-Watchdog** greift (keine Antwort für die eingestellte Zeit, Standard 6 min). Nach jedem QSO und jedem Fehlschlag ruft OctoDeck wieder CQ oder nimmt den nächsten aus der Warteschlange.
+  - Rufst du während des CQ selbst eine Station an (Doppelklick, auf derselben Slice), ruft OctoDeck nach diesem QSO wieder CQ.
   - **Richtung wählen:** Rechtsklick auf **CQ** öffnet ein Menü mit *CQ (an alle)*, *CQ DX*, *CQ EU*, *CQ NA*, *CQ SA*, *CQ AF*, *CQ AS* und *CQ OC*. Die Auswahl gilt für alle folgenden CQ-Rufe, bis du sie änderst; der Knopf zeigt sie an (z. B. „CQ DX“). Läuft der CQ schon, wechselt er sofort, sonst startet er auf dieser Slice.
   - Bei gerichtetem CQ kommen nur passende Anrufer in die Warteschlange: bei *CQ DX* nur Stationen von anderen Kontinenten, bei *CQ NA* nur Nordamerika usw. Stationen, deren Kontinent unbekannt ist, werden genommen. Den eigenen Kontinent bestimmt OctoDeck aus dem Rufzeichen oder aus Einstellungen → Station.
   - Nach einem Neustart ruft OctoDeck wieder an alle.
@@ -184,9 +186,9 @@ Ein Doppelklick ruft die Station auf ihrer Slice.
 „Schon gearbeitet“ stammt aus Wavelog und dem eigenen Log. Ohne Wavelog kannst du stattdessen ein ADIF importieren. Optional zählen nur bestätigte QSOs (LoTW/QSL), einstellbar unter Logger.
 
 Der **Jagdmodus** ruft benötigte Stationen automatisch an, wenn gerade kein QSO läuft:
-- Ein- und ausschalten geht nur von Hand.
+- Ein- und ausschalten geht nur von Hand. Er läuft dauerhaft weiter – auch nach QSOs, Fehlschlägen und wenn er für das nächste Ziel auf eine andere Slice wechselt.
 - Ein angerufenes Ziel wird danach 5 Minuten lang nicht erneut gerufen (einstellbar).
-- HALT stoppt die laufende Sendung.
+- Beendet wird er nur durch **HALT** (Esc), das Ausschalten von TX oder den Jagdmodus-Knopf.
 
 ## 7. DXpeditionen und Fox/Hound
 

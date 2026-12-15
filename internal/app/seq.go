@@ -202,9 +202,23 @@ func (s *Service) Answer(d decoder.Decode, freqHz float64) error {
 			s.emit(EventRadioStatus, "answer: "+err.Error()+"; keeping "+fmt.Sprintf("%.0f Hz", freqHz))
 		}
 	}
+	// Calling CQ on this slice: answering a station (a caller or anyone
+	// else) interrupts the CQ only for that QSO; afterwards CQ goes on
+	// until HALT, the CQ button or the TX watchdog ends it.
+	s.seqMu.Lock()
+	wasCQ := s.seq != nil && s.seq.letter == d.Slice && s.seq.q.CQMode()
+	keepTarget := ""
+	if wasCQ {
+		keepTarget = s.seq.q.CQTarget
+	}
+	s.seqMu.Unlock()
 	a, err := q.Answer(d, s.clock())
 	if err != nil {
 		return err
+	}
+	if wasCQ {
+		q.KeepCQ()
+		q.CQTarget = keepTarget
 	}
 	sq := &seqState{q: q, letter: d.Slice, freqHz: freqHz}
 	s.seqMu.Lock()

@@ -130,3 +130,34 @@ func TestSpecialQuickThenFull(t *testing.T) {
 		t.Fatalf("repeat: %q", a.Message)
 	}
 }
+
+// Answering a station while calling CQ: after that QSO, CQ goes on.
+func TestKeepCQAfterAnswer(t *testing.T) {
+	now := time.Date(2026, 12, 15, 13, 0, 0, 0, time.UTC)
+	q := &Seq{MyCall: "DF1QR", MyGrid: "JO31", Mode: decoder.FT8, QueueMax: 3}
+	if _, err := q.Answer(sdec("CQ K1ABC FN42", -9), now); err != nil {
+		t.Fatal(err)
+	}
+	q.KeepCQ()
+	q.OnTransmitted()
+	a := q.OnDecodes([]decoder.Decode{sdec("DF1QR K1ABC -12", -9)}, now.Add(30*time.Second))
+	if a.Message != "K1ABC DF1QR R-09" {
+		t.Fatalf("R-report: %q", a.Message)
+	}
+	q.OnTransmitted()
+	a = q.OnDecodes([]decoder.Decode{sdec("DF1QR K1ABC RR73", -9)}, now.Add(60*time.Second))
+	if a.Message != "K1ABC DF1QR 73" || a.Log == nil {
+		t.Fatalf("73: %q %+v", a.Message, a.Log)
+	}
+	if a = q.OnTransmitted(); a.Stop || a.Message != "CQ DF1QR JO31" {
+		t.Fatalf("after 73: %+v", a)
+	}
+	// Without KeepCQ the QSO ends the sequence.
+	q2 := &Seq{MyCall: "DF1QR", MyGrid: "JO31", Mode: decoder.FT8}
+	q2.Answer(sdec("CQ K1ABC FN42", -9), now)
+	q2.OnTransmitted()
+	q2.OnDecodes([]decoder.Decode{sdec("DF1QR K1ABC RR73", -9)}, now.Add(30*time.Second))
+	if a = q2.OnTransmitted(); !a.Stop {
+		t.Fatalf("plain answer should stop: %+v", a)
+	}
+}

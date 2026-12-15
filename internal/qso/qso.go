@@ -157,6 +157,10 @@ func (q *Seq) cqMessage() string {
 	return q.msg("CQ", q.MyCall, q.grid4())
 }
 
+// KeepCQ makes a QSO started by answering someone return to calling CQ
+// when it ends (used when the user answers a station while calling CQ).
+func (q *Seq) KeepCQ() { q.cq = true }
+
 // CQMessage returns the current CQ message (with the CQ target).
 func (q *Seq) CQMessage() string { return q.cqMessage() }
 
@@ -583,7 +587,10 @@ func (q *Seq) OnTransmitted() Action {
 	q.sent++
 	switch q.State {
 	case Sent73:
-		// 73 sent once: QSO finished.
+		// 73 sent once: QSO finished (back to CQ if we were calling CQ).
+		if q.cq {
+			return q.next(q.lastNow)
+		}
 		q.reset(Idle)
 		return Action{Stop: true}
 	case SentRR73:
