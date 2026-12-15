@@ -21,6 +21,9 @@ func TestEncodeDecodeRoundTrip(t *testing.T) {
 		// the 10-bit hash table.
 		{decoder.FT8, "K1ABC RR73; DA2E <A33AA> -08", 540},
 		{decoder.FT8, "W9XYZ RR73; DL1ABC <KH1/KH7Z> +02", 360},
+		// Directed CQ.
+		{decoder.FT8, "CQ DX DA2E JO31", 900},
+		{decoder.FT4, "CQ NA DA2E JO31", 1300},
 		// MSHV-style special message from a normal station (own call hashed).
 		{decoder.FT8, "K1ABC RR73; W9XYZ <DA2E> -14", 1700},
 		{decoder.FT8, "K1ABC RR73; W9XYZ <DA2E/P> -30", 1100},

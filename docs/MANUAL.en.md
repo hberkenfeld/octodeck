@@ -145,6 +145,10 @@ Each slice of the radio has its own panel:
 
 **Call CQ:** click **CQ** in the slice header. Click it again to stop.
 
+- **Choose a direction:** right-click **CQ** to open a menu with *CQ (everyone)*, *CQ DX*, *CQ EU*, *CQ NA*, *CQ SA*, *CQ AF*, *CQ AS* and *CQ OC*. The choice applies to all following CQ calls until you change it; the button shows it (e.g. "CQ DX"). If CQ is already running it changes at once, otherwise CQ starts on this slice.
+- With a directed CQ only matching callers are queued: with *CQ DX* only stations from other continents, with *CQ NA* only North America, and so on. Stations whose continent is unknown are taken. OctoDeck takes your own continent from your call or from Settings → Station.
+- After a restart OctoDeck calls everyone again.
+
 - OctoDeck answers callers automatically. After each QSO it goes back to calling CQ.
 - If several stations call, up to three wait in the **queue**. OctoDeck works them one after another without calling CQ in between.
 - A caller leaves the queue after 3 minutes without a signal (you can change this in the settings). A caller also leaves when it works someone else.
