@@ -395,3 +395,14 @@ p.reserve { min-height: 1.3em; margin: .2rem 0; }
 .decodes.logbook tbody tr:hover td,
 .needed-list tbody.needed-row:hover td { background: var(--row-hover); }
 .needed-list tbody.slot + tbody.slot tr:first-child td { border-top: none; }
+
+/* Slices section head: "+ Slice" button next to the title (always there, no shift). */
+.slices-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+.slices-head h2 { margin: 0; }
+.slices-head button { padding: .15rem .6rem; font-size: .8rem; }
+.slice-close { padding: .15rem .45rem; font-size: .8rem; }
+.slice:not(.active) .slice-close { visibility: hidden; }
+.slice-close.confirm { color: var(--err); border-color: var(--err); }
+.menu-items .menu-modes { display: flex; gap: .25rem; padding: .2rem; border-bottom: 1px solid var(--border); }
+.menu-items .menu-modes button { flex: 1; text-align: center; border-color: var(--border); }
+.menu-items .menu-modes button.on { background: var(--accent); color: var(--bg); }

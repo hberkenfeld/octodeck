@@ -210,16 +210,9 @@ func (s *Service) StartDecode(letter, mode string) error {
 	// Bind to the GUI client that owns the slice, so DAX commands refer
 	// to its slices.
 	if bound != handleKey(sl.ClientHandle) {
-		id := client["client_id"]
-		if id == "" {
-			return fmt.Errorf("no client_id known for slice owner %s", sl.ClientHandle)
-		}
-		if _, err := cmd(ctx, c, "client bind client_id="+id); err != nil {
+		if err := s.bindClient(ctx, c, sl.ClientHandle, client["client_id"]); err != nil {
 			return err
 		}
-		s.mu.Lock()
-		s.boundTo = handleKey(sl.ClientHandle)
-		s.mu.Unlock()
 	}
 
 	quick, _ := ftx.New(m)

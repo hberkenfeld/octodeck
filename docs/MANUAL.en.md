@@ -113,6 +113,8 @@ Most controls show a **help text** when you rest the mouse on them.
 
 Each slice of the radio has its own panel:
 
+**Opening a slice:** the **+ Slice** button next to the heading opens a menu. Choose FT8 or FT4 at the top and the band below. OctoDeck then opens a new slice in the radio in DIGU on the usual frequency and starts decoding at once. SmartSDR or Maestro must be running, because every slice belongs to one of these programs. OctoDeck takes the antenna from an existing slice. If all receivers of the radio are in use, OctoDeck reports this in the radio log.
+
 ![Slice with band strip and context menu](img/en-slice.png)
 
 **Header:**
@@ -123,6 +125,7 @@ Each slice of the radio has its own panel:
 - **FT8/FT4** switches the mode.
 - **Decode/Stop** starts and stops decoding.
 - **CQ** calls CQ on this slice.
+- **✕** closes the slice in the radio. The first click turns the button red; only a second click within 3 s closes it. A running transmission on the slice is stopped first.
 
 **Band strip:**
 
