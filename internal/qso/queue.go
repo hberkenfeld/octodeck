@@ -181,6 +181,11 @@ func (q *Seq) next(now time.Time) Action {
 // GridLatLon returns the centre of a 4- or 6-character Maidenhead locator.
 func GridLatLon(grid string) (lat, lon float64, ok bool) {
 	g := strings.ToUpper(strings.TrimSpace(grid))
+	// 8- and 10-character locators (extended squares, e.g. from PSK
+	// Reporter): the first six characters are precise enough.
+	if len(g) == 8 || len(g) == 10 {
+		g = g[:6]
+	}
 	if len(g) != 4 && len(g) != 6 {
 		return 0, 0, false
 	}
