@@ -109,6 +109,8 @@ Fast alle Bedienelemente zeigen beim Verweilen mit der Maus einen **Hilfetext**.
 
 Jede Slice des Radios hat ein eigenes Feld:
 
+**Slice öffnen:** Die Schaltfläche **+ Slice** neben der Überschrift öffnet ein Menü. Dort wählst du oben FT8 oder FT4 und darunter das Band. OctoDeck öffnet dann im Radio eine neue Slice in DIGU auf der üblichen Frequenz und startet die Dekodierung sofort. Dafür muss SmartSDR oder Maestro laufen, weil jede Slice einem dieser Programme gehört. Die Antenne übernimmt OctoDeck von einer vorhandenen Slice. Sind alle Empfänger des Radios belegt, meldet OctoDeck das im Radio-Log.
+
 ![Slice mit Bandleiste und Kontextmenü](img/de-slice.png)
 
 - **Kopf:**
@@ -118,6 +120,7 @@ Jede Slice des Radios hat ein eigenes Feld:
   - **FT8/FT4** wechselt die Betriebsart.
   - **Dekodieren/Stopp** schaltet die Dekodierung.
   - **CQ** ruft CQ auf dieser Slice.
+  - **✕** schließt die Slice im Radio. Der erste Klick färbt die Schaltfläche rot, erst ein zweiter Klick innerhalb von 3 s schließt sie. Eine laufende Aussendung auf der Slice wird vorher gestoppt.
 - **Bandleiste:**
   - Balken zeigen die Belegung im gewählten Durchgang, je höher, desto stärker das Signal. Lücken sind frei.
   - Die rote Markierung ist deine TX-Frequenz.

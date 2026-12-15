@@ -43,6 +43,7 @@ function renderSlices() {
           <select class="slice-dmode" data-i18n-title="tip.sliceMode"><option>FT8</option><option>FT4</option></select>
           <button class="slice-toggle" data-i18n="slice.decode" data-i18n-title="tip.sliceDecode"></button>
           <button class="slice-cq" data-i18n-title="tip.sliceCQcall">CQ</button>
+          <button class="slice-close" data-i18n-title="tip.closeSlice">✕</button>
         </span>
       </header>
       <canvas class="occ" title=""></canvas>
@@ -67,6 +68,8 @@ function renderSlices() {
     const cqBtn = panel.querySelector(".slice-cq") as HTMLButtonElement;
     cqBtn.addEventListener("click", () => callCQ(s));
     cqBtn.addEventListener("contextmenu", (e) => openCQMenu(e, s));
+    const closeBtn = panel.querySelector(".slice-close") as HTMLButtonElement;
+    closeBtn.addEventListener("click", () => closeSlice(s, closeBtn));
     bindOccupancy(s, panel.querySelector("canvas.occ") as HTMLCanvasElement);
     const cqOnly = panel.querySelector(".slice-cqonly") as HTMLInputElement;
     cqOnly.addEventListener("change", () => panel.classList.toggle("cq-only", cqOnly.checked));
@@ -272,6 +275,92 @@ function updateSlice(s: SliceInfo) {
   btn.dataset.i18n = s.decoding ? "slice.stop" : "slice.decode";
   btn.textContent = t(btn.dataset.i18n as any);
 }
+
+// ---- Open / close slices ---------------------------------------------------
+
+let openSliceMode = "FT8";
+
+// "+ Slice": menu with FT8/FT4 and the bands; opens a slice in DIGU on the
+// usual frequency and starts decoding it.
+function openSliceMenu(e: MouseEvent) {
+  e.preventDefault();
+  e.stopPropagation();
+  const fill = () => {
+    elRowMenu.replaceChildren();
+    const modes = document.createElement("div");
+    modes.className = "menu-modes";
+    for (const m of ["FT8", "FT4"]) {
+      const b = document.createElement("button");
+      b.textContent = m;
+      b.classList.toggle("on", m === openSliceMode);
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        openSliceMode = m;
+        fill();
+      });
+      modes.appendChild(b);
+    }
+    elRowMenu.appendChild(modes);
+    for (const b of bandPlan) {
+      const f = openSliceMode === "FT4" ? b.ft4 : b.ft8;
+      if (!f) continue;
+      const item = document.createElement("button");
+      item.textContent = `${b.band}  ${+(f * 1000).toFixed(1)} kHz`;
+      item.addEventListener("click", () => openSlice(b.band, openSliceMode));
+      elRowMenu.appendChild(item);
+    }
+  };
+  fill();
+  const r0 = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  elRowMenu.style.left = `${r0.left}px`;
+  elRowMenu.style.top = `${r0.bottom + 4}px`;
+  elRowMenu.hidden = false;
+  const r = elRowMenu.getBoundingClientRect();
+  if (r.bottom > window.innerHeight - 4) elRowMenu.style.top = `${Math.max(4, r0.top - r.height - 4)}px`;
+}
+
+async function openSlice(band: string, mode: string) {
+  const btn = $<HTMLButtonElement>("btn-open-slice");
+  btn.disabled = true;
+  try {
+    const letter = await Service.OpenSlice(band, mode, true);
+    appendLog(`${t("slices.opened")}: ${letter} ${band} ${mode}`);
+  } catch (err) {
+    appendLog(`${t("error")} (${t("slices.open")}): ${err}`);
+  } finally {
+    btn.disabled = !connected;
+  }
+}
+
+// ✕ in the slice head: the first click asks (button turns red), a second
+// click within 3 s removes the slice from the radio.
+const closeArmed = new Map<string, number>();
+async function closeSlice(letter: string, btn: HTMLButtonElement) {
+  if (!closeArmed.has(letter)) {
+    btn.classList.add("confirm");
+    btn.title = t("tip.closeSliceConfirm");
+    closeArmed.set(letter, window.setTimeout(() => {
+      closeArmed.delete(letter);
+      btn.classList.remove("confirm");
+      btn.title = t("tip.closeSlice");
+    }, 3000));
+    return;
+  }
+  window.clearTimeout(closeArmed.get(letter));
+  closeArmed.delete(letter);
+  btn.classList.remove("confirm");
+  btn.title = t("tip.closeSlice");
+  try {
+    await Service.CloseSlice(letter);
+    clearSliceDecodes(letter);
+    sliceBand.delete(letter);
+    appendLog(`${t("slices.closed")}: ${letter}`);
+  } catch (err) {
+    appendLog(`${t("error")} (✕ ${letter}): ${err}`);
+  }
+}
+
+$("btn-open-slice").addEventListener("click", openSliceMenu);
 
 // Shows only slices that exist on the radio, at most 4 side by side (two
 // rows for up to 8 slices).
@@ -810,6 +899,7 @@ function showRadio(st: RadioState) {
     ? `${t("radio.connected")} · ${st.host}`
     : st.error ? `${t("error")}: ${st.error}` : t("radio.disconnected");
   btnConnect.textContent = t(st.connected ? "radio.disconnect" : "radio.connect");
+  $<HTMLButtonElement>("btn-open-slice").disabled = !st.connected;
   if (!st.connected) resetSlices();
 }
 
