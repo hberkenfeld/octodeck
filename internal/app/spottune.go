@@ -11,7 +11,10 @@ import (
 // spotDial chooses the dial frequency (MHz) for a station spotted on rfHz:
 // a DXpedition frequency of that station, else the standard FT8/FT4
 // frequency of the band, if the signal then lies 100–3000 Hz above the
-// dial; otherwise 1.5 kHz below the signal (rounded to 1 kHz).
+// dial. Otherwise the station works on its own frequency (e.g. 21.085):
+// the dial goes to the full kHz just below the signal, as DXpeditions
+// announce it (a Fox sends 300–900 Hz above its dial, Hounds call above
+// 1000 Hz on the same dial).
 func (s *Service) spotDial(call string, rfHz int64, mode decoder.Mode) float64 {
 	fits := func(dialMHz float64) bool {
 		off := float64(rfHz) - dialMHz*1e6
@@ -33,7 +36,7 @@ func (s *Service) spotDial(call string, rfHz int64, mode decoder.Mode) float64 {
 			return f
 		}
 	}
-	return math.Floor((float64(rfHz)-1500)/1000) / 1000
+	return math.Floor((float64(rfHz)-200)/1000) / 1000
 }
 
 // TuneToSpot tunes a slice to a station that is only known from spots (PSK
