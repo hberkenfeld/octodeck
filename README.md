@@ -11,7 +11,7 @@
 ---
 
 
-**Code signing policy:** [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) · **Privacy:** [PRIVACY.md](PRIVACY.md)
+**Code signing policy:** [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) (Free code signing provided by SignPath.io, certificate by SignPath Foundation) · **Privacy:** [PRIVACY.md](PRIVACY.md)
 
 ## Why OctoDeck?
 
@@ -179,6 +179,8 @@ Download the package for your system from the
 **Virus scanner warnings / checking a download.** The files are not code-signed yet; some scanners (e.g. Windows Defender, Norton/Avast "Win32:Malware-gen") then report unsigned new programs on heuristics alone — a false positive. Every release is built by GitHub Actions from this repository. To check a file:
 - compare its SHA-256 with `SHA256SUMS.txt` on the release page (Windows: `Get-FileHash <file>`), or
 - check the build provenance: `gh attestation verify <file> --repo hberkenfeld/octodeck`.
+
+**Code signing.** Windows releases are to be signed through the SignPath Foundation (application submitted): Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Details: [Code signing policy](CODE_SIGNING_POLICY.md).
 
 Settings, the local ADIF log and the decode logs are kept in the user
 config directory (Windows `%AppData%\octodeck`, macOS
