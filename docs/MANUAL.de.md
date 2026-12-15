@@ -164,12 +164,14 @@ Die TX-Frequenz ändert sich nur in diesen Fällen:
 
 ## 6. Needed-Liste und Jagdmodus
 
-Die **Needed**-Liste sammelt über alle Bänder die Stationen, die für dich neu sind. Mit den Filtern wählst du aus, was zählt:
-- **DXCC/Zone:** noch nie gearbeitet.
-- **Jahr:** in diesem Jahr noch nicht gearbeitet, z. B. für den DX-Marathon.
+Der **Needed**-Bereich sammelt über alle Bänder die Stationen, die für dich neu sind. Jeder angehakte Filter bekommt eine eigene Tabelle, nebeneinander:
+- **DXCC/Zone:** Gebiete und CQ-Zonen, die du noch nie gearbeitet hast.
+- **Jahr** gehört zur selben Tabelle: Mit Haken zeigt sie alles, was dir in diesem Jahr noch fehlt (ganz neue eingeschlossen), z. B. für den DX-Marathon. Ohne Haken nur ganz neue Gebiete und Zonen.
+- **DXped:** aktive DXpeditionen.
 - **Band/Mode:** auf diesem Band oder in diesem Mode neu.
-- **DXped**
-- **Neue Calls**
+- **Neue Calls:** noch nie gearbeitete Rufzeichen.
+
+Die Tabellen passen sich der Fensterbreite an. Reicht der Platz nicht für alle, teilen sich die übrigen Filter die letzte Tabelle (z. B. „Band/Mode + Neue Calls“). Eine Station kann in mehreren Tabellen stehen, wenn sie in mehrere Filter fällt. Die Zahl in der Überschrift nennt die Einträge.
 
 Ein Doppelklick ruft die Station auf ihrer Slice.
 
