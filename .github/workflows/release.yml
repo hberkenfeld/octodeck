@@ -181,12 +181,12 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/attest@v4
         with:
-          subject-path: ${{ steps.files.outputs.list }}
+          subject-path: bin/OctoDeck-*
 
       - uses: actions/upload-artifact@v4
         with:
           name: octodeck-${{ matrix.name }}
-          path: ${{ steps.files.outputs.list }}
+          path: bin/OctoDeck-*
           if-no-files-found: error
 
   release:
