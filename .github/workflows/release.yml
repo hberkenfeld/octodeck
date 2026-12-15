@@ -226,6 +226,8 @@ jobs:
           \`\`\`
 
           Build provenance: \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`
+
+          Code signing policy: https://github.com/$GITHUB_REPOSITORY/blob/main/CODE_SIGNING_POLICY.md · Privacy: https://github.com/$GITHUB_REPOSITORY/blob/main/PRIVACY.md
           EOF
           )"
           if [[ -n "$INPUT_VERSION" ]]; then

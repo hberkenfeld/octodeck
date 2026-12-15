@@ -369,6 +369,8 @@ body { padding-bottom: 2.2rem; }
 
 /* Needed list and decode lists: fixed heights, they scroll instead of
    growing. */
+.wiz-privacy { border: 1px solid var(--border); border-radius: 6px; padding: .4rem .7rem; margin-top: .6rem; }
+.wiz-privacy legend { font-weight: 600; padding: 0 .3rem; }
 .needed-grid { display: flex; gap: .75rem; align-items: flex-start; }
 .needed-col { flex: 1 1 0; min-width: 0; background: var(--bg); border: 1px solid var(--border);
   border-radius: 6px; overflow: hidden; }
