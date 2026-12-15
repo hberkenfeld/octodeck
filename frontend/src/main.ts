@@ -4,6 +4,10 @@ import { Service } from "../bindings/github.com/hberkenfeld/octodeck/internal/ap
 import { applyTranslations, setLang, t, type Key, type Lang } from "./i18n";
 import { WorldMap, snrColor, type MapPoint } from "./worldmap";
 
+// CQ direction for the following CQ calls (right-click on a CQ button).
+const CQ_TARGETS = ["", "DX", "EU", "NA", "SA", "AF", "AS", "OC"];
+let cqTarget = "";
+
 const SLICES = ["A", "B", "C", "D", "E", "F", "G", "H"];
 const MAX_LOG_LINES = 200;
 
@@ -60,7 +64,9 @@ function renderSlices() {
     });
     const modeSel = panel.querySelector(".slice-dmode") as HTMLSelectElement;
     modeSel.addEventListener("change", () => setSliceMode(s, modeSel.value));
-    panel.querySelector(".slice-cq")!.addEventListener("click", () => callCQ(s));
+    const cqBtn = panel.querySelector(".slice-cq") as HTMLButtonElement;
+    cqBtn.addEventListener("click", () => callCQ(s));
+    cqBtn.addEventListener("contextmenu", (e) => openCQMenu(e, s));
     bindOccupancy(s, panel.querySelector("canvas.occ") as HTMLCanvasElement);
     const cqOnly = panel.querySelector(".slice-cqonly") as HTMLInputElement;
     cqOnly.addEventListener("change", () => panel.classList.toggle("cq-only", cqOnly.checked));
@@ -68,6 +74,8 @@ function renderSlices() {
     lotwOnly.addEventListener("change", () => panel.classList.toggle("lotw-only", lotwOnly.checked));
     root.appendChild(panel);
   }
+  showCQTarget();
+  Service.CQTarget().then((x: string) => { cqTarget = x; showCQTarget(); }).catch(() => {});
   applyTranslations(root);
   layoutSlices();
 }
@@ -1027,6 +1035,49 @@ function openRowMenu(e: MouseEvent, d: Decode) {
   elRowMenu.style.left = `${e.clientX}px`;
   elRowMenu.style.top = `${e.clientY}px`;
   elRowMenu.hidden = false;
+}
+
+// ---- CQ direction (right-click on a CQ button) ---------------------------
+
+
+// Labels the CQ buttons with the current direction ("CQ", "CQ DX", …).
+function showCQTarget() {
+  document.querySelectorAll<HTMLButtonElement>(".slice-cq").forEach((b) => {
+    b.textContent = cqTarget ? `CQ ${cqTarget}` : "CQ";
+  });
+}
+
+function openCQMenu(e: MouseEvent, letter: string) {
+  e.preventDefault();
+  e.stopPropagation();
+  elRowMenu.replaceChildren();
+  for (const target of CQ_TARGETS) {
+    const b = document.createElement("button");
+    b.textContent = (target === cqTarget ? "✓ " : "\u2003") + (target ? `CQ ${target}` : t("cq.all"));
+    b.title = target ? t(`cq.t.${target}` as any) : "";
+    b.addEventListener("click", () => chooseCQTarget(letter, target));
+    elRowMenu.appendChild(b);
+  }
+  elRowMenu.style.left = `${e.clientX}px`;
+  elRowMenu.style.top = `${e.clientY}px`;
+  elRowMenu.hidden = false;
+  // Keep the menu inside the window (CQ buttons sit at the right edge).
+  const r = elRowMenu.getBoundingClientRect();
+  if (r.right > window.innerWidth - 4) elRowMenu.style.left = `${Math.max(4, e.clientX - r.width)}px`;
+  if (r.bottom > window.innerHeight - 4) elRowMenu.style.top = `${Math.max(4, e.clientY - r.height)}px`;
+}
+
+// Sets the direction for the following CQ calls; starts CQ on the slice
+// if it is not calling yet (a running CQ changes at once).
+async function chooseCQTarget(letter: string, target: string) {
+  try {
+    await Service.SetCQTarget(target);
+    cqTarget = target;
+    showCQTarget();
+    if (!(cqActive && txSlice === letter)) await callCQ(letter);
+  } catch (err) {
+    appendLog(`${t("error")} (CQ): ${err}`);
+  }
 }
 
 async function block(call: string) {

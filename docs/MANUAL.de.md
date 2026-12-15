@@ -136,6 +136,9 @@ Jede Slice des Radios hat ein eigenes Feld:
   - Locator → Rapport → R-Rapport → RR73/73.
   - Das fertige QSO wird geloggt: Wavelog, eigenes ADIF und eventuell UDP.
 - **CQ rufen:** **CQ** im Slice-Kopf klicken. Erneut klicken stoppt den CQ.
+  - **Richtung wählen:** Rechtsklick auf **CQ** öffnet ein Menü mit *CQ (an alle)*, *CQ DX*, *CQ EU*, *CQ NA*, *CQ SA*, *CQ AF*, *CQ AS* und *CQ OC*. Die Auswahl gilt für alle folgenden CQ-Rufe, bis du sie änderst; der Knopf zeigt sie an (z. B. „CQ DX“). Läuft der CQ schon, wechselt er sofort, sonst startet er auf dieser Slice.
+  - Bei gerichtetem CQ kommen nur passende Anrufer in die Warteschlange: bei *CQ DX* nur Stationen von anderen Kontinenten, bei *CQ NA* nur Nordamerika usw. Stationen, deren Kontinent unbekannt ist, werden genommen. Den eigenen Kontinent bestimmt OctoDeck aus dem Rufzeichen oder aus Einstellungen → Station.
+  - Nach einem Neustart ruft OctoDeck wieder an alle.
   - Anrufer werden automatisch beantwortet. Nach jedem QSO geht es zurück zum CQ.
   - Rufen mehrere Stationen, kommen bis zu drei in die **Warteschlange**. Sie werden nacheinander ohne neuen CQ gearbeitet.
   - Ein Anrufer verfällt nach 3 Minuten ohne Signal (einstellbar) oder wenn er mit jemand anderem arbeitet.

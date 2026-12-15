@@ -115,6 +115,12 @@ type Seq struct {
 	//
 	//	K1ABC RR73; W9XYZ <ME> -12
 	Special bool
+
+	// CQTarget directs our CQ: "" (everyone), "DX" or a continent ("EU",
+	// "NA", …): "CQ DX DA2E JO31". Fits, if set, tells whether a caller
+	// matches it; callers that do not are not queued.
+	CQTarget string
+	Fits     func(call string) bool
 	// rr73To is the station that got RR73 in a special message during the
 	// current QSO (it may ask again); rr73Now is set while the current
 	// message carries that RR73.
@@ -144,7 +150,28 @@ func (q *Seq) msg(parts ...string) string {
 	return strings.Join(parts, " ")
 }
 
-func (q *Seq) cqMessage() string { return q.msg("CQ", q.MyCall, q.grid4()) }
+func (q *Seq) cqMessage() string {
+	if q.CQTarget != "" {
+		return q.msg("CQ", q.CQTarget, q.MyCall, q.grid4())
+	}
+	return q.msg("CQ", q.MyCall, q.grid4())
+}
+
+// CQMessage returns the current CQ message (with the CQ target).
+func (q *Seq) CQMessage() string { return q.cqMessage() }
+
+// CQTargets are the directions a CQ can be sent to ("" = everyone).
+var CQTargets = []string{"", "DX", "EU", "NA", "SA", "AF", "AS", "OC"}
+
+// ValidCQTarget reports whether t is one of CQTargets.
+func ValidCQTarget(t string) bool {
+	for _, x := range CQTargets {
+		if t == x {
+			return true
+		}
+	}
+	return false
+}
 
 func (q *Seq) reset(state State) {
 	q.State, q.DXCall, q.DXGrid, q.rcvdRpt = state, "", "", ""
@@ -306,6 +333,8 @@ func (q *Seq) OnDecodes(decodes []decoder.Decode, now time.Time) Action {
 				switch {
 				case q.Blocked != nil && q.Blocked(p.From):
 					// on the block list
+				case p.To == me && q.Fits != nil && q.CQTarget != "" && !q.Fits(p.From):
+					// does not match our directed CQ (CQ DX, CQ NA, …)
 				case p.To == me && !p.CQ && p.From != q.DXCall && p.From != q.Other && (isGrid(p.Extra) || p.Extra == "" || isReport(p.Extra)):
 					q.noteCaller(p, d, now)
 				case p.To != me && q.queueIndex(p.From) >= 0:

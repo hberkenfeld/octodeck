@@ -55,6 +55,7 @@ type Service struct {
 	emit       Emitter
 	configPath string
 	profile    string // --profile, "" = default
+	cqTarget   string // "", "DX", "EU", … (CQ direction, until changed)
 
 	mu         sync.Mutex
 	cfg        config.Config

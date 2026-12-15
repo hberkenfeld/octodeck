@@ -80,6 +80,10 @@ func (s *Service) configureQueue(q *qso.Seq) {
 	q.QueueExpiry = time.Duration(cfg.TX.QueueExpiryMin) * time.Minute
 	q.Blocked = s.isBlocked
 	q.Special = cfg.TX.SpecialMessages
+	s.mu.Lock()
+	q.CQTarget = s.cqTarget
+	s.mu.Unlock()
+	q.Fits = s.fitsCQTarget
 	myLat, myLon, myOK := qso.GridLatLon(cfg.Station.Grid)
 	q.Distance = func(call, grid string) float64 {
 		if !myOK {
