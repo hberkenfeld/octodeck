@@ -12,6 +12,7 @@
   --on-accent: #04121f;
   --active-border: #34507a;
   --row-alt: #1b1f2a;
+  --row-stripe: rgba(255,255,255,.075);
   --row-hover: #22283a;
   --tome-bg: #6b3f0e;
   --tome-fg: #ffe0b0;
@@ -53,6 +54,7 @@
   --on-accent: #ffffff;
   --active-border: #74a6e0;
   --row-alt: #f1f4f9;
+  --row-stripe: rgba(20,40,80,.055);
   --row-hover: #e3ecf8;
   --tome-bg: #ffe8cc;
   --tome-fg: #7a3d00;
@@ -383,3 +385,11 @@ body { padding-bottom: 2.2rem; }
 
 /* Result and message lines keep one line of space. */
 p.reserve { min-height: 1.3em; margin: .2rem 0; }
+
+/* Logbook, PSK and Needed tables: every second row lightly shaded, so a
+   line is easy to follow across the width (not the decode lists). */
+.decodes.logbook tbody tr:nth-child(even) td,
+.needed-list tbody.needed-row:nth-of-type(even) td { background: var(--row-stripe); }
+.decodes.logbook tbody tr:hover td,
+.needed-list tbody.needed-row:hover td { background: var(--row-hover); }
+.needed-list tbody.slot + tbody.slot tr:first-child td { border-top: none; }
