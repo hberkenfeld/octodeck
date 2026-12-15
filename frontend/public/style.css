@@ -367,10 +367,13 @@ body { padding-bottom: 2.2rem; }
 /* Needed list and decode lists: fixed heights, they scroll instead of
    growing. */
 .needed-grid { display: flex; gap: .75rem; align-items: flex-start; }
-.needed-col { flex: 1 1 0; min-width: 0; }
-.needed-cap { font-weight: 600; font-size: .8rem; padding: .15rem 0 .25rem; color: var(--muted);
+.needed-col { flex: 1 1 0; min-width: 0; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 6px; overflow: hidden; }
+.needed-cap { font-weight: 600; font-size: .8rem; padding: .3rem .6rem; color: var(--text);
+  background: var(--row-alt); border-bottom: 1px solid var(--border);
   text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .needed-scroll { height: 12rem; overflow-y: auto; }
+.needed-col .decodes thead th { background: var(--bg); }
 .needed-grid .needed-list { display: table; width: 100%; max-height: none; height: auto; overflow: visible; }
 .decodes-wrap { height: 22rem; max-height: none; }
 
