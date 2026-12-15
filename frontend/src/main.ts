@@ -1671,6 +1671,9 @@ async function sendTX() {
 }
 
 async function haltTX() {
+  // HALT ends the QSO for good: the message is cleared, so "Send" does not
+  // resume the old call by accident.
+  inTXMsg.value = "";
   try {
     await Service.HaltTX();
   } catch (err) {
