@@ -154,7 +154,9 @@ func (s *Service) emitTX() {
 // stream. The slice must be decoding (it then has a DAX channel) and be in
 // DIGU mode.
 func (s *Service) EnableTX(letter string) error {
-	s.DisableTX()
+	// Moving TX to another slice keeps the hunting mode running (it moves
+	// TX itself); only the user's HALT or "TX off" ends it.
+	s.disableTX(false)
 
 	s.mu.Lock()
 	c := s.radio
@@ -229,8 +231,16 @@ func (s *Service) restoreTXDax(c *flex.Client, prev string) {
 
 // DisableTX stops any transmission, removes the DAX TX stream and restores
 // the TX audio source.
-func (s *Service) DisableTX() {
-	s.HaltTX()
+func (s *Service) DisableTX() { s.disableTX(true) }
+
+func (s *Service) disableTX(stopHunt bool) {
+	if stopHunt {
+		s.HaltTX()
+	} else {
+		s.forgetLateReply()
+		s.stopSeq()
+		s.haltTX()
+	}
 	s.mu.Lock()
 	t := s.tx
 	s.tx = nil

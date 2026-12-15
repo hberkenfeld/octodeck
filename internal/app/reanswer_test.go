@@ -81,4 +81,32 @@ func TestReanswerReplaces(t *testing.T) {
 	if dx != "A33AA" {
 		t.Fatalf("sequence still on %s", dx)
 	}
+
+	// Calling CQ: answering a caller keeps CQ mode for afterwards.
+	if err := s.CallCQ(1500, "even"); err != nil {
+		t.Fatal(err)
+	}
+	c := decoder.Decode{Slice: "A", Mode: decoder.FT8, Slot: slot, Message: "DF1QR K2BB EN52", SNR: -7, FreqHz: 1500}
+	if err := s.Answer(c, 1500); err != nil {
+		t.Fatal(err)
+	}
+	s.seqMu.Lock()
+	cq := s.seq.q.CQMode()
+	s.seqMu.Unlock()
+	if !cq {
+		t.Fatal("CQ mode lost after answering a caller")
+	}
+
+	// Hunting survives moving TX (EnableTX); "TX off" ends it.
+	s.SetAutoHunt(true, []string{"dxcc"})
+	if err := s.EnableTX("A"); err != nil {
+		t.Fatal(err)
+	}
+	if !s.HuntState().Enabled {
+		t.Fatal("EnableTX ended hunting")
+	}
+	s.DisableTX()
+	if s.HuntState().Enabled {
+		t.Fatal("DisableTX should end hunting")
+	}
 }

@@ -1779,7 +1779,7 @@ async function replyTo(d: Decode) {
 // Enables TX on the given slice if it is not already the TX slice.
 async function ensureTX(letter: string) {
   if (txEnabled && txSlice === letter) return;
-  if (txEnabled) await Service.DisableTX();
+  // EnableTX moves TX from the old slice itself (and keeps hunting on).
   await Service.EnableTX(letter);
 }
 

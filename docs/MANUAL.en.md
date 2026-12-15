@@ -145,6 +145,9 @@ Each slice of the radio has its own panel:
 
 **Call CQ:** click **CQ** in the slice header. Click it again to stop.
 
+- CQ goes on until you stop it (CQ button, HALT/Esc) or the **TX watchdog** ends it (no answer for the set time, 6 min by default). After every QSO and every failed attempt OctoDeck calls CQ again or takes the next caller from the queue.
+- If you answer a station yourself while calling CQ (double-click, same slice), OctoDeck calls CQ again after that QSO.
+
 - **Choose a direction:** right-click **CQ** to open a menu with *CQ (everyone)*, *CQ DX*, *CQ EU*, *CQ NA*, *CQ SA*, *CQ AF*, *CQ AS* and *CQ OC*. The choice applies to all following CQ calls until you change it; the button shows it (e.g. "CQ DX"). If CQ is already running it changes at once, otherwise CQ starts on this slice.
 - With a directed CQ only matching callers are queued: with *CQ DX* only stations from other continents, with *CQ NA* only North America, and so on. Stations whose continent is unknown are taken. OctoDeck takes your own continent from your call or from Settings → Station.
 - After a restart OctoDeck calls everyone again.
@@ -199,9 +202,9 @@ OctoDeck knows what you have worked from Wavelog and from its own log. Without W
 
 **Hunting mode** calls needed stations automatically while no QSO is running:
 
-- You switch it on and off by hand only.
+- You switch it on and off by hand only. It keeps running: after QSOs, after failed attempts and when it moves TX to another slice for the next target.
 - After OctoDeck has called a station, it does not call that station again for 5 minutes. You can change this time in the settings.
-- HALT stops the current transmission.
+- Only **HALT** (Esc), switching TX off or the hunting-mode button end it.
 
 ## 7. DXpeditions and Fox/Hound
 
