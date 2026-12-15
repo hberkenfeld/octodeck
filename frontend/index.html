@@ -108,22 +108,19 @@
   <section class="needed" id="needed">
     <div class="needed-head">
       <h2 data-i18n="needed.title"></h2>
-      <label class="check" data-i18n-title="tip.nDXCC"><input type="checkbox" data-need="dxcc,zone" checked/><span data-i18n="needed.fDXCC"></span></label>
-      <label class="check" data-i18n-title="tip.nYear"><input type="checkbox" data-need="dxccYear,zoneYear" checked/><span data-i18n="needed.fYear"></span></label>
-      <label class="check" data-i18n-title="tip.nBand"><input type="checkbox" data-need="dxccBand,dxccMode" checked/><span data-i18n="needed.fBand"></span></label>
-      <label class="check" data-i18n-title="tip.nDXped"><input type="checkbox" data-need="dxped" checked/><span>DXped</span></label>
-      <label class="check" data-i18n-title="tip.nCall"><input type="checkbox" data-need="call"/><span data-i18n="needed.fCall"></span></label>
+      <label class="check" data-i18n-title="tip.nDXCC"><input type="checkbox" data-cat="dxcc" data-need="dxcc,zone" checked/><span data-i18n="needed.fDXCC"></span></label>
+      <label class="check" data-i18n-title="tip.nYear"><input type="checkbox" data-year data-need="dxccYear,zoneYear" checked/><span data-i18n="needed.fYear"></span></label>
+      <label class="check" data-i18n-title="tip.nDXped"><input type="checkbox" data-cat="dxped" data-need="dxped" checked/><span>DXped</span></label>
+      <label class="check" data-i18n-title="tip.nBand"><input type="checkbox" data-cat="band" data-need="dxccBand,dxccMode" checked/><span data-i18n="needed.fBand"></span></label>
+      <label class="check" data-i18n-title="tip.nCall"><input type="checkbox" data-cat="call" data-need="call"/><span data-i18n="needed.fCall"></span></label>
       <span class="spacer"></span>
       <button id="btn-hunt" class="hunt" data-i18n="hunt.button" data-i18n-title="tip.hunt"></button>
       <span id="hunt-status" class="chip off" data-i18n="hunt.off"></span>
     </div>
     <p class="hint" data-i18n="needed.hint"></p>
-    <table class="decodes needed-list mono">
-      <thead><tr>
-        <th data-i18n="decode.time"></th><th data-i18n="needed.band"></th><th data-i18n="decode.snr"></th>
-        <th data-i18n="decode.freq"></th><th data-i18n="decode.msg"></th><th data-i18n="decode.country"></th>
-      </tr></thead>
-    </table>
+    <!-- One table per checked category, side by side as far as the width
+         allows; the rest share the last table. Built by layoutNeeded(). -->
+    <div id="needed-grid" class="needed-grid"></div>
   </section>
 
   <section>

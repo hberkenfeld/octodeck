@@ -177,13 +177,15 @@ The TX frequency changes only in these cases:
 
 ## 6. Needed list and hunting mode
 
-The **Needed** list collects the stations that are new for you, across all bands. The filters decide what counts as new:
+The **Needed** area collects the stations that are new for you, across all bands. Each checked filter gets its own table, side by side:
 
-- **DXCC/Zone:** never worked
-- **Year:** not worked yet this year (for example for the DX Marathon)
-- **Band/Mode:** new on this band or in this mode
-- **DXped:** active DXpeditions
-- **New calls:** calls you have never worked
+- **DXCC/Zone:** entities and CQ zones you have never worked.
+- **Year** belongs to the same table: checked, it shows everything still missing this year (all-time new included), for example for the DX Marathon; unchecked, only all-time new entities and zones.
+- **DXped:** active DXpeditions.
+- **Band/Mode:** new on this band or in this mode.
+- **New calls:** calls you have never worked.
+
+The tables follow the window width. If there is not enough room for all of them, the remaining filters share the last table (e.g. "Band/Mode + New calls"). A station can appear in several tables if it falls under several filters. The number in the heading counts the entries.
 
 Double-click a station to call it on its slice.
 

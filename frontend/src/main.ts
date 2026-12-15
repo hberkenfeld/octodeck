@@ -538,28 +538,140 @@ function neededFilter(): Set<string> {
   return set;
 }
 
-// One row per call, band and mode; a new decode of the same station
-// replaces its row and moves it to the top.
-function addNeeded(d: Decode) {
-  if (d.worked || d.notForMe || d.blocked) return;
-  const reasons = [...(d.new ?? [])];
-  if (d.dxped) reasons.push("dxped");
-  const show = neededFilter();
-  if (!reasons.some((r) => show.has(r))) return;
-  const table = document.querySelector<HTMLTableElement>("table.needed-list")!;
-  const call = callOf(d.message);
-  const key = `${call}|${d.band}|${d.mode}`;
+// Categories of the Needed view, in table order, with the reasons (from
+// the backend's "new" marks) that put a station into them. "Jahr" is no
+// table of its own: it belongs to DXCC/Zone (see catReasons).
+const NEEDED_CATS = ["dxcc", "dxped", "band", "call"] as const;
+type NeededCat = (typeof NEEDED_CATS)[number];
+const NEEDED_MIN_COL_PX = 560; // a table narrower than this gets cramped
+
+function catBox(cat: NeededCat): HTMLInputElement | null {
+  return document.querySelector<HTMLInputElement>(`#needed input[data-cat="${cat}"]`);
+}
+
+function yearBox(): HTMLInputElement {
+  return document.querySelector<HTMLInputElement>("#needed input[data-year]")!;
+}
+
+// DXCC/Zone and Jahr form one table: with Jahr it shows what is new this
+// year (all-time new included), without Jahr only all-time new; Jahr alone
+// shows only what is new this year.
+function catReasons(cat: NeededCat): string[] {
+  if (cat === "dxcc") {
+    const r: string[] = [];
+    if (catBox("dxcc")?.checked || yearBox().checked) r.push("dxcc", "zone");
+    if (yearBox().checked) r.push("dxccYear", "zoneYear");
+    return r;
+  }
+  const cb = catBox(cat);
+  return cb ? cb.dataset.need!.split(",") : [];
+}
+
+function catChecked(cat: NeededCat): boolean {
+  if (cat === "dxcc") return !!catBox("dxcc")?.checked || yearBox().checked;
+  return !!catBox(cat)?.checked;
+}
+
+function catLabel(cat: NeededCat): string {
+  const label = (cb: HTMLInputElement | null) => cb?.nextElementSibling?.textContent ?? cat;
+  if (cat === "dxcc") {
+    const dx = catBox("dxcc")!.checked, yr = yearBox().checked;
+    if (dx && yr) return `${label(catBox("dxcc"))} · ${label(yearBox())}`;
+    if (yr) return label(yearBox());
+  }
+  return label(catBox(cat));
+}
+
+// All needed stations, one per call, band and mode (newest wins). The
+// tables are drawn from this, so they can be rearranged at any time.
+type NeededEntry = { d: Decode; reasons: string[]; slot: number };
+const neededStore = new Map<string, NeededEntry>();
+type NeededTable = { cats: NeededCat[]; table: HTMLTableElement; cap: HTMLElement };
+let neededTables: NeededTable[] = [];
+let neededCols = 0;
+
+function neededKey(d: Decode): string {
+  return `${callOf(d.message)}|${d.band}|${d.mode}`;
+}
+
+// Builds the tables: one per checked category while they fit, the
+// remaining categories share the last table.
+function layoutNeeded() {
+  const grid = $("needed-grid");
+  const cats = NEEDED_CATS.filter(catChecked);
+  const cols = Math.max(1, Math.floor((grid.clientWidth || window.innerWidth) / NEEDED_MIN_COL_PX));
+  neededCols = cols;
+  const groups: NeededCat[][] = [];
+  if (cats.length <= cols) cats.forEach((c) => groups.push([c]));
+  else {
+    cats.slice(0, cols - 1).forEach((c) => groups.push([c]));
+    groups.push(cats.slice(cols - 1));
+  }
+  grid.replaceChildren();
+  neededTables = groups.map((g) => {
+    const col = document.createElement("div");
+    col.className = "needed-col";
+    const cap = document.createElement("div");
+    cap.className = "needed-cap";
+    const scroll = document.createElement("div");
+    scroll.className = "needed-scroll";
+    const table = document.createElement("table");
+    table.className = "decodes needed-list mono";
+    const head = document.createElement("thead");
+    head.innerHTML = `<tr><th data-i18n="decode.time"></th><th data-i18n="needed.band"></th><th data-i18n="decode.snr"></th>` +
+      `<th data-i18n="decode.freq"></th><th data-i18n="decode.msg"></th><th data-i18n="decode.country"></th></tr>`;
+    table.appendChild(head);
+    applyTranslations(head);
+    scroll.appendChild(table);
+    col.append(cap, scroll);
+    grid.appendChild(col);
+    return { cats: g, table, cap };
+  });
+  pruneNeededStore();
+  const all = Array.from(neededStore.values()).sort((a, b) => a.slot - b.slot);
+  for (const e of all) placeNeeded(e);
+  for (const nt of neededTables) updateNeededCaption(nt);
+}
+
+function pruneNeededStore() {
+  const now = Date.now();
+  for (const [k, e] of Array.from(neededStore.entries())) {
+    if (maxAgeMs > 0 && now - e.slot > maxAgeMs) neededStore.delete(k);
+  }
+  if (neededStore.size > 400) {
+    const old = Array.from(neededStore.entries()).sort((a, b) => a[1].slot - b[1].slot);
+    for (const [k] of old.slice(0, neededStore.size - 400)) neededStore.delete(k);
+  }
+}
+
+function updateNeededCaption(nt: NeededTable) {
+  const n = nt.table.querySelectorAll("tbody.needed-row").length;
+  nt.cap.textContent = `${nt.cats.map(catLabel).join(" + ")} (${n})`;
+}
+
+// Puts an entry into every table whose categories it belongs to.
+function placeNeeded(e: NeededEntry) {
+  const d = e.d;
+  const key = neededKey(d);
   const spot = !!d.spotters?.length;
-  const prev = table.querySelector<HTMLTableSectionElement>(`tbody[data-key="${CSS.escape(key)}"]`);
-  // An own decode is worth more than a spot: a spot does not replace it
-  // while it is recent.
-  if (spot && prev && !prev.classList.contains("spot-row") && Date.now() - Number(prev.dataset.slot) < DIM_AFTER_MS) return;
-  prev?.remove();
+  for (const nt of neededTables) {
+    const wanted = nt.cats.some((c) => catReasons(c).some((r) => e.reasons.includes(r)));
+    const prev = nt.table.querySelector<HTMLTableSectionElement>(`tbody[data-key="${CSS.escape(key)}"]`);
+    prev?.remove();
+    if (!wanted) continue;
+    insertBySlot(nt.table, neededRow(d, e.reasons, key, spot));
+    const rows = nt.table.querySelectorAll("tbody.needed-row");
+    for (let i = MAX_NEEDED; i < rows.length; i++) rows[i].remove();
+    updateNeededCaption(nt);
+  }
+}
+
+function neededRow(d: Decode, reasons: string[], key: string, spot: boolean): HTMLTableSectionElement {
   const body = document.createElement("tbody");
   body.className = "slot needed-row";
   body.dataset.slot = String(new Date(d.slot).getTime());
   body.dataset.key = key;
-  body.dataset.call = call;
+  body.dataset.call = callOf(d.message);
   if (spot) body.classList.add("spot-row");
   const tr = document.createElement("tr");
   const time = new Date(d.slot).toISOString().substring(11, 19).replace(/:/g, "");
@@ -581,9 +693,26 @@ function addNeeded(d: Decode) {
   }
   if (reasons.includes("dxcc") || reasons.includes("zone") || d.dxped) tr.classList.add("top");
   body.appendChild(tr);
-  insertBySlot(table, body);
-  const rows = table.querySelectorAll("tbody.needed-row");
-  for (let i = MAX_NEEDED; i < rows.length; i++) rows[i].remove();
+  return body;
+}
+
+// One row per call, band and mode; a new decode of the same station
+// replaces its row and moves it to the top.
+function addNeeded(d: Decode) {
+  if (d.worked || d.notForMe || d.blocked) return;
+  const reasons = [...(d.new ?? [])];
+  if (d.dxped) reasons.push("dxped");
+  if (reasons.length === 0) return;
+  const key = neededKey(d);
+  const spot = !!d.spotters?.length;
+  const prev = neededStore.get(key);
+  // An own decode is worth more than a spot: a spot does not replace it
+  // while it is recent.
+  if (spot && prev && !prev.d.spotters?.length && Date.now() - prev.slot < DIM_AFTER_MS) return;
+  const e = { d, reasons, slot: new Date(d.slot).getTime() };
+  neededStore.set(key, e);
+  if (neededTables.length === 0) layoutNeeded();
+  else placeNeeded(e);
 }
 
 // Caller of a CQ or 73/RR73 message.
@@ -598,10 +727,23 @@ function callOf(message: string): string {
 // A logged station is no longer needed on that band (the next decodes
 // carry the updated marks anyway).
 function removeNeeded(call: string, band: string) {
+  for (const [k, e] of Array.from(neededStore.entries())) {
+    if (callOf(e.d.message) === call && e.d.band === band) neededStore.delete(k);
+  }
   document.querySelectorAll<HTMLTableSectionElement>("table.needed-list tbody.needed-row").forEach((b) => {
     if (b.dataset.call === call && b.dataset.key!.split("|")[1] === band) b.remove();
   });
+  for (const nt of neededTables) updateNeededCaption(nt);
 }
+
+// Tables follow the checkboxes and the window width.
+document.querySelectorAll<HTMLInputElement>("#needed input[data-cat], #needed input[data-year]").forEach((cb) =>
+  cb.addEventListener("change", () => layoutNeeded()),
+);
+new ResizeObserver(() => {
+  const w = $("needed-grid").clientWidth;
+  if (w && Math.max(1, Math.floor(w / NEEDED_MIN_COL_PX)) !== neededCols) layoutNeeded();
+}).observe($("needed-grid"));
 
 type HuntState = { enabled: boolean; reasons: string[]; target?: string; reason?: string; slice?: string; info?: string };
 let huntOn = false;
