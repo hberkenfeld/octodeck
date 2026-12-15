@@ -497,6 +497,13 @@ func (q *Seq) onReply(p Parsed, d decoder.Decode, now time.Time) (Action, bool) 
 				q.timeOn = now
 			}
 			q.setState(SentReport)
+			if q.rr73To != "" && q.rr73Now {
+				// The special message for this caller is not sent yet (the
+				// same slot is decoded twice: quick pass, then full pass):
+				// keep it, or the previous station never gets its RR73.
+				q.myRpt = evenReport(q.myRpt)
+				return Action{Message: q.specialMessage(q.rr73To)}, true
+			}
 			return Action{Message: q.msg(dx, q.MyCall, report(q.myRpt))}, true
 		}
 	case isReport(x):

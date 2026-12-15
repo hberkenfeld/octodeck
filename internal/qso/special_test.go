@@ -99,3 +99,34 @@ func TestSpecialFallback(t *testing.T) {
 		}
 	}
 }
+
+// The slot is decoded twice (quick pass for the QSO, then the full pass):
+// the caller's grid in the second batch must not replace the special
+// message (seen on the air: RC6OX got no RR73, R3TS got a plain report).
+func TestSpecialQuickThenFull(t *testing.T) {
+	now := time.Date(2026, 12, 15, 12, 21, 0, 0, time.UTC)
+	q := &Seq{MyCall: "DF1QR", MyGrid: "JO31", Mode: decoder.FT8, QueueMax: 3, Special: true}
+	q.StartCQ()
+	q.OnDecodes([]decoder.Decode{sdec("DF1QR RC6OX KN88", -2)}, now)
+	q.OnTransmitted()
+	now = now.Add(30 * time.Second)
+	// Quick pass: only the stronger signals.
+	quick := []decoder.Decode{sdec("DF1QR RC6OX R-25", -6), sdec("DF1QR R3TS LO16", -10)}
+	a := q.OnDecodes(quick, now)
+	want := "RC6OX RR73; R3TS <DF1QR> -10"
+	if a.Message != want || a.Log == nil || a.Log.Call != "RC6OX" {
+		t.Fatalf("quick: %q %+v", a.Message, a.Log)
+	}
+	// Full pass: the same decodes plus more.
+	full := append(quick, sdec("CQ CO8LY FL20", -8))
+	if a = q.OnDecodes(full, now.Add(2*time.Second)); a.Message != "" && a.Message != want {
+		t.Fatalf("full pass replaced the special message: %q", a.Message)
+	}
+	if a.Log != nil {
+		t.Fatalf("logged twice: %+v", a.Log)
+	}
+	// After it went out: the report alone.
+	if a = q.OnTransmitted(); a.Message != "R3TS DF1QR -10" {
+		t.Fatalf("repeat: %q", a.Message)
+	}
+}
