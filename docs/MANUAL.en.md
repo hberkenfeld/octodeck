@@ -37,8 +37,11 @@ Download the package for your system from the [Releases page](https://github.com
 | System | File | Note |
 |---|---|---|
 | Windows 10/11 | `OctoDeck-X.Y.Z-windows-amd64-setup.exe` | The installer puts OctoDeck in `C:\Program Files\hamcloud.net\OctoDeck`. The package is not signed. If SmartScreen warns, click "More info", then "Run anyway". |
+| Windows 10/11, no installation | `OctoDeck-X.Y.Z-windows-amd64-portable.zip` | Unpack it and start `octodeck.exe`. |
 | macOS 11+ | `OctoDeck-X.Y.Z-macos-universal.dmg` | Drag OctoDeck to Applications. For the first start, right-click OctoDeck and choose "Open". macOS packages are built for major versions only (e.g. 1.0.0); between them, use the last major version. |
 | Linux | `OctoDeck-X.Y.Z-linux-x86_64.AppImage` | Run `chmod +x` on the file. It needs GTK 4 / WebKitGTK 6.0 (Ubuntu 24.04+, Mint 22+, Debian 13+) and `libfuse2t64`. |
+
+**Virus scanner warnings:** Because the files are not code-signed yet, some scanners (e.g. Windows Defender, Norton "Win32:Malware-gen") report them as a precaution: a false positive. Every release is built by GitHub directly from the public source code. You can check a file by its SHA-256 (PowerShell: `Get-FileHash <file>`) against `SHA256SUMS.txt` on the release page, or with `gh attestation verify <file> --repo hberkenfeld/octodeck`.
 
 To update, install the new version over the old one. Your settings stay as they are.
 
