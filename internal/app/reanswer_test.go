@@ -58,4 +58,27 @@ func TestReanswerReplaces(t *testing.T) {
 	if st := s.TXState(); st.DXCall != "W9XYZ" || st.Message != "W9XYZ DF1QR JO31" {
 		t.Fatalf("old station took over: %+v", st)
 	}
+
+	// Two DXpeditions (Hound): the second click replaces the first.
+	s.noteFoxes([]decoder.Decode{{Message: "K1ABC RR73; W9XYZ <VP2MAA> -12"}, {Message: "N1AA RR73; K2BB <A33AA> -08"}})
+	f1 := decoder.Decode{Slice: "A", Mode: decoder.FT8, Slot: slot, Message: "CQ VP2MAA FK86", SNR: -12, FreqHz: 400}
+	f2 := decoder.Decode{Slice: "A", Mode: decoder.FT8, Slot: slot, Message: "N1AA RR73; K2BB <A33AA> -08", SNR: -15, FreqHz: 600}
+	if err := s.Answer(f1, 1500); err != nil {
+		t.Fatal(err)
+	}
+	if st := s.TXState(); st.DXCall != "VP2MAA" {
+		t.Fatalf("hound 1: %+v", st)
+	}
+	if err := s.Answer(f2, 1500); err != nil {
+		t.Fatal(err)
+	}
+	if st := s.TXState(); st.DXCall != "A33AA" || st.Message != "A33AA DF1QR JO31" {
+		t.Fatalf("hound 2 did not replace: %+v", st)
+	}
+	s.seqMu.Lock()
+	dx := s.seq.q.DXCall
+	s.seqMu.Unlock()
+	if dx != "A33AA" {
+		t.Fatalf("sequence still on %s", dx)
+	}
 }

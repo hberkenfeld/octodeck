@@ -157,7 +157,7 @@ func Default() Config {
 		TX: TX{SpecialMessages: true, WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
 			AnswerRule: "first", QueueMax: 3, QueueExpiryMin: 3},
 		Hunt:   Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, BlockMin: 5},
-		PSK:    PSK{Enabled: true, DXpedSpots: true},
+		PSK:    PSK{Enabled: true, DXpedSpots: true, Live: true},
 		Alarms: Alarms{DXCC: true, Zone: true, DXped: true, ToMe: true, Volume: 60, RepeatMin: 10},
 	}
 }
@@ -291,4 +291,7 @@ type PSK struct {
 	// running today, heard by receivers in our own DXCC entity, into the
 	// Needed list.
 	DXpedSpots bool `json:"dxpedSpots"`
+	// Live shows where our own signal is heard as it happens (PSK Reporter
+	// MQTT feed) in the PSK view, besides the queried history.
+	Live bool `json:"live"`
 }

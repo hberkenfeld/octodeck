@@ -54,8 +54,9 @@ type ClockStatus struct {
 type Service struct {
 	emit       Emitter
 	configPath string
-	profile    string // --profile, "" = default
-	cqTarget   string // "", "DX", "EU", … (CQ direction, until changed)
+	profile    string   // --profile, "" = default
+	cqTarget   string   // "", "DX", "EU", … (CQ direction, until changed)
+	dxs        *dxSpots // PSK Reporter live feed (nil until started)
 
 	mu         sync.Mutex
 	cfg        config.Config

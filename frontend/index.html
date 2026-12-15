@@ -146,6 +146,7 @@
     <div class="logbook-bar">
       <label data-i18n-title="tip.pskPeriod"><span data-i18n="psk.period"></span>
         <select id="psk-period">
+          <option value="2">2 min</option><option value="5">5 min</option>
           <option value="15">15 min</option><option value="60" selected>1 h</option>
           <option value="360">6 h</option><option value="1440">24 h</option>
         </select>
@@ -349,6 +350,7 @@
       <label class="check"><input name="workedConfirmed" type="checkbox"/><span data-i18n="settings.workedConfirmed"></span></label>
       <label class="check"><input name="pskEnabled" type="checkbox"/><span data-i18n="settings.pskEnabled"></span></label>
       <label class="check"><input name="pskDXpedSpots" type="checkbox"/><span data-i18n="settings.pskDXpedSpots"></span></label>
+      <label class="check"><input name="pskLive" type="checkbox"/><span data-i18n="settings.pskLive"></span></label>
       <label><span data-i18n="settings.pskAntenna"></span><input name="pskAntenna" placeholder="DX Commander, 100 W" autocomplete="off"/></label>
       <div class="actions">
         <button type="button" id="btn-test-wavelog" data-i18n="settings.testWavelog" data-i18n-title="tip.testWavelog"></button>

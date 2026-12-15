@@ -192,7 +192,7 @@ Double-click a station to call it on its slice.
 **DXpeditions from PSK Reporter:** DXpeditions that you do not decode (yet) also appear in the list as soon as stations in **your DXCC entity** report them to PSK Reporter. For example, you see that A33AA is coming through on 15m in DL although no slice is on 15m.
 - Such rows are *italic* and show "PSK 3×" instead of the slice: the number of receivers in your DXCC in the last 20 minutes. dB is the best SNR of these receivers. The tooltip lists their calls.
 - Only DXpeditions that are active today according to the DXpedition list are watched, and only if the chosen filters say they are needed.
-- Double-clicking does not call here, because the station is on no slice. Tune a slice to the band; as soon as OctoDeck decodes the station itself, the normal row replaces the PSK row.
+- **Right-click or double-click** a PSK row to open a menu with your slices, e.g. "Slice B (20m) → 15m". The chosen slice is tuned to the station (for known DXpeditions to their frequency, otherwise to the usual FT8/FT4 frequency) and decodes there. It does not call yet: as soon as OctoDeck decodes the station itself, the normal row replaces the PSK row, and a double-click calls it.
 - The data comes live from the PSK Reporter MQTT feed (mqtt.pskreporter.info, TLS port 1884). You can switch it off under Settings → Logger.
 
 OctoDeck knows what you have worked from Wavelog and from its own log. Without Wavelog, you can import an ADIF file instead. You can count only confirmed QSOs (LoTW/QSL); see the Logger settings.
@@ -301,7 +301,7 @@ OctoDeck reports every station it hears to [PSK Reporter](https://pskreporter.in
 
 The **PSK Reporter** menu item shows **where you are heard**:
 
-- **Period:** from 15 minutes to 24 hours.
+- **Period:** from 2 minutes to 24 hours. Up to 15 minutes the reports come **live** from the PSK Reporter MQTT feed: new receivers appear within seconds, without a query. For longer periods OctoDeck asks PSK Reporter (at most every 5 minutes) and adds the live reports. The live feed only knows what was reported since OctoDeck started. You can switch it off under Settings → Logger.
 - **Band:** "All bands" by default. If you choose a band, the map and the table show only its reports. Clicking a band in the summary below selects it too; a second click goes back to all bands. No new query is needed.
 - **Per band:** the number of receivers, the farthest receiver and the best SNR.
 - **World map:**
