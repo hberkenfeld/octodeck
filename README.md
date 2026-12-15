@@ -169,8 +169,13 @@ Download the package for your system from the
 | System | File | Notes |
 |---|---|---|
 | Windows 10/11 (x64) | `OctoDeck-X.Y.Z-windows-amd64-setup.exe` | Installer into `C:\Program Files\hamcloud.net\OctoDeck` (from 0.1.1; an update removes the old folder `Holger Berkenfeld\OctoDeck`). Not code-signed: SmartScreen may warn → "More info" → "Run anyway". Installs the WebView2 runtime if missing. |
+| Windows 10/11 (x64), portable | `OctoDeck-X.Y.Z-windows-amd64-portable.zip` | No installer: unpack anywhere and start `octodeck.exe` (needs the WebView2 runtime, part of Windows 10/11). Settings are the same as with the installer. |
 | macOS 11+ (Apple Silicon and Intel) | `OctoDeck-X.Y.Z-macos-universal.dmg` | Drag OctoDeck to Applications. Not notarized: first start via right-click → Open (or System Settings → Privacy & Security → "Open anyway"). Built for major versions (X.0.0) only. |
 | Linux x86_64 | `OctoDeck-X.Y.Z-linux-x86_64.AppImage` | `chmod +x OctoDeck-*.AppImage && ./OctoDeck-*.AppImage`. Needs GTK 4 / WebKitGTK 6.0 (Ubuntu 24.04+, Mint 22+, Debian 13+); AppImages also need FUSE (`sudo apt install libfuse2t64`). |
+
+**Virus scanner warnings / checking a download.** The files are not code-signed yet; some scanners (e.g. Windows Defender, Norton/Avast "Win32:Malware-gen") then report unsigned new programs on heuristics alone — a false positive. Every release is built by GitHub Actions from this repository. To check a file:
+- compare its SHA-256 with `SHA256SUMS.txt` on the release page (Windows: `Get-FileHash <file>`), or
+- check the build provenance: `gh attestation verify <file> --repo hberkenfeld/octodeck`.
 
 Settings, the local ADIF log and the decode logs are kept in the user
 config directory (Windows `%AppData%\octodeck`, macOS

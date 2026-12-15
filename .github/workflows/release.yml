@@ -1,7 +1,8 @@
 name: Release packages
 
 # Builds the installer packages:
-#   Windows  NSIS installer   octodeck-amd64-installer.exe
+#   Windows  NSIS installer   octodeck-amd64-installer.exe, plus a
+#            portable ZIP with the plain program
 #   macOS    universal .dmg   (unsigned: first start via right-click → Open);
 #            only for major versions (X.0.0) or with the "macos" box ticked
 #   Linux    AppImage         (GTK4 / WebKitGTK 6.0, e.g. Ubuntu 24.04+, Mint 22+)
@@ -67,6 +68,14 @@ jobs:
   package:
     name: Package (${{ matrix.name }})
     needs: plan
+    # Build provenance (actions/attest): anyone can check with
+    #   gh attestation verify <file> --repo hberkenfeld/octodeck
+    # that a file was built here from this repository.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -159,12 +168,25 @@ jobs:
             mv "$f" "bin/$new"
             out+=("bin/$new")
           done
+          if [[ "${{ matrix.name }}" == "windows" ]]; then
+            # Portable: the plain program without installer (needs the
+            # WebView2 runtime, part of Windows 10/11).
+            zip="bin/OctoDeck-$v-windows-amd64-portable.zip"
+            7z a -tzip "$zip" ./bin/octodeck.exe >/dev/null
+            out+=("$zip")
+          fi
           echo "list=${out[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest@v4
+        with:
+          subject-path: bin/OctoDeck-*
 
       - uses: actions/upload-artifact@v4
         with:
           name: octodeck-${{ matrix.name }}
-          path: ${{ steps.files.outputs.list }}
+          path: bin/OctoDeck-*
           if-no-files-found: error
 
   release:
@@ -177,12 +199,35 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           ls -la dist
+          sums="$(cat dist/SHA256SUMS.txt)"
+          notes="$(cat <<EOF
+          > **Beta.** OctoDeck 0.x is being tested. Please report bugs and ideas only as GitHub issues: https://github.com/$GITHUB_REPOSITORY/issues
+          > *OctoDeck 0.x ist in der Erprobung. Rückmeldungen bitte ausschließlich als Issue.*
+
+          **Windows:** installer (\`…-setup.exe\`) or portable ZIP (\`…-portable.zip\`, unpack and start \`octodeck.exe\`). **Linux:** AppImage.
+
+          The files are not code-signed yet, so some virus scanners may report them (false positive). Check that a file is genuine:
+
+          SHA-256 (also in \`SHA256SUMS.txt\`):
+
+          \`\`\`
+          $sums
+          \`\`\`
+
+          Build provenance: \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`
+          EOF
+          )"
           if [[ -n "$INPUT_VERSION" ]]; then
             tag="v${INPUT_VERSION#v}"
           else
@@ -196,5 +241,6 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "OctoDeck $tag" \
+              --notes "$notes" \
               --generate-notes
           fi
