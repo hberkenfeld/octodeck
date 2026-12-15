@@ -75,3 +75,46 @@ func TestDXpedSpots(t *testing.T) {
 	}
 	_ = pskreporter.SpotTopic
 }
+
+func TestPSKLive(t *testing.T) {
+	var mu sync.Mutex
+	events := 0
+	s, err := New(filepath.Join(t.TempDir(), "c.json"), func(name string, v any) {
+		if name == EventPSKLive {
+			mu.Lock()
+			events++
+			mu.Unlock()
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	cfg := s.GetConfig()
+	cfg.Station.Callsign, cfg.Station.Grid = "DA2E", "JO31LK"
+	cfg.PSK.DXpedSpots = false
+	if err := s.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	d := &dxSpots{agg: map[string]*spotAgg{}, live: map[string]pskreporter.Report{}, learned: make(chan struct{}, 1)}
+	s.dxs = d
+	topics, ok := d.wanted(s)
+	if !ok || len(topics) != 1 || topics[0] != "pskr/filter/v2/+/+/DA2E/#" {
+		t.Fatalf("topics %v %v", topics, ok)
+	}
+	now := time.Now().Unix()
+	d.onSpot(s, []byte(fmt.Sprintf(`{"sq":1,"f":14075500,"md":"FT8","rp":-11,"t":%d,"sc":"DA2E","rc":"K1ABC","rl":"FN42","ra":291,"b":"20m"}`, now-20)))
+	d.onSpot(s, []byte(fmt.Sprintf(`{"sq":2,"f":14075500,"md":"FT8","rp":-3,"t":%d,"sc":"DA2E","rc":"G4XYZ","rl":"IO91","ra":223,"b":"20m"}`, now-600)))
+	st, err := s.PSKHeard(5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.LiveOnly || len(st.Reports) != 1 || st.Reports[0].Receiver != "K1ABC" || st.Reports[0].Band != "20m" || !st.Reports[0].HasPos {
+		t.Fatalf("%+v", st)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if events != 1 {
+		t.Fatalf("live events %d", events)
+	}
+}

@@ -686,7 +686,9 @@ function neededRow(d: Decode, reasons: string[], key: string, spot: boolean): HT
   tr.appendChild(countryCell(d));
   if (spot) {
     tr.classList.add("spot");
-    tr.title = `${t("needed.spotTip")}\n${d.spotters!.join(", ")}`;
+    tr.title = `${t("needed.spotTip")}\n${d.spotters!.join(", ")}\n${t("needed.spotTune")}`;
+    tr.addEventListener("contextmenu", (e) => openSpotMenu(e, d));
+    tr.addEventListener("dblclick", (e) => openSpotMenu(e, d));
   } else {
     tr.title = t("needed.dblclick");
     tr.addEventListener("dblclick", () => replyTo(d));
@@ -1179,6 +1181,57 @@ function openRowMenu(e: MouseEvent, d: Decode) {
   elRowMenu.hidden = false;
 }
 
+// ---- Spotted station (right-click on a PSK row in Needed) -----------------
+
+// Offers the slices in use; the chosen one is tuned to the spotted station
+// (and starts decoding), so it can be decoded and called there.
+async function openSpotMenu(e: MouseEvent, d: Decode) {
+  e.preventDefault();
+  e.stopPropagation();
+  let slices: SliceInfo[] = [];
+  try {
+    slices = ((await Service.Slices()) || []).filter((s: SliceInfo) => s.inUse) as SliceInfo[];
+  } catch {
+    return;
+  }
+  const call = callOf(d.message);
+  elRowMenu.replaceChildren();
+  const head = document.createElement("div");
+  head.className = "menu-head";
+  head.textContent = `${call} · ${d.band} ${((d.rfHz ?? 0) / 1e6).toFixed(4)} MHz`;
+  elRowMenu.appendChild(head);
+  if (slices.length === 0) {
+    const n = document.createElement("div");
+    n.className = "menu-head";
+    n.textContent = t("needed.noSlice");
+    elRowMenu.appendChild(n);
+  }
+  for (const sl of slices) {
+    const b = document.createElement("button");
+    b.textContent = t("needed.tuneSlice").replace("{s}", sl.letter).replace("{from}", bandOf(sl.freqMHz) || sl.freqMHz.toFixed(3)).replace("{to}", d.band ?? "");
+    b.addEventListener("click", () => tuneToSpot(sl, d));
+    elRowMenu.appendChild(b);
+  }
+  elRowMenu.style.left = `${e.clientX}px`;
+  elRowMenu.style.top = `${e.clientY}px`;
+  elRowMenu.hidden = false;
+  const r = elRowMenu.getBoundingClientRect();
+  if (r.right > window.innerWidth - 4) elRowMenu.style.left = `${Math.max(4, e.clientX - r.width)}px`;
+  if (r.bottom > window.innerHeight - 4) elRowMenu.style.top = `${Math.max(4, e.clientY - r.height)}px`;
+}
+
+async function tuneToSpot(sl: SliceInfo, d: Decode) {
+  const call = callOf(d.message);
+  try {
+    const dial = await Service.TuneToSpot(sl.letter, call, d.rfHz ?? 0, d.mode);
+    if (!sl.decoding) await Service.StartDecode(sl.letter, d.mode);
+    appendLog(t("needed.tuned").replace("{s}", sl.letter).replace("{f}", Number(dial).toFixed(3)).replace("{call}", call));
+  } catch (err) {
+    appendLog(`${t("error")} (${sl.letter}): ${err}`);
+  }
+  resyncSlice(sl.letter);
+}
+
 // ---- CQ direction (right-click on a CQ button) ---------------------------
 
 
@@ -1291,6 +1344,7 @@ async function openSettings(sec = "station") {
   f.pskEnabled.checked = !!c.pskReporter?.enabled;
   f.pskAntenna.value = c.pskReporter?.antenna ?? "";
   f.pskDXpedSpots.checked = !!c.pskReporter?.dxpedSpots;
+  f.pskLive.checked = c.pskReporter?.live ?? true;
   const al = c.alarms ?? {};
   for (const k of ["dxcc", "zone", "year", "bandMode", "call", "dxped", "toMe"]) f[`al_${k}`].checked = !!al[k];
   f.alVolume.value = String(al.volume ?? 60);
@@ -1311,7 +1365,7 @@ function readForm() {
       call: f.al_call.checked, dxped: f.al_dxped.checked, toMe: f.al_toMe.checked,
       volume: Number(f.alVolume.value), repeatMin: Math.max(0, parseInt(f.alRepeat.value, 10) || 0),
     },
-    pskReporter: { enabled: f.pskEnabled.checked, antenna: f.pskAntenna.value.trim(), dxpedSpots: f.pskDXpedSpots.checked },
+    pskReporter: { enabled: f.pskEnabled.checked, antenna: f.pskAntenna.value.trim(), dxpedSpots: f.pskDXpedSpots.checked, live: f.pskLive.checked },
     blockList: f.blockList.value.split(/[\s,;]+/).map((x: string) => x.trim().toUpperCase()).filter(Boolean),
     station: { ...c.station, callsign: f.callsign.value.trim().toUpperCase(), operator: f.operator.value.trim().toUpperCase(), grid: f.grid.value.trim(), continent: f.continent.value },
     radio: { host: f.radioHost.value.trim() },
@@ -1932,7 +1986,7 @@ function selectPSKRow(key: string) {
 // The sun and the greyline move: redraw every minute while the view is open.
 window.setInterval(() => { if (currentView === "psk") pskMap.draw(); }, 60000);
 type HeardEntry = { time: string; receiver: string; locator: string; distKm: number; lat: number; lon: number; hasPos: boolean; band: string; freqMHz: number; mode: string; snr?: number };
-type HeardState = { reports: HeardEntry[] | null; fetched: string; cached: boolean; sent: number; sendErr: string; enabled: boolean; callsign: string; myLat: number; myLon: number; myPos: boolean };
+type HeardState = { reports: HeardEntry[] | null; fetched: string; cached: boolean; sent: number; sendErr: string; enabled: boolean; callsign: string; myLat: number; myLon: number; myPos: boolean; live?: boolean; liveOnly?: boolean };
 const selPSKPeriod = $<HTMLSelectElement>("psk-period");
 const BAND_ORDER = ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m", "4m", "2m"];
 let pskTimer: number | undefined;
@@ -1949,7 +2003,8 @@ function renderPSK() {
   const status = $("psk-status");
   const all = st.reports ?? [];
   const up = st.enabled ? `${t("psk.sent")}: ${st.sent}${st.sendErr ? ` (${t("error")}: ${st.sendErr})` : ""}` : t("psk.off");
-  status.textContent = `${st.callsign}: ${all.length} ${t("psk.reports")} · ${t("psk.asOf")} ${fmtUTC(st.fetched)}${st.cached ? ` (${t("psk.cached")})` : ""} · ${up}`;
+  const src = st.liveOnly ? t("psk.liveOnly") : `${t("psk.asOf")} ${fmtUTC(st.fetched)}${st.cached ? ` (${t("psk.cached")})` : ""}${st.live ? ` + ${t("psk.live")}` : ""}`;
+  status.textContent = `${st.callsign}: ${all.length} ${t("psk.reports")} · ${src} · ${up}`;
   // Per band: count, farthest, best SNR.
   const bands = new Map<string, { n: number; far: number; farCall: string; best?: number }>();
   for (const r of all) {
@@ -2029,9 +2084,9 @@ function renderPSK() {
   }
 }
 
-async function refreshPSK() {
+async function refreshPSK(quiet = false) {
   const status = $("psk-status");
-  status.textContent = t("psk.loading");
+  if (!quiet) status.textContent = t("psk.loading");
   let st: HeardState;
   try {
     st = (await Service.PSKHeard(Number(selPSKPeriod.value))) as any;
@@ -2045,8 +2100,13 @@ async function refreshPSK() {
   window.clearTimeout(pskTimer);
   pskTimer = window.setTimeout(() => { if (currentView === "psk") refreshPSK(); }, 5 * 60 * 1000 + 5000);
 }
-selPSKPeriod.addEventListener("change", refreshPSK);
-$("btn-psk-refresh").addEventListener("click", refreshPSK);
+selPSKPeriod.addEventListener("change", () => refreshPSK());
+$("btn-psk-refresh").addEventListener("click", () => refreshPSK());
+// Live reports of our signal (PSK Reporter MQTT): redraw while the view is
+// open; this reads the backend's store, no query to PSK Reporter.
+Events.On("psk:live", () => {
+  if (currentView === "psk") refreshPSK(true);
+});
 
 // ---- Logbook view ----
 type LogbookEntry = {

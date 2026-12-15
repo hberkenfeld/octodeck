@@ -178,7 +178,7 @@ Ein Doppelklick ruft die Station auf ihrer Slice.
 **DXpeditionen aus PSK Reporter:** Auch DXpeditionen, die du selbst (noch) nicht dekodierst, erscheinen in der Liste – sobald Stationen in **deinem DXCC** sie bei PSK Reporter melden. So siehst du zum Beispiel, dass A33AA auf 15m in DL ankommt, obwohl gerade keine Slice auf 15m ist.
 - Solche Zeilen sind *kursiv* und zeigen statt der Slice „PSK 3×“, also die Zahl der Empfänger in deinem DXCC in den letzten 20 Minuten. dB ist das beste SNR dieser Empfänger. Der Tooltip nennt ihre Rufzeichen.
 - Berücksichtigt werden nur DXpeditionen, die laut DXpeditions-Liste heute aktiv sind, und nur, wenn sie nach den gewählten Filtern benötigt werden.
-- Ein Doppelklick ruft hier nicht an, denn die Station ist auf keiner Slice. Stell eine Slice auf das Band; sobald OctoDeck die Station selbst dekodiert, ersetzt die normale Zeile die PSK-Zeile.
+- **Rechtsklick oder Doppelklick** auf eine PSK-Zeile öffnet ein Menü mit deinen Slices, z. B. „Slice B (20m) → 15m“. Die gewählte Slice geht auf die Frequenz der Station (bei bekannten DXpeditionen auf deren Frequenz, sonst auf die übliche FT8/FT4-Frequenz) und dekodiert dort. Angerufen wird noch nicht: Sobald OctoDeck die Station selbst dekodiert, ersetzt die normale Zeile die PSK-Zeile, und ein Doppelklick ruft sie.
 - Die Daten kommen live aus dem MQTT-Feed von PSK Reporter (mqtt.pskreporter.info, TLS-Port 1884). Abschalten kannst du das unter Einstellungen → Logger.
 
 „Schon gearbeitet“ stammt aus Wavelog und dem eigenen Log. Ohne Wavelog kannst du stattdessen ein ADIF importieren. Optional zählen nur bestätigte QSOs (LoTW/QSL), einstellbar unter Logger.
@@ -277,7 +277,7 @@ Jedes QSO bekommt dann im ADIF `STATION_CALLSIGN` = gesendetes Rufzeichen und `O
 **Melden:** OctoDeck meldet alle gehörten Stationen alle 5 Minuten an [PSK Reporter](https://pskreporter.info). Abschalten kannst du das unter Einstellungen → Logger. Dort lässt sich auch eine Antenne angeben.
 
 Der Menüpunkt **PSK Reporter** zeigt, **wo du gehört wirst**:
-- **Zeitraum** von 15 Minuten bis 24 Stunden.
+- **Zeitraum** von 2 Minuten bis 24 Stunden. Bis 15 Minuten kommen die Berichte **live** aus dem MQTT-Feed von PSK Reporter: Neue Empfänger erscheinen nach wenigen Sekunden, ohne Abfrage. Für längere Zeiträume fragt OctoDeck PSK Reporter (höchstens alle 5 Minuten) und ergänzt die Live-Berichte. Der Live-Feed kennt nur, was seit dem Start von OctoDeck gemeldet wurde. Abschaltbar unter Einstellungen → Logger.
 - **Band:** Standard ist „Alle Bänder“. Wählst du ein Band, zeigen Karte und Tabelle nur dessen Empfangsberichte. Ein Klick auf die Band-Übersicht darunter wählt das Band ebenfalls, ein zweiter Klick wieder alle Bänder. Dafür ist keine neue Abfrage nötig.
 - **Pro Band:** Anzahl der Empfänger, der weiteste und das beste SNR.
 - **Weltkarte:**

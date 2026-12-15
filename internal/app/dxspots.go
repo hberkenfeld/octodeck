@@ -26,6 +26,10 @@ import (
 // EventNeededSpot carries a decoder.Decode built from PSK Reporter spots.
 const EventNeededSpot = "needed:spot"
 
+// EventPSKLive tells the PSK view that new live reports of our own signal
+// arrived (no payload; the view asks PSKHeard again).
+const EventPSKLive = "psk:live"
+
 const (
 	spotKeep      = 20 * time.Minute // a receiver counts this long
 	spotEmitEvery = time.Minute      // per station/band/mode, unless more receivers
@@ -47,8 +51,13 @@ type spotRx struct {
 }
 
 type dxSpots struct {
-	mu       sync.Mutex
-	agg      map[string]*spotAgg
+	mu  sync.Mutex
+	agg map[string]*spotAgg
+	// Live reports of our own signal (all receivers), newest per
+	// receiver, band and mode; read by PSKHeard.
+	live     map[string]pskreporter.Report
+	ownCall  string
+	liveEmit time.Time
 	myPrefix string // DXCC entity of our call (cty prefix)
 	myADIF   int    // learned from the feed, 0 = not yet known
 	learned  chan struct{}
@@ -56,7 +65,10 @@ type dxSpots struct {
 
 // StartDXpedSpots runs the MQTT subscription (not a binding).
 func StartDXpedSpots(s *Service) {
-	d := &dxSpots{agg: map[string]*spotAgg{}, learned: make(chan struct{}, 1)}
+	d := &dxSpots{agg: map[string]*spotAgg{}, live: map[string]pskreporter.Report{}, learned: make(chan struct{}, 1)}
+	s.mu.Lock()
+	s.dxs = d
+	s.mu.Unlock()
 	go d.run(s)
 }
 
@@ -81,16 +93,29 @@ func (d *dxSpots) loadADIF(s *Service, prefix string) int {
 func (d *dxSpots) wanted(s *Service) (topics []string, ok bool) {
 	cfg := s.GetConfig()
 	call := strings.ToUpper(strings.TrimSpace(cfg.Station.Callsign))
-	if !cfg.PSK.DXpedSpots || call == "" {
+	if call == "" || (!cfg.PSK.DXpedSpots && !cfg.PSK.Live) {
 		return nil, false
+	}
+	d.mu.Lock()
+	if d.ownCall != call {
+		d.ownCall = call
+		d.live = map[string]pskreporter.Report{}
+	}
+	d.mu.Unlock()
+	if cfg.PSK.Live {
+		// Where our own signal is heard, all receivers (PSK view).
+		topics = append(topics, pskreporter.SpotTopic(call, 0))
+	}
+	if !cfg.PSK.DXpedSpots {
+		return topics, len(topics) > 0
 	}
 	db := s.cty.Load()
 	if db == nil {
-		return nil, false
+		return topics, len(topics) > 0
 	}
 	e, found := db.Lookup(call)
 	if !found {
-		return nil, false
+		return topics, len(topics) > 0
 	}
 	d.mu.Lock()
 	if d.myPrefix != e.Prefix {
@@ -225,8 +250,12 @@ func (d *dxSpots) onSpot(s *Service, b []byte) {
 		return
 	}
 	d.mu.Lock()
-	adif, prefix := d.myADIF, d.myPrefix
+	adif, prefix, own := d.myADIF, d.myPrefix, d.ownCall
 	d.mu.Unlock()
+	if own != "" && strings.EqualFold(strings.ReplaceAll(sp.Sender, ".", "/"), own) {
+		d.addLive(s, sp)
+		return
+	}
 	if adif > 0 {
 		if sp.ReceiverADIF != adif {
 			return
@@ -256,6 +285,59 @@ func (d *dxSpots) onSpot(s *Service, b []byte) {
 	if out, ok := d.add(sp, s.clock()); ok {
 		s.emitSpot(out)
 	}
+}
+
+// liveKeep is how long live reports of our own signal are kept.
+const liveKeep = 24 * time.Hour
+
+// addLive keeps a report of our own signal and tells the UI (at most every
+// few seconds).
+func (d *dxSpots) addLive(s *Service, sp pskreporter.LiveSpot) {
+	snr := sp.SNR
+	r := pskreporter.Report{
+		Receiver: strings.ToUpper(sp.Receiver), Locator: sp.ReceiverLoc, FreqHz: sp.FreqHz,
+		Mode: sp.Mode, SNR: &snr, Time: sp.Time(),
+	}
+	now := s.clock()
+	if r.Time.IsZero() || r.Time.After(now.Add(time.Minute)) {
+		r.Time = now
+	}
+	d.mu.Lock()
+	d.live[r.Receiver+"|"+sp.Band+"|"+sp.Mode] = r
+	if len(d.live) > 5000 {
+		for k, x := range d.live {
+			if now.Sub(x.Time) > liveKeep {
+				delete(d.live, k)
+			}
+		}
+	}
+	emit := now.Sub(d.liveEmit) >= 3*time.Second
+	if emit {
+		d.liveEmit = now
+	}
+	d.mu.Unlock()
+	if emit {
+		s.mu.Lock()
+		e := s.emit
+		s.mu.Unlock()
+		e(EventPSKLive, nil)
+	}
+}
+
+// liveReports returns the live reports of our call since t.
+func (d *dxSpots) liveReports(call string, since time.Time) []pskreporter.Report {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if !strings.EqualFold(call, d.ownCall) {
+		return nil
+	}
+	var out []pskreporter.Report
+	for _, r := range d.live {
+		if !r.Time.Before(since) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // add counts the spot and returns the aggregate when it should be shown.

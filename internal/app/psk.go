@@ -95,10 +95,14 @@ type HeardState struct {
 	MyLat    float64      `json:"myLat"`    // our position from the grid
 	MyLon    float64      `json:"myLon"`
 	MyPos    bool         `json:"myPos"`
+	Live     bool         `json:"live"`     // live feed reports included
+	LiveOnly bool         `json:"liveOnly"` // short period: live feed only, no query
 }
 
-// PSKHeard returns where our call was heard in the last minutes (15–1440),
-// asking PSK Reporter at most once every five minutes.
+// PSKHeard returns where our call was heard in the last minutes (1–1440).
+// Reports from the live feed (MQTT) are merged in; periods up to 15
+// minutes come from the live feed alone, longer ones also ask PSK Reporter
+// (at most once every five minutes).
 func (s *Service) PSKHeard(minutes int) (HeardState, error) {
 	cfg := s.GetConfig()
 	call := strings.ToUpper(strings.TrimSpace(cfg.Station.Callsign))
@@ -116,17 +120,26 @@ func (s *Service) PSKHeard(minutes int) (HeardState, error) {
 	if call == "" {
 		return st, fmt.Errorf("own callsign is not set")
 	}
-	if minutes < 15 {
-		minutes = 15
+	if minutes < 1 {
+		minutes = 1
 	} else if minutes > 1440 {
 		minutes = 1440
 	}
 	s.mu.Lock()
 	c := s.pskHeard
+	dxs := s.dxs
 	s.mu.Unlock()
 	reports := c.reports
 	fetched := c.at
-	if c.at.IsZero() || time.Since(c.at) >= pskQueryMin || c.minutes < minutes {
+	var live []pskreporter.Report
+	if dxs != nil && cfg.PSK.Live {
+		live = dxs.liveReports(call, time.Now().Add(-time.Duration(minutes)*time.Minute))
+		st.Live = true
+	}
+	if st.Live && minutes <= 15 {
+		st.LiveOnly = true
+		reports, fetched = nil, time.Now()
+	} else if c.at.IsZero() || time.Since(c.at) >= pskQueryMin || c.minutes < minutes {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		got, err := pskreporter.Heard(ctx, nil, "", call, time.Duration(minutes)*time.Minute)
@@ -139,6 +152,18 @@ func (s *Service) PSKHeard(minutes int) (HeardState, error) {
 		s.mu.Unlock()
 	} else {
 		st.Cached = true
+	}
+	// Live reports: newer than the query, or a receiver the query lacks.
+	if len(live) > 0 {
+		have := map[string]bool{}
+		for _, r := range reports {
+			have[r.Receiver+"|"+wavelog.BandForHz(r.FreqHz)+"|"+r.Time.UTC().Format(time.RFC3339)] = true
+		}
+		for _, r := range live {
+			if !have[r.Receiver+"|"+wavelog.BandForHz(r.FreqHz)+"|"+r.Time.UTC().Format(time.RFC3339)] {
+				reports = append(reports, r)
+			}
+		}
 	}
 	st.Fetched = fetched.UTC().Format(time.RFC3339)
 	since := time.Now().Add(-time.Duration(minutes) * time.Minute)
