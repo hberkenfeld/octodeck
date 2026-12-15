@@ -76,6 +76,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags, for the version of test builds
 
       - uses: actions/setup-go@v5
         with:
@@ -97,7 +99,15 @@ jobs:
             v="${GITHUB_REF_NAME#v}"
             scripts/set-version.sh "$v"
           else
-            v="$(sed -n 's/^  version: "\(.*\)".*/\1/p' build/config.yml)-dev"
+            # Test build: the last release plus "-dev.<commit>". The
+            # packages get the plain X.Y.Z (installers need numbers), the
+            # program shows the full version.
+            base="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || echo v0.1.0)"
+            base="${base#v}"
+            scripts/set-version.sh "$base"
+            v="$base-dev.$(git rev-parse --short HEAD)"
+            perl -pi -e "s/const Version = \"\Q$base\E\"/const Version = \"$v\"/" internal/app/version.go
+            grep -q "const Version = \"$v\"" internal/app/version.go
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
