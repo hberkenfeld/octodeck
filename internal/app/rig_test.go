@@ -10,16 +10,16 @@ import (
 
 func TestMeterStatusAndValues(t *testing.T) {
 	var m meterTable
-	if !m.applyMeterStatus("meter 1.src=TX-#1.num=1#1.nam=FWDPWR#1.low=0.0#1.hi=53.0#1.unit=dBm#1.fps=20#2.src=TX-#2.nam=SWR#2.unit=SWR#3.src=RAD#3.nam=PATEMP#3.unit=degC#4.src=AMP#4.nam=FWDPWR#4.unit=dBm") {
+	if !m.applyMeterStatus("meter 1.src=TX-#1.num=1#1.nam=FWDPWR#1.low=0.0#1.hi=53.0#1.unit=dBm#1.fps=20#2.src=TX-#2.nam=SWR#2.unit=SWR#3.src=RAD#3.nam=PATEMP#3.unit=degC#4.src=AMP#4.nam=FWDPWR#4.unit=dBm#5.src=TX-#5.nam=ALC#5.unit=dBFS") {
 		t.Fatal("meter status not taken")
 	}
 	if m.applyMeterStatus("slice 0 RF_frequency=14.074") {
 		t.Fatal("slice status taken as meter")
 	}
 	// 50 dBm = 100 W; SWR 1.5; 40 °C; the amplifier meter is ignored.
-	vals := []flex.MeterValue{{ID: 1, Raw: 50 * 128}, {ID: 2, Raw: 192}, {ID: 3, Raw: 40 * 64}, {ID: 4, Raw: 60 * 128}}
+	vals := []flex.MeterValue{{ID: 1, Raw: 50 * 128}, {ID: 2, Raw: 192}, {ID: 3, Raw: 40 * 64}, {ID: 4, Raw: 60 * 128}, {ID: 5, Raw: -6 * 128}}
 	m.update(vals, time.Now())
-	if math.Abs(m.fwdW-100) > 0.5 || m.swr != 1.5 || m.paTemp != 40 || !m.seen {
+	if math.Abs(m.fwdW-100) > 0.5 || m.swr != 1.5 || m.paTemp != 40 || !m.seen || m.alc != -6 || !m.hasALC {
 		t.Fatalf("fwd %.2f swr %.2f temp %.1f", m.fwdW, m.swr, m.paTemp)
 	}
 	// No carrier: 0 dBm → 0 W.

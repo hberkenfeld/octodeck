@@ -110,7 +110,7 @@ Fast alle Bedienelemente zeigen beim Verweilen mit der Maus einen **Hilfetext**.
 | **Tune** (Zahl) | Leistung für Tune in %. |
 | **Tune** (Knopf) | Schaltet einen Träger zum Abstimmen ein und aus. Eine laufende Aussendung wird vorher gestoppt. Nach der eingestellten Zeit, standardmäßig 20 s, geht Tune von selbst aus. |
 | **ATU** | Klick: Der eingebaute ATU stimmt ab. Rechtsklick: ATU überbrücken. Daneben steht der Zustand, zum Beispiel „ATU ok“. |
-| **W · SWR · PA** | Ausgangsleistung, SWR und PA-Temperatur, gemessen vom Radio. Liegt das SWR beim Senden länger als 1 s über der SWR-Grenze (Standard 3,0), stoppt OctoDeck die Aussendung und meldet es im Radio-Log. Bei Tune greift diese Abschaltung nicht, damit der ATU abstimmen kann. |
+| **PWR · SWR · ALC · PA** | LED-Balken für Ausgangsleistung (0–100 W), SWR (1,0–3,0; gelb ab 1,5, rot ab 2,0) und ALC (−20 bis 0 dB; rot kurz vor 0), dazu die PA-Temperatur. Alle Werte misst das Radio. Ein heller Strich hält den Spitzenwert 1,5 s lang. Liegt das SWR beim Senden länger als 1 s über der SWR-Grenze (Standard 3,0), stoppt OctoDeck die Aussendung und meldet es im Radio-Log. Bei Tune greift diese Abschaltung nicht, damit der ATU abstimmen kann. |
 | **TX bereit / gesperrt** | Zustand der Sendesperre des Radios. „TX gesperrt“ nennt den Grund, zum Beispiel eine Frequenz außerhalb des Bandes. |
 | Nachrichtenfeld + **Senden** | Freie Nachricht, ohne automatische Abwicklung. Wird in jedem eigenen Durchgang gesendet, bis du HALT drückst. |
 | **HALT** (oder **Esc**) | Bricht jede Sendung sofort ab und stoppt die Automatik. |
