@@ -889,15 +889,16 @@ async function toggleHunt() {
 
 // ---- Status -------------------------------------------------------------
 
-type RadioState = { connected: boolean; host: string; version: string; error: string };
+type RadioState = { connected: boolean; host: string; version: string; error: string; standalone?: boolean };
 
 function showRadio(st: RadioState) {
   connected = st.connected;
   elRadio.classList.toggle("off", !st.connected);
   elRadio.classList.toggle("on", st.connected);
   elRadio.textContent = st.connected
-    ? `${t("radio.connected")} · ${st.host}`
+    ? `${t("radio.connected")} · ${st.host}${st.standalone ? " · " + t("radio.standalone") : ""}`
     : st.error ? `${t("error")}: ${st.error}` : t("radio.disconnected");
+  elRadio.title = st.connected && st.standalone ? t("tip.standalone") : "";
   btnConnect.textContent = t(st.connected ? "radio.disconnect" : "radio.connect");
   $<HTMLButtonElement>("btn-open-slice").disabled = !st.connected;
   if (!st.connected) resetSlices();

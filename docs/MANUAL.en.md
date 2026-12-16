@@ -61,6 +61,12 @@ When OctoDeck starts, a start screen shows briefly with the version and the cont
 
 To run the wizard again, choose **Settings ▾ → Setup wizard**.
 
+**With or without SmartSDR:** when it connects, OctoDeck checks whether SmartSDR, Maestro or another control program is connected to the radio.
+- **If one is running**, OctoDeck works with its slices.
+- **If none is running**, OctoDeck registers itself as the radio's control program. The status bar then shows "Connected · … · standalone". OctoDeck opens the slices it decoded last time and decodes them at once. The first time, this is one slice on 20 m FT8. This needs SmartSDR v3 or later in the radio.
+- **If SmartSDR or Maestro is closed**, OctoDeck reconnects after 3 seconds and goes on standalone.
+- **If SmartSDR is started later**, both run side by side, as long as the radio allows two control programs (Multi-Flex).
+
 **Do this once in the radio (SmartSDR):**
 
 - Set the slices to **DIGU**. OctoDeck also does this when it changes bands.
@@ -113,7 +119,7 @@ Most controls show a **help text** when you rest the mouse on them.
 
 Each slice of the radio has its own panel:
 
-**Opening a slice:** the **+ Slice** button next to the heading opens a menu. Choose FT8 or FT4 at the top and the band below. OctoDeck then opens a new slice in the radio in DIGU on the usual frequency and starts decoding at once. SmartSDR or Maestro must be running, because every slice belongs to one of these programs. OctoDeck takes the antenna from an existing slice. If all receivers of the radio are in use, OctoDeck reports this in the radio log.
+**Opening a slice:** the **+ Slice** button next to the heading opens a menu. Choose FT8 or FT4 at the top and the band below. OctoDeck then opens a new slice in the radio in DIGU on the usual frequency and starts decoding at once. If SmartSDR or Maestro is running, the new slice belongs to that program; if none is running, it belongs to OctoDeck itself. OctoDeck takes the antenna from an existing slice. If all receivers of the radio are in use, OctoDeck reports this in the radio log.
 
 ![Slice with band strip and context menu](img/en-slice.png)
 
