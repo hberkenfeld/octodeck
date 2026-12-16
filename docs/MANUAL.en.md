@@ -126,7 +126,7 @@ Most controls show a **help text** when you rest the mouse on them.
 
 Each slice of the radio has its own panel:
 
-**Opening a slice:** the **+ Slice** button next to the heading opens a menu. Choose FT8 or FT4 at the top and the band below. OctoDeck then opens a new slice in the radio in DIGU on the usual frequency and starts decoding at once. If SmartSDR or Maestro is running, the new slice belongs to that program; if none is running, it belongs to OctoDeck itself. OctoDeck takes the antenna from an existing slice. If all receivers of the radio are in use, OctoDeck reports this in the radio log.
+**Opening a slice:** the **+ Slice** button next to the heading opens a menu. Choose FT8 or FT4 at the top and the band below. OctoDeck then opens a new slice in the radio in DIGU on the usual frequency and starts decoding at once. If SmartSDR or Maestro is running, the new slice belongs to that program; if none is running, it belongs to OctoDeck itself. Every new slice gets a panadapter of its own. In the radio the RX antenna belongs to the panadapter, not to the slice, so with its own panadapter each slice can use a different RX antenna. Slices that share a panadapter, such as two opened in SmartSDR, change the antenna together. If the radio has no panadapter left, the slice goes on an existing one. OctoDeck takes the antenna from an existing slice. When closing, OctoDeck also removes the panadapter if no other slice is on it. If all receivers of the radio are in use, OctoDeck reports this in the radio log.
 
 ![Slice with band strip and context menu](img/en-slice.png)
 

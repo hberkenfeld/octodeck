@@ -205,12 +205,28 @@ func savedMode(saved []config.SavedSlice, freqMHz float64) string {
 	return "FT8"
 }
 
-// createSlice opens a slice in DIGU and waits for its status; it returns
-// the slice letter.
+// createSlice opens a slice in DIGU on a panadapter of its own and waits
+// for its status; it returns the slice letter. The RX antenna belongs to the
+// panadapter, so slices on their own panadapters can use different
+// antennas. If the radio has no panadapter left, the slice goes on an
+// existing one.
 func (s *Service) createSlice(c *flex.Client, freqMHz float64, ant string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	r, err := c.Command(ctx, sliceCreateCommand(freqMHz, ant))
+	pan := ""
+	if r, err := c.Command(ctx, "display panafall create x=100 y=100"); err == nil && r.OK() {
+		pan = parsePanafallCreate(r.Text)
+	}
+	if pan != "" {
+		_, _ = c.Command(ctx, fmt.Sprintf("display pan set %s center=%.6f bandwidth=0.2", pan, freqMHz))
+		if ant != "" {
+			_, _ = c.Command(ctx, fmt.Sprintf("display pan set %s rxant=%s", pan, ant))
+		}
+	}
+	r, err := c.Command(ctx, sliceCreateCommand(freqMHz, ant, pan))
+	if err == nil && !r.OK() && pan != "" {
+		_, _ = c.Command(ctx, "display pan remove "+pan)
+	}
 	if err != nil {
 		return "", err
 	}

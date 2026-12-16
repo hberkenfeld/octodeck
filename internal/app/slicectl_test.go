@@ -9,11 +9,24 @@ import (
 )
 
 func TestSliceCreateCommand(t *testing.T) {
-	if got := sliceCreateCommand(14.074, "ANT1"); got != "slice create freq=14.074000 mode=DIGU ant=ANT1" {
+	if got := sliceCreateCommand(14.074, "ANT1", ""); got != "slice create freq=14.074000 mode=DIGU ant=ANT1" {
 		t.Fatal(got)
 	}
-	if got := sliceCreateCommand(7.0475, ""); got != "slice create freq=7.047500 mode=DIGU" {
+	if got := sliceCreateCommand(7.0475, "", ""); got != "slice create freq=7.047500 mode=DIGU" {
 		t.Fatal(got)
+	}
+	if got := sliceCreateCommand(7.074, "ANT2", "0x40000001"); got != "slice create freq=7.074000 mode=DIGU pan=0x40000001" {
+		t.Fatal(got)
+	}
+	for in, want := range map[string]string{
+		"0x40000001,0x42000001":       "0x40000001",
+		"pan=0x40000002 wf=0x4200002": "0x40000002",
+		"":                            "",
+		"bad":                         "",
+	} {
+		if got := parsePanafallCreate(in); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
 	}
 }
 

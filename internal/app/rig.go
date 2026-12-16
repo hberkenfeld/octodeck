@@ -279,6 +279,15 @@ func (s *Service) applyRigStatusLocked(body string) bool {
 		return true
 	case obj[0] == "transmit" && len(obj) == 1:
 		return true // values stored by forwardStatus
+	case obj[0] == "display" && len(obj) >= 3 && obj[1] == "waterfall":
+		w := s.waterfalls[obj[2]]
+		if w == nil {
+			w = map[string]string{}
+			s.waterfalls[obj[2]] = w
+		}
+		for k, v := range kv {
+			w[k] = v
+		}
 	case obj[0] == "display" && len(obj) >= 3 && obj[1] == "pan":
 		p := s.pans[obj[2]]
 		if p == nil {
@@ -488,4 +497,15 @@ func (s *Service) SetTXSlice(letter string) error {
 		return nil // already OctoDeck's TX slice
 	}
 	return s.rigCmd(fmt.Sprintf("slice set %d tx=1", sl.Index))
+}
+
+// waterfallOfLocked returns the waterfall belonging to a panadapter.
+// s.mu must be held.
+func (s *Service) waterfallOfLocked(pan string) string {
+	for id, w := range s.waterfalls {
+		if strings.EqualFold(w["panadapter"], pan) {
+			return id
+		}
+	}
+	return ""
 }
