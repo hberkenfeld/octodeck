@@ -89,7 +89,7 @@ function renderSlices() {
 type SliceInfo = {
   index: number; letter: string; inUse: boolean; freqMHz: number; mode: string; rxAnt: string;
   decoding: boolean; decodeMode: string;
-  txAnt?: string; rxAntList?: string[]; txAntList?: string[]; agc?: string; pan?: string;
+  txAnt?: string; rxAntList?: string[]; txAntList?: string[]; agc?: string; pan?: string; tx?: boolean;
 };
 const sliceInfo = new Map<string, SliceInfo>();
 
@@ -254,6 +254,8 @@ function updateSlice(s: SliceInfo) {
   const panel = document.getElementById(`slice-${s.letter}`);
   if (!panel) return;
   sliceInfo.set(s.letter, s);
+  panel.classList.toggle("radiotx", s.inUse && !!s.tx);
+  fillTXSliceSelect();
   panel.classList.toggle("active", s.inUse);
   layoutSlices();
   panel.querySelector(".slice-freq")!.textContent = s.inUse && s.freqMHz ? `${s.freqMHz.toFixed(6)} MHz` : "—";
@@ -323,8 +325,36 @@ function showRig(st: RigState) {
   il.classList.toggle("blocked", !!st.interlock && !sending && !st.txAllowed);
 }
 
+// TX slice menu: the radio's TX slice, chosen before tuning or sending.
+const rigTXSlice = $<HTMLSelectElement>("rig-txslice");
+function fillTXSliceSelect() {
+  if (document.activeElement === rigTXSlice) return;
+  const active = Array.from(sliceInfo.values()).filter((x) => x.inUse).sort((a, b) => a.index - b.index);
+  rigTXSlice.replaceChildren();
+  const none = document.createElement("option");
+  none.value = "";
+  none.textContent = "—";
+  rigTXSlice.appendChild(none);
+  for (const x of active) {
+    const o = document.createElement("option");
+    o.value = x.letter;
+    o.textContent = `${x.letter} · ${bandOf(x.freqMHz) || x.freqMHz.toFixed(3)}`;
+    rigTXSlice.appendChild(o);
+  }
+  rigTXSlice.value = active.find((x) => x.tx)?.letter ?? "";
+  rigTXSlice.disabled = !connected || active.length === 0;
+}
+rigTXSlice.addEventListener("change", async () => {
+  const letter = rigTXSlice.value;
+  rigTXSlice.blur();
+  if (!letter) return;
+  try { await Service.SetTXSlice(letter); } catch (err) { appendLog(`${t("error")} (TX): ${err}`); }
+  fillTXSliceSelect();
+});
+
 function enableRig(on: boolean) {
   for (const el of [rigPower, rigTunePower, btnTune]) el.disabled = !on;
+  fillTXSliceSelect();
   if (!on) {
     btnATU.disabled = true;
     $("rig-power-val").textContent = "— %";
@@ -500,6 +530,7 @@ function layoutSlices() {
 }
 
 function resetSlices() {
+  sliceInfo.clear();
   decoding.clear();
   document.querySelectorAll(".slice").forEach((p) => {
     p.classList.remove("active", "decoding");
@@ -1562,6 +1593,8 @@ async function openSettings(sec = "station") {
   f.wavMaxMB.value = String(c.display.wavMaxMB || 2000);
   Service.WAVFolder().then((d: string) => ($("wav-folder").textContent = d)).catch(() => {});
   f.txWatchdog.value = String(c.tx.watchdogMin);
+  f.maxSWR.value = String(c.tx.maxSWR ?? 3);
+  f.tuneSec.value = String(c.tx.tuneSec ?? 20);
   f.huntBlock.value = String(c.hunt?.blockMin ?? 5);
   f.queueExpiry.value = String(c.tx.queueExpiryMin ?? 3);
   f.txNarrow.checked = c.tx.narrowFilter;
@@ -1624,7 +1657,8 @@ function readForm() {
     },
     tx: { ...c.tx, watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked, autoFreeCQ: f.autoFreeCQ.checked, autoFreeAnswer: f.autoFreeAnswer.checked,
       queueExpiryMin: Math.max(0, parseInt(f.queueExpiry.value, 10) || 0), answerRule: selRule.value,
-      fakeSplit: f.fakeSplit.checked, specialMessages: f.specialMessages.checked },
+      fakeSplit: f.fakeSplit.checked, specialMessages: f.specialMessages.checked,
+      maxSWR: Math.max(0, parseFloat(f.maxSWR.value) || 0), tuneSec: Math.max(0, parseInt(f.tuneSec.value, 10) || 0) },
   };
 }
 

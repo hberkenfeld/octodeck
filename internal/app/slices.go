@@ -24,6 +24,7 @@ type SliceInfo struct {
 	RxAntList []string `json:"rxAntList"`
 	TxAntList []string `json:"txAntList"`
 	AGC       string   `json:"agc"` // off, slow, med, fast
+	TX        bool     `json:"tx"`  // the radio's TX slice (Tune, ATU, PTT)
 	Pan       string   `json:"pan"` // panadapter stream ID (hex)
 
 	ClientHandle string `json:"clientHandle"` // GUI client that owns the slice
@@ -83,6 +84,9 @@ func applySliceStatus(body string, prev map[int]SliceInfo) (SliceInfo, bool) {
 	}
 	if v, ok := kv["tx_ant_list"]; ok {
 		s.TxAntList = splitList(v)
+	}
+	if v, ok := kv["tx"]; ok {
+		s.TX = v == "1"
 	}
 	if v, ok := kv["agc_mode"]; ok {
 		s.AGC = v

@@ -422,3 +422,5 @@ p.reserve { min-height: 1.3em; margin: .2rem 0; }
 .slice:not(.active) .slice-mode { cursor: default; text-decoration: none; }
 .menu-items .menu-head { padding: .3rem .6rem .1rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-top: 1px solid var(--border); }
 .menu-items .menu-head:first-child { border-top: 0; }
+#rig-txslice { min-width: 9ch; }
+.slice.radiotx:not(.txslice) .slice-id::after { content: " TX"; color: var(--muted); font-size: .75rem; }

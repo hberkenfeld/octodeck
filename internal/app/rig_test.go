@@ -71,8 +71,8 @@ func TestParseRFGainInfo(t *testing.T) {
 
 func TestSliceAntennaStatus(t *testing.T) {
 	m := map[int]SliceInfo{}
-	si, ok := applySliceStatus("slice 0 in_use=1 ant_list=ANT1,ANT2,RX_A,XVTR tx_ant_list=ANT1,ANT2,XVTR agc_mode=slow pan=0x40000000", m)
-	if !ok || len(si.RxAntList) != 4 || si.TxAntList[2] != "XVTR" || si.AGC != "slow" || si.Pan != "0x40000000" {
+	si, ok := applySliceStatus("slice 0 in_use=1 ant_list=ANT1,ANT2,RX_A,XVTR tx_ant_list=ANT1,ANT2,XVTR agc_mode=slow pan=0x40000000 tx=1", m)
+	if !ok || !si.TX || len(si.RxAntList) != 4 || si.TxAntList[2] != "XVTR" || si.AGC != "slow" || si.Pan != "0x40000000" {
 		t.Fatalf("%+v", si)
 	}
 }
