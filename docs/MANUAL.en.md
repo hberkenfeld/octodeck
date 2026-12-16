@@ -109,11 +109,12 @@ Most controls show a **help text** when you rest the mouse on them.
 | **Hold** | Keeps the TX frequency fixed (see [section 5](#5-tx-frequency-hold-and-fake-split)). |
 | **Period** | 1st (even) or 2nd (odd) period. When you answer a station, OctoDeck picks the opposite period automatically. |
 | **Level** | TX audio level. At 100 %, the radio transmits with the power set under **Power**. |
+| **TX slice** | The slice the radio transmits on, also for Tune and ATU. Use it to tune on the right band before your first period. If OctoDeck is transmitting on another slice, it moves along when the new slice is decoding; otherwise OctoDeck switches its transmitting off. The TX slice shows "TX" in its head. |
 | **Power** | The radio's TX power in % for the current band. This is the same setting as in SmartSDR. |
 | **Tune** (number) | Power for Tune in %. |
-| **Tune** (button) | Switches a carrier for tuning on and off. A running transmission is stopped first. Tune switches off by itself after 20 s. |
+| **Tune** (button) | Switches a carrier for tuning on and off. A running transmission is stopped first. Tune switches off by itself after the set time, 20 s by default. |
 | **ATU** | Click: the built-in ATU tunes. Right-click: bypass the ATU. The state is shown next to it, for example "ATU ok". |
-| **W · SWR · PA** | Forward power, SWR and PA temperature as measured by the radio. If the SWR stays above 3.0 for more than 1 s while transmitting, OctoDeck stops the transmission and reports it in the radio log. This stop does not apply to Tune, so the ATU can tune. |
+| **W · SWR · PA** | Forward power, SWR and PA temperature as measured by the radio. If the SWR stays above the SWR limit (3.0 by default) for more than 1 s while transmitting, OctoDeck stops the transmission and reports it in the radio log. This stop does not apply to Tune, so the ATU can tune. |
 | **TX ready / blocked** | State of the radio's TX interlock. "TX blocked" gives the reason, for example a frequency outside the band. |
 | Message field + **Send** | Sends a free message without the auto-sequence, in every one of your periods, until you press HALT. |
 | **HALT** (or **Esc**) | Stops any transmission at once and stops the auto-sequence. |
@@ -362,7 +363,7 @@ FT8 needs an accurate clock, within about ±1 s. To check the PC clock against a
 | Radio & time | FlexRadio address, NTP server, clock check, DT correction |
 | Logger | Wavelog (URL, API key, station ID, test), UDP targets, Wavelog stations and year for worked-before, confirmed QSOs only, PSK Reporter |
 | TX & automation | Narrow TX filter, free frequency for CQ and for answers, fake split, queue expiry, hunting-mode block time |
-| Watchdog & safety | TX watchdog (minutes without a change of the message) |
+| Watchdog & safety | TX watchdog (minutes without a change of the message), SWR limit (3.0 by default; 0 = off), Tune switch-off (20 s by default; 0 = never) |
 | Alarms | See [section 9](#9-alarms-block-list-lotw) |
 | Block list | One entry per line |
 | Display | Decode age, decode log files, WAV recording, LoTW period, update check, appearance |
@@ -372,6 +373,8 @@ FT8 needs an accurate clock, within about ±1 s. To check the PC clock against a
 - **HALT** or **Esc** stops any transmission immediately.
 - OctoDeck does not key while no receive audio arrives from the TX slice. This happens, for example, when RF in the LAN disturbs the network.
 - **TX watchdog:** if the message has not changed for a set time (6 minutes by default), OctoDeck stops transmitting.
+- **SWR limit:** if the SWR stays above the limit (3.0 by default) for more than 1 s while transmitting, OctoDeck stops the transmission. This does not apply to Tune.
+- **Tune switch-off:** Tune switches off by itself after the set time, 20 s by default.
 - If the radio transmits another program's DAX TX stream, OctoDeck stops with a clear message instead of transmitting nothing.
 
 ## 15. Troubleshooting

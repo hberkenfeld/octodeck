@@ -463,3 +463,29 @@ func contains(list []string, v string) bool {
 	}
 	return false
 }
+
+// SetTXSlice makes a slice the radio's TX slice, e.g. to tune before
+// transmitting. If OctoDeck's TX is on another slice, it moves along when
+// the new slice is decoding in DIGU; otherwise OctoDeck's TX is switched
+// off, because it would no longer reach the radio.
+func (s *Service) SetTXSlice(letter string) error {
+	sl, ok := s.sliceByLetter(letter)
+	if !ok {
+		return fmt.Errorf("slice %s not found", letter)
+	}
+	s.mu.Lock()
+	txOn := s.tx != nil
+	txOther := txOn && s.tx.letter != letter
+	decoding := s.rx[sl.Index] != nil
+	s.mu.Unlock()
+	if txOther {
+		if decoding && sl.Mode == "DIGU" {
+			return s.EnableTX(letter)
+		}
+		s.DisableTX()
+	}
+	if txOn && !txOther {
+		return nil // already OctoDeck's TX slice
+	}
+	return s.rigCmd(fmt.Sprintf("slice set %d tx=1", sl.Index))
+}

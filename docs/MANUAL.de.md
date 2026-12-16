@@ -105,11 +105,12 @@ Fast alle Bedienelemente zeigen beim Verweilen mit der Maus einen **Hilfetext**.
 | **Hold** | Hält die TX-Frequenz fest (siehe [Abschnitt 5](#5-sendefrequenz-hold-und-fake-split)). |
 | **Durchgang** | 1. (gerade) oder 2. (ungerade) Periode. Beim Antworten wählt OctoDeck automatisch die Gegenperiode. |
 | **Pegel** | Pegel des Sendeaudios. Bei 100 % sendet das Radio mit der unter **Leistung** eingestellten Leistung. |
+| **TX-Slice** | Slice, auf dem das Radio sendet, auch für Tune und ATU. So stimmst du vor dem ersten Durchgang auf dem richtigen Band ab. Läuft gerade OctoDeck-Sendebetrieb auf einem anderen Slice, wechselt er mit, wenn der neue Slice dekodiert. Sonst schaltet OctoDeck seinen Sendebetrieb ab. Im Slice-Kopf steht beim TX-Slice „TX“. |
 | **Leistung** | Sendeleistung des Radios in % für das aktuelle Band. Das ist dieselbe Einstellung wie in SmartSDR. |
 | **Tune** (Zahl) | Leistung für Tune in %. |
-| **Tune** (Knopf) | Schaltet einen Träger zum Abstimmen ein und aus. Eine laufende Aussendung wird vorher gestoppt. Nach 20 s geht Tune von selbst aus. |
+| **Tune** (Knopf) | Schaltet einen Träger zum Abstimmen ein und aus. Eine laufende Aussendung wird vorher gestoppt. Nach der eingestellten Zeit, standardmäßig 20 s, geht Tune von selbst aus. |
 | **ATU** | Klick: Der eingebaute ATU stimmt ab. Rechtsklick: ATU überbrücken. Daneben steht der Zustand, zum Beispiel „ATU ok“. |
-| **W · SWR · PA** | Ausgangsleistung, SWR und PA-Temperatur, gemessen vom Radio. Liegt das SWR beim Senden länger als 1 s über 3,0, stoppt OctoDeck die Aussendung und meldet es im Radio-Log. Bei Tune greift diese Abschaltung nicht, damit der ATU abstimmen kann. |
+| **W · SWR · PA** | Ausgangsleistung, SWR und PA-Temperatur, gemessen vom Radio. Liegt das SWR beim Senden länger als 1 s über der SWR-Grenze (Standard 3,0), stoppt OctoDeck die Aussendung und meldet es im Radio-Log. Bei Tune greift diese Abschaltung nicht, damit der ATU abstimmen kann. |
 | **TX bereit / gesperrt** | Zustand der Sendesperre des Radios. „TX gesperrt“ nennt den Grund, zum Beispiel eine Frequenz außerhalb des Bandes. |
 | Nachrichtenfeld + **Senden** | Freie Nachricht, ohne automatische Abwicklung. Wird in jedem eigenen Durchgang gesendet, bis du HALT drückst. |
 | **HALT** (oder **Esc**) | Bricht jede Sendung sofort ab und stoppt die Automatik. |
@@ -336,7 +337,7 @@ Die **automatische DT-Korrektur** ist standardmäßig an:
 | Radio & Zeit | Adresse des FlexRadio, NTP-Server, Uhr prüfen, DT-Korrektur |
 | Logger | Wavelog (URL, API-Key, Station-ID, Test), UDP-Ziele, Wavelog-Stationen und Jahr für „schon gearbeitet“, nur bestätigte QSOs, PSK Reporter |
 | Senden & Automatik | Schmaler TX-Filter, freie Frequenz bei CQ und beim Anrufen, Fake-Split, Verfallszeit der Warteschlange, Sperrzeit im Jagdmodus |
-| Watchdog & Sicherheit | TX-Watchdog (Minuten ohne Änderung der Nachricht) |
+| Watchdog & Sicherheit | TX-Watchdog (Minuten ohne Änderung der Nachricht), SWR-Grenze (Standard 3,0; 0 = aus), Tune-Abschaltung (Standard 20 s; 0 = nie) |
 | Alarme | siehe [Abschnitt 9](#9-alarme-sperrliste-lotw) |
 | Sperrliste | ein Eintrag je Zeile |
 | Anzeige | Alter der Dekodierungen, Dekodier-Logdateien, WAV-Aufzeichnung, LoTW-Zeitraum, Update-Prüfung, Darstellung |
@@ -346,6 +347,8 @@ Die **automatische DT-Korrektur** ist standardmäßig an:
 - **HALT** oder **Esc** stoppt jede Sendung sofort.
 - **Kein Empfangsaudio, kein Senden:** Kommt von der TX-Slice kein Empfangsaudio an, z. B. bei gestörtem Netzwerk durch HF im LAN, tastet OctoDeck nicht.
 - **TX-Watchdog:** Ändert sich die gesendete Nachricht eine einstellbare Zeit lang nicht, standardmäßig 6 Minuten, hört OctoDeck auf zu senden.
+- **SWR-Grenze:** Liegt das SWR beim Senden länger als 1 s über der Grenze, standardmäßig 3,0, stoppt OctoDeck die Aussendung. Bei Tune greift das nicht.
+- **Tune-Abschaltung:** Tune geht nach der eingestellten Zeit von selbst aus, standardmäßig nach 20 s.
 - **Fremder DAX-TX-Stream:** Sendet das Radio den DAX-TX-Stream eines anderen Programms, bricht OctoDeck mit einer klaren Meldung ab. Es sendet dann nicht leer weiter.
 
 ## 15. Fehlersuche
