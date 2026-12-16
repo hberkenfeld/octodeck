@@ -51,6 +51,10 @@ type huntCtl struct {
 	state   HuntState
 	logged  bool // the QSO with state.Target / lastTarget was logged
 	last    string
+	// calling is set while huntDecide moves TX and answers a station: a
+	// second decision (e.g. from the next decode pass of another slice)
+	// would not see the QSO yet and call a second station.
+	calling bool
 }
 
 // SetAutoHunt switches automatic hunting on or off. Reasons selects what
@@ -164,13 +168,25 @@ func (s *Service) huntDecide() {
 	h := &s.hunt
 	h.mu.Lock()
 	h.timer = nil
+	if h.calling {
+		h.mu.Unlock()
+		return // a call is being set up; its QSO makes qsoBusy true
+	}
 	cands := h.cands
 	h.cands = nil
 	on := h.on
+	if on && len(cands) > 0 {
+		h.calling = true
+	}
 	h.mu.Unlock()
 	if !on || len(cands) == 0 {
 		return
 	}
+	defer func() {
+		h.mu.Lock()
+		h.calling = false
+		h.mu.Unlock()
+	}()
 	cfg := s.GetConfig()
 	if s.qsoBusy() {
 		return
