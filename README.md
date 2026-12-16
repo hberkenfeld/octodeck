@@ -2,7 +2,7 @@
 
 # OctoDeck
 
-**Cross-platform FT8/FT4 client for FlexRadio – native SmartSDR API, runs with or without SmartSDR, multi-slice decoding, radio and PGXL control, direct Wavelog logging. No DAX, no virtual audio cables.**
+**FT8/FT4 for FlexRadio 6000/8000 – runs with or without SmartSDR: multi-slice decoding, radio control (slices, antennas, power, Tune/ATU, LED meters), Power Genius XL, direct Wavelog logging. No DAX, no virtual audio cables. Windows & Linux.**
 
 📖 **User manual:** [Deutsch](docs/MANUAL.de.md) · [English](docs/MANUAL.en.md)
 
