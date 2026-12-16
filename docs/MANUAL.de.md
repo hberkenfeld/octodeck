@@ -105,7 +105,7 @@ Fast alle Bedienelemente zeigen beim Verweilen mit der Maus einen **Hilfetext**.
 | **Hold** | Hält die TX-Frequenz fest (siehe [Abschnitt 5](#5-sendefrequenz-hold-und-fake-split)). |
 | **Durchgang** | 1. (gerade) oder 2. (ungerade) Periode. Beim Antworten wählt OctoDeck automatisch die Gegenperiode. |
 | **Pegel** | Pegel des Sendeaudios. Bei 100 % sendet das Radio mit der unter **Leistung** eingestellten Leistung. |
-| **TX-Slice** | Slice, auf dem das Radio sendet, auch für Tune und ATU. So stimmst du vor dem ersten Durchgang auf dem richtigen Band ab. Läuft gerade OctoDeck-Sendebetrieb auf einem anderen Slice, wechselt er mit, wenn der neue Slice dekodiert. Sonst schaltet OctoDeck seinen Sendebetrieb ab. Im Slice-Kopf steht beim TX-Slice „TX“. |
+| **TX-Slice** | Slice, auf dem das Radio sendet, auch für Tune und ATU. So stimmst du vor dem ersten Durchgang auf dem richtigen Band ab. Läuft gerade OctoDeck-Sendebetrieb auf einem anderen Slice, wechselt er mit, wenn der neue Slice dekodiert. Sonst schaltet OctoDeck seinen Sendebetrieb ab. Im Slice-Kopf steht beim TX-Slice „TX“. Schneller geht es mit einem **Klick auf den Slice-Buchstaben** (A, B, …). |
 | **Leistung** | Sendeleistung des Radios in % für das aktuelle Band. Das ist dieselbe Einstellung wie in SmartSDR. |
 | **Tune** (Zahl) | Leistung für Tune in %. |
 | **Tune** (Knopf) | Schaltet einen Träger zum Abstimmen ein und aus. Eine laufende Aussendung wird vorher gestoppt. Nach der eingestellten Zeit, standardmäßig 20 s, geht Tune von selbst aus. |

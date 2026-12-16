@@ -424,3 +424,5 @@ p.reserve { min-height: 1.3em; margin: .2rem 0; }
 .menu-items .menu-head:first-child { border-top: 0; }
 #rig-txslice { min-width: 9ch; }
 .slice.radiotx:not(.txslice) .slice-id::after { content: " TX"; color: var(--muted); font-size: .75rem; }
+.slice.active .slice-id { cursor: pointer; }
+.slice.active:not(.radiotx) .slice-id:hover { text-decoration: underline; }
