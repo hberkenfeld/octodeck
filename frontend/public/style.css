@@ -412,8 +412,19 @@ p.reserve { min-height: 1.3em; margin: .2rem 0; }
 .rig-num { display: inline-block; min-width: 4.5ch; text-align: right; }
 #rig-tunepower { width: 4.5em; }
 .rig-atu { display: inline-block; min-width: 13ch; text-align: center; }
-.rig-meters { display: inline-block; min-width: 27ch; font-size: .8rem; color: var(--muted); }
-.rig-meters.warn { color: var(--err); }
+/* LED bar meters (PWR, SWR, ALC): 20 segments each, fixed size. */
+.leds { display: inline-flex; align-items: center; gap: .75rem; }
+.led-meter { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; color: var(--muted); }
+.led-lbl { width: 3ch; font-weight: 600; letter-spacing: .03em; }
+.led-bar { display: inline-flex; gap: 2px; padding: 2px; border-radius: 3px; background: rgba(0,0,0,.35); }
+.led-bar i { width: 5px; height: 12px; border-radius: 1px; background: var(--ok); opacity: .14; transition: opacity 60ms linear; }
+.led-bar i.y { background: var(--warn); }
+.led-bar i.r { background: var(--err); }
+.led-bar i.on { opacity: 1; box-shadow: 0 0 4px currentColor; }
+.led-bar i.pk { opacity: .75; }
+.led-val { display: inline-block; min-width: 5ch; text-align: right; }
+.led-meter.alarm .led-val { color: var(--err); font-weight: 700; }
+.led-pa { font-size: .75rem; color: var(--muted); min-width: 8ch; }
 .rig-interlock { display: inline-block; min-width: 16ch; text-align: center; }
 .rig-interlock.blocked { color: var(--err); border-color: var(--err); }
 .rig-interlock.sending { color: var(--bg); background: var(--err); border-color: var(--err); }

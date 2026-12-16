@@ -295,7 +295,7 @@ type RigState = {
   rfPower: number; tunePower: number; tune: boolean;
   atu: boolean; atuStatus: string; atuEnabled: boolean;
   interlock: string; txAllowed: boolean; reason: string;
-  meters: boolean; fwdW: number; swr: number; paTempC: number;
+  meters: boolean; fwdW: number; swr: number; paTempC: number; alc: number; hasALC: boolean;
 };
 
 const rigPower = $<HTMLInputElement>("rig-power");
@@ -315,11 +315,7 @@ function showRig(st: RigState) {
   const atu = $("rig-atu");
   atu.textContent = !st.atu ? t("rig.noATU") : (t(`rig.atu.${st.atuStatus}` as Key) || st.atuStatus);
   btnATU.disabled = !connected || !st.atu;
-  const m = $("rig-meters");
-  m.textContent = st.meters
-    ? `${st.fwdW.toFixed(0).padStart(3)} W · SWR ${st.swr > 0 ? st.swr.toFixed(1) : "—"} · PA ${st.paTempC.toFixed(0)} °C`
-    : "— W · SWR — · PA — °C";
-  m.classList.toggle("warn", st.swr >= 2.5 && st.fwdW > 3);
+  showLEDs(st);
   const il = $("rig-interlock");
   const sending = st.interlock === "TRANSMITTING" || st.interlock === "TUNE";
   il.textContent = !st.interlock ? "—" : sending ? t("rig.sending")
@@ -361,6 +357,63 @@ rigTXSlice.addEventListener("change", async () => {
   else fillTXSliceSelect();
 });
 
+// ---- LED bar meters ----------------------------------------------------------
+
+const LED_N = 20;
+type LED = { bar: HTMLElement; val: HTMLElement; meter: HTMLElement; peak: number; peakAt: number };
+function makeLED(id: string, zone: (i: number) => "" | "y" | "r"): LED {
+  const meter = $(id);
+  const bar = meter.querySelector(".led-bar") as HTMLElement;
+  for (let i = 0; i < LED_N; i++) {
+    const seg = document.createElement("i");
+    const z = zone(i);
+    if (z) seg.className = z;
+    bar.appendChild(seg);
+  }
+  return { bar, val: meter.querySelector(".led-val") as HTMLElement, meter, peak: 0, peakAt: 0 };
+}
+// PWR 0 … full scale; SWR 1.0 … 3.0 (yellow from 1.5, red from 2.0);
+// ALC −20 … 0 dBFS (yellow from −6, red from −2).
+const ledPWR = makeLED("led-pwr", (i) => (i >= 18 ? "y" : ""));
+const ledSWR = makeLED("led-swr", (i) => (i >= 10 ? "r" : i >= 5 ? "y" : ""));
+const ledALC = makeLED("led-alc", (i) => (i >= 18 ? "r" : i >= 14 ? "y" : ""));
+let pwrScale = 100;
+
+// Lights the first n segments (0…LED_N) and a peak segment that holds 1.5 s.
+function setLED(l: LED, frac: number, text: string, alarm = false) {
+  const n = Math.round(Math.max(0, Math.min(1, frac)) * LED_N);
+  const now = performance.now();
+  if (n >= l.peak || now - l.peakAt > 1500) { l.peak = n; l.peakAt = now; }
+  const segs = l.bar.children;
+  for (let i = 0; i < LED_N; i++) {
+    const seg = segs[i] as HTMLElement;
+    seg.classList.toggle("on", i < n);
+    seg.classList.toggle("pk", i >= n && i === l.peak - 1);
+  }
+  l.val.textContent = text;
+  l.meter.classList.toggle("alarm", alarm);
+}
+
+function showLEDs(st: RigState) {
+  if (!st.meters) { resetLEDs(); return; }
+  const carrier = st.fwdW > 0.5;
+  // Full scale: 100 W, or the next 100 W step above (amplifier, Aurora).
+  pwrScale = Math.max(100, Math.ceil(st.fwdW / 100) * 100, pwrScale);
+  setLED(ledPWR, st.fwdW / pwrScale, `${st.fwdW.toFixed(0)} W`);
+  const swr = carrier && st.swr >= 1 ? st.swr : 0;
+  setLED(ledSWR, swr ? (swr - 1) / 2 : 0, swr ? swr.toFixed(1) : "—", swr >= 2.5);
+  if (st.hasALC && carrier) setLED(ledALC, (st.alc + 20) / 20, `${st.alc.toFixed(0)} dB`, st.alc > -1);
+  else setLED(ledALC, 0, "—");
+  $("rig-pa").textContent = `PA ${st.paTempC.toFixed(0)} °C`;
+}
+
+function resetLEDs() {
+  pwrScale = 100;
+  for (const l of [ledPWR, ledSWR, ledALC]) { l.peak = 0; setLED(l, 0, "—"); }
+  ledPWR.val.textContent = "— W";
+  $("rig-pa").textContent = "PA — °C";
+}
+
 function enableRig(on: boolean) {
   for (const el of [rigPower, rigTunePower, btnTune]) el.disabled = !on;
   fillTXSliceSelect();
@@ -368,7 +421,7 @@ function enableRig(on: boolean) {
     btnATU.disabled = true;
     $("rig-power-val").textContent = "— %";
     $("rig-atu").textContent = "—";
-    $("rig-meters").textContent = "— W · SWR — · PA — °C";
+    resetLEDs();
     $("rig-interlock").textContent = "—";
     btnTune.classList.remove("on");
   } else {

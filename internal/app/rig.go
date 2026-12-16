@@ -19,7 +19,7 @@ import (
 // OctoDeck follows SmartSDR they change the same settings SmartSDR shows.
 
 // EventRigState carries a RigState whenever it changes (meters: at most
-// four times a second).
+// eight times a second).
 const EventRigState = "rig:state"
 
 // RigState is the TX side of the radio as shown in the UI.
@@ -38,6 +38,8 @@ type RigState struct {
 
 	Meters  bool    `json:"meters"` // meter values arrive
 	FwdW    float64 `json:"fwdW"`
+	ALC     float64 `json:"alc"` // dBFS, -20 … 0
+	HasALC  bool    `json:"hasALC"`
 	SWR     float64 `json:"swr"`
 	PATempC float64 `json:"paTempC"`
 }
@@ -55,6 +57,8 @@ type meterTable struct {
 	fwdW    float64
 	swr     float64
 	paTemp  float64
+	alc     float64
+	hasALC  bool
 	seen    bool
 	swrHigh time.Time // first sample of a high SWR in a row, zero = none
 	emitted time.Time
@@ -62,7 +66,7 @@ type meterTable struct {
 }
 
 const (
-	rigEmitEvery = 250 * time.Millisecond
+	rigEmitEvery = 125 * time.Millisecond // smooth LED bars
 	swrHoldTime  = time.Second
 	swrMinWatts  = 3 // below this the SWR reading is unreliable
 )
@@ -153,6 +157,12 @@ func (m *meterTable) update(vals []flex.MeterValue, now time.Time) bool {
 		case "SWR":
 			m.swr = x
 			m.seen = true
+		case "ALC":
+			if strings.EqualFold(d.unit, "percent") {
+				x = -20 * (1 - min(1, max(0, x/100)))
+			}
+			m.alc = x
+			m.hasALC = true
 		case "PATEMP":
 			if strings.EqualFold(d.unit, "degF") {
 				x = (x - 32) * 5 / 9
@@ -240,6 +250,8 @@ func (s *Service) RigState() RigState {
 	st.FwdW = m.fwdW
 	st.SWR = m.swr
 	st.PATempC = m.paTemp
+	st.ALC = m.alc
+	st.HasALC = m.hasALC
 	m.mu.Unlock()
 	return st
 }

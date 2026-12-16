@@ -104,7 +104,12 @@
       <button id="btn-tune" data-i18n="rig.tune" data-i18n-title="tip.tune" disabled></button>
       <button id="btn-atu" data-i18n="rig.atu" data-i18n-title="tip.atu" disabled></button>
       <span id="rig-atu" class="chip rig-atu">—</span>
-      <span id="rig-meters" class="mono rig-meters" data-i18n-title="tip.meters">— W · SWR — · PA — °C</span>
+      <span class="leds" data-i18n-title="tip.meters">
+        <span class="led-meter" id="led-pwr"><span class="led-lbl">PWR</span><span class="led-bar"></span><span class="led-val mono">— W</span></span>
+        <span class="led-meter" id="led-swr"><span class="led-lbl">SWR</span><span class="led-bar"></span><span class="led-val mono">—</span></span>
+        <span class="led-meter" id="led-alc"><span class="led-lbl">ALC</span><span class="led-bar"></span><span class="led-val mono">—</span></span>
+        <span id="rig-pa" class="mono led-pa">PA — °C</span>
+      </span>
       <span id="rig-interlock" class="chip rig-interlock">—</span>
     </div>
     <div class="txrow queue-row">

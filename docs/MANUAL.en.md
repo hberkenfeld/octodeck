@@ -114,7 +114,7 @@ Most controls show a **help text** when you rest the mouse on them.
 | **Tune** (number) | Power for Tune in %. |
 | **Tune** (button) | Switches a carrier for tuning on and off. A running transmission is stopped first. Tune switches off by itself after the set time, 20 s by default. |
 | **ATU** | Click: the built-in ATU tunes. Right-click: bypass the ATU. The state is shown next to it, for example "ATU ok". |
-| **W · SWR · PA** | Forward power, SWR and PA temperature as measured by the radio. If the SWR stays above the SWR limit (3.0 by default) for more than 1 s while transmitting, OctoDeck stops the transmission and reports it in the radio log. This stop does not apply to Tune, so the ATU can tune. |
+| **PWR · SWR · ALC · PA** | LED bars for forward power (0–100 W), SWR (1.0–3.0; yellow from 1.5, red from 2.0) and ALC (−20 to 0 dB; red just below 0), plus the PA temperature. The radio measures all values. A bright segment holds the peak for 1.5 s. If the SWR stays above the SWR limit (3.0 by default) for more than 1 s while transmitting, OctoDeck stops the transmission and reports it in the radio log. This stop does not apply to Tune, so the ATU can tune. |
 | **TX ready / blocked** | State of the radio's TX interlock. "TX blocked" gives the reason, for example a frequency outside the band. |
 | Message field + **Send** | Sends a free message without the auto-sequence, in every one of your periods, until you press HALT. |
 | **HALT** (or **Esc**) | Stops any transmission at once and stops the auto-sequence. |
