@@ -94,3 +94,67 @@ func TestRigStatus(t *testing.T) {
 		t.Fatal("pan status not kept")
 	}
 }
+
+func TestAmplifier(t *testing.T) {
+	s := &Service{}
+	s.resetRadioLocked()
+	// The tuner also reports as "amplifier"; it must not count.
+	s.applyRigStatusLocked("amplifier 0x22222222 model=TunerGeniusXL ip=10.0.0.9 ant=ANT1,ANT2")
+	if st := s.RigState(); st.Amp.Present {
+		t.Fatal("tuner taken as amplifier")
+	}
+	if !s.applyRigStatusLocked("amplifier 0x11111111 model=PowerGeniusXL ip=10.0.0.8 port=9008 serial_num=1234 state=STANDBY") {
+		t.Fatal("amplifier status not taken")
+	}
+	st := s.RigState()
+	if !st.Amp.Present || st.Amp.State != "STANDBY" || st.Amp.Operate || st.Amp.Model != "PowerGeniusXL" {
+		t.Fatalf("%+v", st.Amp)
+	}
+	s.applyRigStatusLocked("amplifier 0x11111111 state=TRANSMIT_A")
+	if st := s.RigState(); !st.Amp.Operate {
+		t.Fatalf("transmit not operate: %+v", st.Amp)
+	}
+
+	// Meters: amplifier meters by handle, tuner meters ignored.
+	s.meters.applyMeterStatus("meter 30.src=AMP#30.num=0x11111111#30.nam=FWD#30.unit=dBm#31.src=AMP#31.num=0x11111111#31.nam=RL#31.unit=dB#32.src=AMP#32.num=0x11111111#32.nam=TEMP#32.unit=degC#33.src=AMP#33.num=0x11111111#33.nam=ID#33.unit=Amps#34.src=AMP#34.num=0x11111111#34.nam=DRV#34.unit=dBm#40.src=AMP#40.num=0x22222222#40.nam=FWD#40.unit=dBm")
+	s.meters.update([]flex.MeterValue{
+		{ID: 30, Raw: 60 * 128}, // 60 dBm = 1000 W
+		{ID: 31, Raw: 20 * 128}, // RL 20 dB ≈ SWR 1.22
+		{ID: 32, Raw: 45 * 64},  // 45 °C
+		{ID: 33, Raw: 30 * 256}, // 30 A
+		{ID: 34, Raw: 47 * 128}, // 47 dBm ≈ 50 W drive
+		{ID: 40, Raw: 70 * 128}, // tuner, ignored
+	}, time.Now())
+	st = s.RigState()
+	a := st.Amp
+	if !a.Meters || math.Abs(a.FwdW-1000) > 1 || math.Abs(a.SWR-1.22) > 0.01 || a.TempC != 45 || a.CurrentA != 30 || math.Abs(a.DriveW-50) > 1 {
+		t.Fatalf("%+v", a)
+	}
+	if st.FwdW != 0 {
+		t.Fatal("amplifier power counted as radio power")
+	}
+
+	s.applyRigStatusLocked("amplifier 0x11111111 removed")
+	if st := s.RigState(); st.Amp.Present {
+		t.Fatal("removed amplifier still present")
+	}
+}
+
+func TestReturnLoss(t *testing.T) {
+	for _, c := range []struct{ rl, swr float64 }{{60, 1}, {20, 1.222}, {9.54, 2.0}, {0, 99.9}} {
+		if got := returnLossToSWR(c.rl); math.Abs(got-c.swr) > 0.01 {
+			t.Errorf("RL %.2f: %.3f, want %.3f", c.rl, got, c.swr)
+		}
+	}
+}
+
+func TestSWRTripAmp(t *testing.T) {
+	var m meterTable
+	m.fwdW, m.swr = 50, 1.1 // radio side fine
+	m.ampSeen, m.ampFwdW, m.ampSWR = true, 800, 3.5
+	t0 := time.Now()
+	m.swrTrip(3, true, t0)
+	if !m.swrTrip(3, true, t0.Add(1100*time.Millisecond)) {
+		t.Fatal("no trip on amplifier SWR")
+	}
+}

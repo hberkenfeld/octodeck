@@ -291,11 +291,16 @@ function updateSlice(s: SliceInfo) {
 
 // ---- Rig: power, Tune, ATU, meters, slice settings ---------------------------
 
+type AmpState = {
+  present: boolean; model: string; state: string; operate: boolean; meters: boolean;
+  fwdW: number; swr: number; driveW: number; tempC: number; currentA: number;
+};
 type RigState = {
   rfPower: number; tunePower: number; tune: boolean;
   atu: boolean; atuStatus: string; atuEnabled: boolean;
   interlock: string; txAllowed: boolean; reason: string;
   meters: boolean; fwdW: number; swr: number; paTempC: number; alc: number; hasALC: boolean;
+  amp?: AmpState;
 };
 
 const rigPower = $<HTMLInputElement>("rig-power");
@@ -316,6 +321,7 @@ function showRig(st: RigState) {
   atu.textContent = !st.atu ? t("rig.noATU") : (t(`rig.atu.${st.atuStatus}` as Key) || st.atuStatus);
   btnATU.disabled = !connected || !st.atu;
   showLEDs(st);
+  showAmp(st.amp);
   const il = $("rig-interlock");
   const sending = st.interlock === "TRANSMITTING" || st.interlock === "TUNE";
   il.textContent = !st.interlock ? "—" : sending ? t("rig.sending")
@@ -407,6 +413,41 @@ function showLEDs(st: RigState) {
   $("rig-pa").textContent = `PA ${st.paTempC.toFixed(0)} °C`;
 }
 
+// Power amplifier (PGXL): own row, only while the radio reports one.
+const ledAPWR = makeLED("led-apwr", (i) => (i >= 18 ? "y" : ""));
+const ledASWR = makeLED("led-aswr", (i) => (i >= 10 ? "r" : i >= 5 ? "y" : ""));
+let ampScale = 1500;
+function showAmp(a?: AmpState) {
+  const row = $("amp-row");
+  row.hidden = !a?.present;
+  if (!a?.present) return;
+  $("amp-model").textContent = /powergenius/i.test(a.model) ? "PGXL" : a.model;
+  const st = $("amp-state");
+  st.textContent = a.state || "—";
+  st.classList.toggle("op", a.operate && !a.state.startsWith("TRANSMIT"));
+  st.classList.toggle("tx", a.state.startsWith("TRANSMIT"));
+  st.classList.toggle("fault", a.state === "FAULT");
+  $("btn-amp-operate").classList.toggle("on", a.operate);
+  $("btn-amp-standby").classList.toggle("on", !a.operate && a.state === "STANDBY");
+  if (!a.meters) {
+    setLED(ledAPWR, 0, "— W");
+    setLED(ledASWR, 0, "—");
+    $("amp-info").textContent = "DRV — W · — °C · — A";
+    return;
+  }
+  ampScale = Math.max(1500, Math.ceil(a.fwdW / 500) * 500, ampScale);
+  setLED(ledAPWR, a.fwdW / ampScale, `${a.fwdW.toFixed(0)} W`);
+  const swr = a.fwdW > 5 && a.swr >= 1 ? a.swr : 0;
+  setLED(ledASWR, swr ? (swr - 1) / 2 : 0, swr ? swr.toFixed(1) : "—", swr >= 2.5);
+  $("amp-info").textContent = `DRV ${a.driveW.toFixed(0)} W · ${a.tempC.toFixed(0)} °C · ${a.currentA.toFixed(1)} A`;
+}
+$("btn-amp-operate").addEventListener("click", async () => {
+  try { await Service.SetAmpOperate(true); } catch (err) { appendLog(`${t("error")} (PGXL): ${err}`); }
+});
+$("btn-amp-standby").addEventListener("click", async () => {
+  try { await Service.SetAmpOperate(false); } catch (err) { appendLog(`${t("error")} (PGXL): ${err}`); }
+});
+
 function resetLEDs() {
   pwrScale = 100;
   for (const l of [ledPWR, ledSWR, ledALC]) { l.peak = 0; setLED(l, 0, "—"); }
@@ -422,6 +463,7 @@ function enableRig(on: boolean) {
     $("rig-power-val").textContent = "— %";
     $("rig-atu").textContent = "—";
     resetLEDs();
+    showAmp(undefined);
     $("rig-interlock").textContent = "—";
     btnTune.classList.remove("on");
   } else {
