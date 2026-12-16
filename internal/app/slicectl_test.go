@@ -126,3 +126,17 @@ func TestSaveConfigKeepsRadioState(t *testing.T) {
 		t.Fatalf("%+v", got.Radio)
 	}
 }
+
+func TestPanSlice(t *testing.T) {
+	sl := map[int]SliceInfo{
+		0: {Index: 0, Letter: "A", InUse: true, Pan: "0x40000000"},
+		3: {Index: 3, Letter: "D", InUse: true, Pan: "0x40000001"},
+		4: {Index: 4, Letter: "E", InUse: false, Pan: "0x40000002"},
+	}
+	if v, ok := panSliceLocked(sl, "0X40000001"); !ok || v.Letter != "D" {
+		t.Fatalf("%v %+v", ok, v)
+	}
+	if _, ok := panSliceLocked(sl, "0x40000002"); ok {
+		t.Fatal("slice not in use taken")
+	}
+}
