@@ -1,6 +1,9 @@
 package app
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestApplySliceStatus(t *testing.T) {
 	m := map[int]SliceInfo{}
@@ -9,7 +12,7 @@ func TestApplySliceStatus(t *testing.T) {
 		t.Fatal("not recognised")
 	}
 	want := SliceInfo{Index: 1, Letter: "B", InUse: true, FreqMHz: 14.1148, Mode: "USB", RxAnt: "ANT2", ClientHandle: "0x3BC57EBD"}
-	if s != want {
+	if !reflect.DeepEqual(s, want) {
 		t.Errorf("got %+v, want %+v", s, want)
 	}
 
