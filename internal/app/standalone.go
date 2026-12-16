@@ -222,6 +222,17 @@ func (s *Service) createSlice(c *flex.Client, freqMHz float64, ant string) (stri
 		if ant != "" {
 			_, _ = c.Command(ctx, fmt.Sprintf("display pan set %s rxant=%s", pan, ant))
 		}
+		// The radio opens a slice on a new panadapter by itself: take it
+		// instead of opening a second one.
+		if sl, ok := s.waitPanSlice(pan, 2*time.Second); ok {
+			if _, err := cmd(ctx, c, fmt.Sprintf("slice tune %d %.6f", sl.Index, freqMHz)); err != nil {
+				return "", err
+			}
+			if _, err := cmd(ctx, c, fmt.Sprintf("slice set %d mode=DIGU", sl.Index)); err != nil {
+				return "", err
+			}
+			return sl.Letter, nil
+		}
 	}
 	r, err := c.Command(ctx, sliceCreateCommand(freqMHz, ant, pan))
 	if err == nil && !r.OK() && pan != "" {
@@ -364,5 +375,24 @@ func (s *Service) updateConfig(f func(*config.Config)) {
 	}
 	if err := config.Save(path, cfg); err != nil {
 		s.logf("save settings: %v", err)
+	}
+}
+
+// waitPanSlice waits for an in-use slice on the panadapter pan.
+func (s *Service) waitPanSlice(pan string, d time.Duration) (SliceInfo, bool) {
+	end := time.Now().Add(d)
+	for {
+		s.mu.Lock()
+		for _, v := range s.slices {
+			if v.InUse && v.Letter != "" && strings.EqualFold(v.Pan, pan) {
+				s.mu.Unlock()
+				return v, true
+			}
+		}
+		s.mu.Unlock()
+		if time.Now().After(end) {
+			return SliceInfo{}, false
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }
