@@ -75,6 +75,7 @@ type Service struct {
 	atu        map[string]string            // last "atu" status values
 	interlock  map[string]string            // last "interlock" status values
 	pans       map[string]map[string]string // panadapter ID → status
+	waterfalls map[string]map[string]string // waterfall ID → status
 	tuneT      *time.Timer                  // switches Tune off
 	meters     meterTable                   // TX meters, read by the UDP goroutine
 	rx         map[int]*rxSlice             // slice index → decoder state
@@ -410,6 +411,7 @@ func (s *Service) resetRadioLocked() {
 	s.atu = map[string]string{}
 	s.interlock = map[string]string{}
 	s.pans = map[string]map[string]string{}
+	s.waterfalls = map[string]map[string]string{}
 	if s.tuneT != nil {
 		s.tuneT.Stop()
 		s.tuneT = nil

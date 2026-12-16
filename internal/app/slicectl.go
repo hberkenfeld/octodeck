@@ -71,12 +71,35 @@ func (s *Service) guiClientLocked() (handle, id string, ok bool) {
 
 // sliceCreateCommand builds "slice create" for a frequency; ant is the RX
 // antenna of an existing slice of the client (empty: radio default).
-func sliceCreateCommand(freqMHz float64, ant string) string {
+// pan: the panadapter for the slice ("" = the radio picks one; then the
+// antenna is used to choose it).
+func sliceCreateCommand(freqMHz float64, ant, pan string) string {
 	c := fmt.Sprintf("slice create freq=%.6f mode=DIGU", freqMHz)
-	if ant != "" {
+	if pan != "" {
+		c += " pan=" + pan
+	} else if ant != "" {
 		c += " ant=" + ant
 	}
 	return c
+}
+
+// parsePanafallCreate returns the panadapter ID of a "display panafall
+// create" answer ("pan=0x40000001 …" or "0x40000001,0x42000001").
+func parsePanafallCreate(text string) string {
+	text = strings.TrimSpace(text)
+	for _, f := range strings.Fields(text) {
+		if v, ok := strings.CutPrefix(f, "pan="); ok {
+			return v
+		}
+		if v, ok := strings.CutPrefix(f, "id="); ok {
+			return v
+		}
+	}
+	first, _, _ := strings.Cut(text, ",")
+	if strings.HasPrefix(strings.ToLower(first), "0x") && !strings.ContainsAny(first, " =") {
+		return first
+	}
+	return ""
 }
 
 // OpenSlice opens a new slice on the usual frequency of band for mode
@@ -157,6 +180,27 @@ func (s *Service) CloseSlice(letter string) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	_, err := cmd(ctx, c, fmt.Sprintf("slice remove %d", sl.Index))
-	return err
+	if _, err := cmd(ctx, c, fmt.Sprintf("slice remove %d", sl.Index)); err != nil {
+		return err
+	}
+	// Remove the slice's panadapter (and waterfall) if no other slice uses it.
+	if sl.Pan == "" {
+		return nil
+	}
+	s.mu.Lock()
+	used := false
+	for _, v := range s.slices {
+		if v.InUse && v.Index != sl.Index && v.Pan == sl.Pan {
+			used = true
+		}
+	}
+	wf := s.waterfallOfLocked(sl.Pan)
+	s.mu.Unlock()
+	if !used {
+		_, _ = cmd(ctx, c, "display pan remove "+sl.Pan)
+		if wf != "" {
+			_, _ = cmd(ctx, c, "display panafall remove "+wf)
+		}
+	}
+	return nil
 }
