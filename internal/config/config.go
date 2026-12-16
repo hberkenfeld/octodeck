@@ -83,6 +83,11 @@ type TX struct {
 	// SpecialMessages ends a QSO and starts the next caller from the queue
 	// in one transmission (FT8, as MSHV): "K1ABC RR73; W9XYZ <ME> -12".
 	SpecialMessages bool `json:"specialMessages"`
+	// MaxSWR stops a transmission (not Tune) when the radio measures a
+	// higher SWR for about a second. 0 = off.
+	MaxSWR float64 `json:"maxSWR"`
+	// TuneSec switches Tune off after this many seconds (0 = never).
+	TuneSec int `json:"tuneSec"`
 }
 
 type Station struct {
@@ -170,7 +175,7 @@ func Default() Config {
 		Language: "de",
 		Clock:    Clock{NTPServer: "pool.ntp.org", AutoDT: true},
 		Display:  Display{DecodeMaxAgeMin: 5, LogDecodes: true, CtyAutoUpdate: true, LoTWMaxAgeDays: 365, UpdateCheck: true, WAVMaxMB: 2000},
-		TX: TX{SpecialMessages: true, WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
+		TX: TX{SpecialMessages: true, MaxSWR: 3, TuneSec: 20, WatchdogMin: 6, LevelPct: 90, NarrowFilter: true, AutoFreeCQ: true, AutoFreeAnswer: true,
 			AnswerRule: "first", QueueMax: 3, QueueExpiryMin: 3},
 		Hunt:   Hunt{Reasons: []string{"dxcc", "zone", "dxccYear", "dxccBand"}, BlockMin: 5},
 		PSK:    PSK{Enabled: true, DXpedSpots: true, Live: true},

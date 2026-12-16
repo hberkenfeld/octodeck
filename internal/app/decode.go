@@ -314,6 +314,10 @@ func (s *Service) stopDecode(letter string) error {
 
 // handleVita runs on the UDP goroutine for every packet.
 func (s *Service) handleVita(p flex.VitaPacket) {
+	if p.HasClass && p.PacketClass == flex.ClassMeter {
+		s.handleMeters(p)
+		return
+	}
 	r := s.streams.get(p.StreamID)
 	if r == nil {
 		return

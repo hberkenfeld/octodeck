@@ -68,6 +68,9 @@ function renderSlices() {
     const cqBtn = panel.querySelector(".slice-cq") as HTMLButtonElement;
     cqBtn.addEventListener("click", () => callCQ(s));
     cqBtn.addEventListener("contextmenu", (e) => openCQMenu(e, s));
+    const modeEl = panel.querySelector(".slice-mode") as HTMLElement;
+    modeEl.dataset.i18nTitle = "tip.sliceMenu";
+    modeEl.addEventListener("click", (e) => openSliceSetupMenu(e, s));
     const closeBtn = panel.querySelector(".slice-close") as HTMLButtonElement;
     closeBtn.addEventListener("click", () => closeSlice(s, closeBtn));
     bindOccupancy(s, panel.querySelector("canvas.occ") as HTMLCanvasElement);
@@ -86,7 +89,9 @@ function renderSlices() {
 type SliceInfo = {
   index: number; letter: string; inUse: boolean; freqMHz: number; mode: string; rxAnt: string;
   decoding: boolean; decodeMode: string;
+  txAnt?: string; rxAntList?: string[]; txAntList?: string[]; agc?: string; pan?: string;
 };
+const sliceInfo = new Map<string, SliceInfo>();
 
 const decoding = new Set<string>();
 
@@ -248,10 +253,12 @@ async function toggleDecode(letter: string) {
 function updateSlice(s: SliceInfo) {
   const panel = document.getElementById(`slice-${s.letter}`);
   if (!panel) return;
+  sliceInfo.set(s.letter, s);
   panel.classList.toggle("active", s.inUse);
   layoutSlices();
   panel.querySelector(".slice-freq")!.textContent = s.inUse && s.freqMHz ? `${s.freqMHz.toFixed(6)} MHz` : "—";
-  panel.querySelector(".slice-mode")!.textContent = s.inUse ? [s.mode, s.rxAnt].filter(Boolean).join(" · ") : "—";
+  panel.querySelector(".slice-mode")!.textContent = s.inUse
+    ? [s.mode, s.rxAnt, s.txAnt && s.txAnt !== s.rxAnt ? `TX ${s.txAnt}` : ""].filter(Boolean).join(" · ") : "—";
   if (s.decoding) decoding.add(s.letter);
   else decoding.delete(s.letter);
   panel.classList.toggle("decoding", s.decoding);
@@ -274,6 +281,127 @@ function updateSlice(s: SliceInfo) {
   const btn = panel.querySelector(".slice-toggle") as HTMLButtonElement;
   btn.dataset.i18n = s.decoding ? "slice.stop" : "slice.decode";
   btn.textContent = t(btn.dataset.i18n as any);
+}
+
+// ---- Rig: power, Tune, ATU, meters, slice settings ---------------------------
+
+type RigState = {
+  rfPower: number; tunePower: number; tune: boolean;
+  atu: boolean; atuStatus: string; atuEnabled: boolean;
+  interlock: string; txAllowed: boolean; reason: string;
+  meters: boolean; fwdW: number; swr: number; paTempC: number;
+};
+
+const rigPower = $<HTMLInputElement>("rig-power");
+const rigTunePower = $<HTMLInputElement>("rig-tunepower");
+const btnTune = $<HTMLButtonElement>("btn-tune");
+const btnATU = $<HTMLButtonElement>("btn-atu");
+let rigTune = false;
+
+function showRig(st: RigState) {
+  if (document.activeElement !== rigPower) {
+    rigPower.value = String(st.rfPower);
+    $("rig-power-val").textContent = `${st.rfPower} %`;
+  }
+  if (document.activeElement !== rigTunePower) rigTunePower.value = String(st.tunePower);
+  rigTune = st.tune;
+  btnTune.classList.toggle("on", st.tune);
+  const atu = $("rig-atu");
+  atu.textContent = !st.atu ? t("rig.noATU") : (t(`rig.atu.${st.atuStatus}` as Key) || st.atuStatus);
+  btnATU.disabled = !connected || !st.atu;
+  const m = $("rig-meters");
+  m.textContent = st.meters
+    ? `${st.fwdW.toFixed(0).padStart(3)} W · SWR ${st.swr > 0 ? st.swr.toFixed(1) : "—"} · PA ${st.paTempC.toFixed(0)} °C`
+    : "— W · SWR — · PA — °C";
+  m.classList.toggle("warn", st.swr >= 2.5 && st.fwdW > 3);
+  const il = $("rig-interlock");
+  const sending = st.interlock === "TRANSMITTING" || st.interlock === "TUNE";
+  il.textContent = !st.interlock ? "—" : sending ? t("rig.sending")
+    : st.txAllowed ? t("rig.txReady") : `${t("rig.txBlocked")}${st.reason ? ": " + st.reason : ""}`;
+  il.title = st.reason || st.interlock;
+  il.classList.toggle("sending", sending);
+  il.classList.toggle("blocked", !!st.interlock && !sending && !st.txAllowed);
+}
+
+function enableRig(on: boolean) {
+  for (const el of [rigPower, rigTunePower, btnTune]) el.disabled = !on;
+  if (!on) {
+    btnATU.disabled = true;
+    $("rig-power-val").textContent = "— %";
+    $("rig-atu").textContent = "—";
+    $("rig-meters").textContent = "— W · SWR — · PA — °C";
+    $("rig-interlock").textContent = "—";
+    btnTune.classList.remove("on");
+  } else {
+    Service.RigState().then((st: any) => showRig(st as RigState)).catch(() => {});
+  }
+}
+
+rigPower.addEventListener("input", () => ($("rig-power-val").textContent = `${rigPower.value} %`));
+rigPower.addEventListener("change", async () => {
+  try { await Service.SetRFPower(Number(rigPower.value)); } catch (err) { appendLog(`${t("error")}: ${err}`); }
+  rigPower.blur();
+});
+rigTunePower.addEventListener("change", async () => {
+  try { await Service.SetTunePower(Number(rigTunePower.value)); } catch (err) { appendLog(`${t("error")}: ${err}`); }
+});
+btnTune.addEventListener("click", async () => {
+  try { await Service.Tune(!rigTune); } catch (err) { appendLog(`${t("error")} (Tune): ${err}`); }
+});
+btnATU.addEventListener("click", async () => {
+  try { await Service.ATUStart(); } catch (err) { appendLog(`${t("error")} (ATU): ${err}`); }
+});
+btnATU.addEventListener("contextmenu", async (e) => {
+  e.preventDefault();
+  try { await Service.ATUBypass(); } catch (err) { appendLog(`${t("error")} (ATU): ${err}`); }
+});
+Events.On("rig:state", (ev) => showRig(ev.data as RigState));
+
+// Click on "DIGU · ANT1" in the slice head: RX/TX antenna, AGC, preamp.
+async function openSliceSetupMenu(e: MouseEvent, letter: string) {
+  const sl = sliceInfo.get(letter);
+  if (!sl || !sl.inUse || !connected) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const x = e.clientX, y = e.clientY;
+  let gain: { low: number; high: number; step: number; value: number } | null = null;
+  try { gain = (await Service.RFGainInfo(letter)) as any; } catch { gain = null; }
+  elRowMenu.replaceChildren();
+  const head = (key: Key) => {
+    const h = document.createElement("div");
+    h.className = "menu-head";
+    h.textContent = t(key);
+    elRowMenu.appendChild(h);
+  };
+  const item = (label: string, on: boolean, fn: () => Promise<unknown>) => {
+    const b = document.createElement("button");
+    b.textContent = (on ? "✓ " : "\u2003") + label;
+    b.addEventListener("click", () => fn().catch((err) => appendLog(`${t("error")}: ${err}`)));
+    elRowMenu.appendChild(b);
+  };
+  if (sl.rxAntList?.length) {
+    head("rig.rxAnt");
+    for (const a of sl.rxAntList) item(a, a === sl.rxAnt, () => Service.SetRXAntenna(letter, a));
+  }
+  if (sl.txAntList?.length) {
+    head("rig.txAnt");
+    for (const a of sl.txAntList) item(a, a === sl.txAnt, () => Service.SetTXAntenna(letter, a));
+  }
+  head("rig.agc");
+  for (const m of ["off", "slow", "med", "fast"]) item(t(`rig.agc.${m}` as Key), m === sl.agc, () => Service.SetAGC(letter, m));
+  if (gain && gain.step > 0 && (gain.high - gain.low) / gain.step <= 12) {
+    head("rig.rfgain");
+    for (let g = gain.low; g <= gain.high; g += gain.step) {
+      const v = g;
+      item(`${v > 0 ? "+" : ""}${v} dB`, v === gain.value, () => Service.SetRFGain(letter, v));
+    }
+  }
+  elRowMenu.style.left = `${x}px`;
+  elRowMenu.style.top = `${y}px`;
+  elRowMenu.hidden = false;
+  const r = elRowMenu.getBoundingClientRect();
+  if (r.right > window.innerWidth - 4) elRowMenu.style.left = `${Math.max(4, x - r.width)}px`;
+  if (r.bottom > window.innerHeight - 4) elRowMenu.style.top = `${Math.max(4, window.innerHeight - r.height - 4)}px`;
 }
 
 // ---- Open / close slices ---------------------------------------------------
@@ -901,6 +1029,7 @@ function showRadio(st: RadioState) {
   elRadio.title = st.connected && st.standalone ? t("tip.standalone") : "";
   btnConnect.textContent = t(st.connected ? "radio.disconnect" : "radio.connect");
   $<HTMLButtonElement>("btn-open-slice").disabled = !st.connected;
+  enableRig(st.connected);
   if (!st.connected) resetSlices();
 }
 

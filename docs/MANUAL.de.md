@@ -67,7 +67,7 @@ Den Assistenten startest du jederzeit wieder über **Einstellungen ▾ → Einri
 
 **Im Radio (SmartSDR) einmalig:**
 - Die Slices auf **DIGU** stellen. OctoDeck macht das beim Bandwechsel selbst.
-- Die Sendeleistung in SmartSDR festlegen.
+- Die Sendeleistung festlegen, in SmartSDR oder in OctoDeck unter **Leistung**.
 - Andere Programme mit DAX TX schließen, also SmartSDR DAX, WSJT-X oder JTDX (siehe [Fehlersuche](#15-fehlersuche)).
 
 ## 3. Das Hauptfenster
@@ -104,7 +104,13 @@ Fast alle Bedienelemente zeigen beim Verweilen mit der Maus einen **Hilfetext**.
 | **Frei** | Sucht im belegten Spektrum der TX-Slice eine freie Frequenz. |
 | **Hold** | Hält die TX-Frequenz fest (siehe [Abschnitt 5](#5-sendefrequenz-hold-und-fake-split)). |
 | **Durchgang** | 1. (gerade) oder 2. (ungerade) Periode. Beim Antworten wählt OctoDeck automatisch die Gegenperiode. |
-| **Pegel** | Pegel des Sendeaudios. Bei 100 % sendet das Radio mit der in SmartSDR eingestellten Leistung. |
+| **Pegel** | Pegel des Sendeaudios. Bei 100 % sendet das Radio mit der unter **Leistung** eingestellten Leistung. |
+| **Leistung** | Sendeleistung des Radios in % für das aktuelle Band. Das ist dieselbe Einstellung wie in SmartSDR. |
+| **Tune** (Zahl) | Leistung für Tune in %. |
+| **Tune** (Knopf) | Schaltet einen Träger zum Abstimmen ein und aus. Eine laufende Aussendung wird vorher gestoppt. Nach 20 s geht Tune von selbst aus. |
+| **ATU** | Klick: Der eingebaute ATU stimmt ab. Rechtsklick: ATU überbrücken. Daneben steht der Zustand, zum Beispiel „ATU ok“. |
+| **W · SWR · PA** | Ausgangsleistung, SWR und PA-Temperatur, gemessen vom Radio. Liegt das SWR beim Senden länger als 1 s über 3,0, stoppt OctoDeck die Aussendung und meldet es im Radio-Log. Bei Tune greift diese Abschaltung nicht, damit der ATU abstimmen kann. |
+| **TX bereit / gesperrt** | Zustand der Sendesperre des Radios. „TX gesperrt“ nennt den Grund, zum Beispiel eine Frequenz außerhalb des Bandes. |
 | Nachrichtenfeld + **Senden** | Freie Nachricht, ohne automatische Abwicklung. Wird in jedem eigenen Durchgang gesendet, bis du HALT drückst. |
 | **HALT** (oder **Esc**) | Bricht jede Sendung sofort ab und stoppt die Automatik. |
 | **Antworten an** | Wer aus der Warteschlange als Nächster dran ist: erster Anrufer, größte Entfernung oder stärkstes Signal. |
@@ -120,7 +126,7 @@ Jede Slice des Radios hat ein eigenes Feld:
 ![Slice mit Bandleiste und Kontextmenü](img/de-slice.png)
 
 - **Kopf:**
-  - Frequenz, Modulation und Antenne.
+  - Frequenz, Modulation und Antenne. **Ein Klick auf Modulation und Antenne** öffnet ein Menü für RX-Antenne, TX-Antenne, AGC und Vorverstärker beziehungsweise Dämpfung.
   - Filter **CQ/73** zeigt nur CQ- und 73-Meldungen, Filter **LoTW** nur LoTW-Nutzer.
   - **Band** stellt die Slice auf die FT8/FT4-Frequenz oder eine DXpeditions-Frequenz. Bei jedem Bandwechsel, auch über SmartSDR, leert OctoDeck die Dekodierliste und die Bandleiste der Slice.
   - **FT8/FT4** wechselt die Betriebsart.

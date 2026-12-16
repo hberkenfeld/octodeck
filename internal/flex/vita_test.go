@@ -64,3 +64,15 @@ func TestBuildDAXTXPacketMatchesNDAX(t *testing.T) {
 		t.Errorf("parse back: %+v %v", p, err)
 	}
 }
+
+func TestMeterValues(t *testing.T) {
+	p := VitaPacket{HasClass: true, PacketClass: ClassMeter,
+		Payload: []byte{0x00, 0x05, 0x01, 0x80, 0x00, 0x07, 0xFF, 0x80}}
+	v, ok := p.MeterValues(nil)
+	if !ok || len(v) != 2 || v[0].ID != 5 || v[0].Raw != 384 || v[1].ID != 7 || v[1].Raw != -128 {
+		t.Fatalf("%v %+v", ok, v)
+	}
+	if _, ok := (VitaPacket{HasClass: true, PacketClass: ClassDAXReduced}).MeterValues(nil); ok {
+		t.Fatal("audio packet taken as meters")
+	}
+}

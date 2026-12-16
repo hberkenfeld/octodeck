@@ -72,6 +72,11 @@ type Service struct {
 	gui        bool                         // OctoDeck registered as GUI client (standalone)
 	slowPans   map[string]bool              // own panadapters set to a low frame rate
 	persistT   *time.Timer                  // pending save of the decoded slices
+	atu        map[string]string            // last "atu" status values
+	interlock  map[string]string            // last "interlock" status values
+	pans       map[string]map[string]string // panadapter ID → status
+	tuneT      *time.Timer                  // switches Tune off
+	meters     meterTable                   // TX meters, read by the UDP goroutine
 	rx         map[int]*rxSlice             // slice index → decoder state
 	tx         *txCtl                       // transmit set-up, nil when TX is off
 	transmit   map[string]string            // last "transmit" status values
@@ -289,6 +294,10 @@ func (s *Service) Connect() error {
 	_, _ = c.Command(ctx, "sub tx all")
 	// DAX stream status: which DAX TX stream the radio transmits from.
 	_, _ = c.Command(ctx, "sub dax all")
+	// ATU, panadapters (RF gain) and meters (power, SWR, PA temperature).
+	_, _ = c.Command(ctx, "sub atu all")
+	_, _ = c.Command(ctx, "sub pan all")
+	_, _ = c.Command(ctx, "sub meter all")
 	// Safety: the radio drops OctoDeck (and any transmission it keyed) if
 	// the pings stop for 15 s, e.g. when this computer hangs or the network
 	// fails.
@@ -323,6 +332,11 @@ func (s *Service) Connect() error {
 func (s *Service) forwardStatus(c *flex.Client, host string) {
 	own := handleKey(c.Handle())
 	for l := range c.Status() {
+		// Meter definitions: many long lines at the start, not shown in
+		// the radio log.
+		if s.meters.applyMeterStatus(l.Text) {
+			continue
+		}
 		s.mu.Lock()
 		emit := s.emit
 		guiBefore := s.otherGUIClientsLocked(own)
@@ -330,6 +344,7 @@ func (s *Service) forwardStatus(c *flex.Client, host string) {
 		lastGUILeft := !s.gui && guiBefore > 0 && s.otherGUIClientsLocked(own) == 0
 		s.slowPanLocked(c, own, l.Text)
 		retuned := s.decodedSliceRetunedLocked(l.Text)
+		rigChanged := s.applyRigStatusLocked(l.Text)
 		s.applyDAXTXStatusLocked(l.Text)
 		if obj, kv := flex.ParseStatus(l.Text); len(obj) == 1 && obj[0] == "transmit" {
 			for k, v := range kv {
@@ -354,6 +369,9 @@ func (s *Service) forwardStatus(c *flex.Client, host string) {
 		}
 		if retuned {
 			s.persistSlicesSoon()
+		}
+		if rigChanged {
+			s.emitRig()
 		}
 		if lastGUILeft {
 			go s.goStandalone(c)
@@ -389,6 +407,17 @@ func (s *Service) resetRadioLocked() {
 	s.boundTo = ""
 	s.gui = false
 	s.slowPans = map[string]bool{}
+	s.atu = map[string]string{}
+	s.interlock = map[string]string{}
+	s.pans = map[string]map[string]string{}
+	if s.tuneT != nil {
+		s.tuneT.Stop()
+		s.tuneT = nil
+	}
+	s.meters.mu.Lock()
+	s.meters.defs = map[uint16]meterDef{}
+	s.meters.fwdW, s.meters.swr, s.meters.seen = 0, 0, false
+	s.meters.mu.Unlock()
 	if s.persistT != nil {
 		s.persistT.Stop() // the slices are gone, not stopped by the user
 		s.persistT = nil

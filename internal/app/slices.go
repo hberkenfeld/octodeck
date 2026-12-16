@@ -3,6 +3,7 @@ package app
 import (
 	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/hberkenfeld/octodeck/internal/flex"
 )
@@ -19,6 +20,11 @@ type SliceInfo struct {
 	Mode    string  `json:"mode"`
 	RxAnt   string  `json:"rxAnt"`
 	TxAnt   string  `json:"txAnt"`
+
+	RxAntList []string `json:"rxAntList"`
+	TxAntList []string `json:"txAntList"`
+	AGC       string   `json:"agc"` // off, slow, med, fast
+	Pan       string   `json:"pan"` // panadapter stream ID (hex)
 
 	ClientHandle string `json:"clientHandle"` // GUI client that owns the slice
 	Dax          int    `json:"dax"`          // DAX channel, 0 = none
@@ -70,6 +76,20 @@ func applySliceStatus(body string, prev map[int]SliceInfo) (SliceInfo, bool) {
 	if v, ok := kv["client_handle"]; ok {
 		s.ClientHandle = v
 	}
+	if v, ok := kv["rx_ant_list"]; ok {
+		s.RxAntList = splitList(v)
+	} else if v, ok := kv["ant_list"]; ok {
+		s.RxAntList = splitList(v)
+	}
+	if v, ok := kv["tx_ant_list"]; ok {
+		s.TxAntList = splitList(v)
+	}
+	if v, ok := kv["agc_mode"]; ok {
+		s.AGC = v
+	}
+	if v, ok := kv["pan"]; ok {
+		s.Pan = v
+	}
 	if v, ok := kv["xit_on"]; ok {
 		s.XITOn = v == "1"
 	}
@@ -96,5 +116,16 @@ func (s *Service) Slices() []SliceInfo {
 		out = append(out, s.sliceViewLocked(v))
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Index < out[j].Index })
+	return out
+}
+
+// splitList splits a comma-separated status value ("ANT1,ANT2,XVTR").
+func splitList(v string) []string {
+	var out []string
+	for _, x := range strings.Split(v, ",") {
+		if x = strings.TrimSpace(x); x != "" {
+			out = append(out, x)
+		}
+	}
 	return out
 }
