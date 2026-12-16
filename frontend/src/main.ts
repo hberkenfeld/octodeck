@@ -68,6 +68,10 @@ function renderSlices() {
     const cqBtn = panel.querySelector(".slice-cq") as HTMLButtonElement;
     cqBtn.addEventListener("click", () => callCQ(s));
     cqBtn.addEventListener("contextmenu", (e) => openCQMenu(e, s));
+    // Click on the slice letter: make this slice the radio's TX slice.
+    const idEl = panel.querySelector(".slice-id") as HTMLElement;
+    idEl.dataset.i18nTitle = "tip.sliceIdTX";
+    idEl.addEventListener("click", () => chooseTXSlice(s));
     const modeEl = panel.querySelector(".slice-mode") as HTMLElement;
     modeEl.dataset.i18nTitle = "tip.sliceMenu";
     modeEl.addEventListener("click", (e) => openSliceSetupMenu(e, s));
@@ -344,12 +348,17 @@ function fillTXSliceSelect() {
   rigTXSlice.value = active.find((x) => x.tx)?.letter ?? "";
   rigTXSlice.disabled = !connected || active.length === 0;
 }
+async function chooseTXSlice(letter: string) {
+  const sl = sliceInfo.get(letter);
+  if (!connected || !sl?.inUse || sl.tx) return;
+  try { await Service.SetTXSlice(letter); } catch (err) { appendLog(`${t("error")} (TX): ${err}`); }
+  fillTXSliceSelect();
+}
 rigTXSlice.addEventListener("change", async () => {
   const letter = rigTXSlice.value;
   rigTXSlice.blur();
-  if (!letter) return;
-  try { await Service.SetTXSlice(letter); } catch (err) { appendLog(`${t("error")} (TX): ${err}`); }
-  fillTXSliceSelect();
+  if (letter) await chooseTXSlice(letter);
+  else fillTXSliceSelect();
 });
 
 function enableRig(on: boolean) {
