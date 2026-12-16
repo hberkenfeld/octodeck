@@ -76,6 +76,7 @@ type Service struct {
 	interlock  map[string]string            // last "interlock" status values
 	pans       map[string]map[string]string // panadapter ID → status
 	waterfalls map[string]map[string]string // waterfall ID → status
+	amps       map[string]map[string]string // amplifier handle (hex, upper) → status
 	tuneT      *time.Timer                  // switches Tune off
 	meters     meterTable                   // TX meters, read by the UDP goroutine
 	rx         map[int]*rxSlice             // slice index → decoder state
@@ -299,6 +300,8 @@ func (s *Service) Connect() error {
 	_, _ = c.Command(ctx, "sub atu all")
 	_, _ = c.Command(ctx, "sub pan all")
 	_, _ = c.Command(ctx, "sub meter all")
+	// Power Genius XL and Tuner Genius XL, relayed by the radio.
+	_, _ = c.Command(ctx, "sub amplifier all")
 	// Safety: the radio drops OctoDeck (and any transmission it keyed) if
 	// the pings stop for 15 s, e.g. when this computer hangs or the network
 	// fails.
@@ -412,6 +415,7 @@ func (s *Service) resetRadioLocked() {
 	s.interlock = map[string]string{}
 	s.pans = map[string]map[string]string{}
 	s.waterfalls = map[string]map[string]string{}
+	s.amps = map[string]map[string]string{}
 	if s.tuneT != nil {
 		s.tuneT.Stop()
 		s.tuneT = nil
@@ -419,6 +423,7 @@ func (s *Service) resetRadioLocked() {
 	s.meters.mu.Lock()
 	s.meters.defs = map[uint16]meterDef{}
 	s.meters.fwdW, s.meters.swr, s.meters.seen = 0, 0, false
+	s.meters.ampHandle, s.meters.ampSeen = "", false
 	s.meters.mu.Unlock()
 	if s.persistT != nil {
 		s.persistT.Stop() // the slices are gone, not stopped by the user

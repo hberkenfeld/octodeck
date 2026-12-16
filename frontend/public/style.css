@@ -437,3 +437,14 @@ p.reserve { min-height: 1.3em; margin: .2rem 0; }
 .slice.radiotx:not(.txslice) .slice-id::after { content: " TX"; color: var(--muted); font-size: .75rem; }
 .slice.active .slice-id { cursor: pointer; }
 .slice.active:not(.radiotx) .slice-id:hover { text-decoration: underline; }
+/* PGXL row */
+.amp-row { margin-top: .4rem; min-height: 2.1rem; }
+.amp-title { font-weight: 700; font-size: .8rem; color: var(--accent); min-width: 5ch; }
+.amp-state { display: inline-block; min-width: 13ch; text-align: center; }
+.amp-state.op { color: var(--ok); border-color: var(--ok); }
+.amp-state.tx { color: var(--bg); background: var(--err); border-color: var(--err); }
+.amp-state.fault { color: var(--err); border-color: var(--err); font-weight: 700; }
+#btn-amp-operate.on { background: var(--ok); color: var(--bg); border-color: var(--ok); }
+#btn-amp-standby.on { background: var(--warn); color: var(--bg); border-color: var(--warn); }
+.amp-w { min-width: 7ch; }
+.amp-info { min-width: 24ch; }

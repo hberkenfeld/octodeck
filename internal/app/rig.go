@@ -36,6 +36,8 @@ type RigState struct {
 	TXAllowed bool   `json:"txAllowed"`
 	Reason    string `json:"reason"` // why TX is not allowed
 
+	Amp AmpState `json:"amp"` // power amplifier (PGXL), if the radio reports one
+
 	Meters  bool    `json:"meters"` // meter values arrive
 	FwdW    float64 `json:"fwdW"`
 	ALC     float64 `json:"alc"` // dBFS, -20 … 0
@@ -44,25 +46,48 @@ type RigState struct {
 	PATempC float64 `json:"paTempC"`
 }
 
-// meterDef is a meter of the radio ("meter" status).
+// AmpState is a power amplifier (Power Genius XL) the radio reports.
+type AmpState struct {
+	Present  bool    `json:"present"`
+	Model    string  `json:"model"`
+	State    string  `json:"state"`   // STANDBY, IDLE, OPERATE, TRANSMIT_A, FAULT, …
+	Operate  bool    `json:"operate"` // not in standby
+	Meters   bool    `json:"meters"`  // amplifier meter values arrive
+	FwdW     float64 `json:"fwdW"`
+	SWR      float64 `json:"swr"`
+	DriveW   float64 `json:"driveW"`
+	TempC    float64 `json:"tempC"`
+	CurrentA float64 `json:"currentA"`
+}
+
+// meterDef is a meter of the radio ("meter" status). num is the source
+// index; for amplifier meters (src=AMP) it is the amplifier's handle.
 type meterDef struct {
-	src, name, unit string
+	src, num, name, unit string
 }
 
 // meterTable holds the meter definitions and the values OctoDeck uses. It
 // is read by the UDP goroutine.
 type meterTable struct {
-	mu      sync.Mutex
-	defs    map[uint16]meterDef
-	fwdW    float64
-	swr     float64
-	paTemp  float64
-	alc     float64
-	hasALC  bool
-	seen    bool
-	swrHigh time.Time // first sample of a high SWR in a row, zero = none
-	emitted time.Time
-	buf     []flex.MeterValue
+	mu     sync.Mutex
+	defs   map[uint16]meterDef
+	fwdW   float64
+	swr    float64
+	paTemp float64
+	alc    float64
+	hasALC bool
+	// Amplifier (PGXL) meters, matched by the amplifier's handle.
+	ampHandle string
+	ampSeen   bool
+	ampFwdW   float64
+	ampSWR    float64
+	ampDrvW   float64
+	ampTemp   float64
+	ampCur    float64
+	seen      bool
+	swrHigh   time.Time // first sample of a high SWR in a row, zero = none
+	emitted   time.Time
+	buf       []flex.MeterValue
 }
 
 const (
@@ -103,6 +128,8 @@ func (m *meterTable) applyMeterStatus(body string) bool {
 		switch tok[dot+1 : eq] {
 		case "src":
 			d.src = tok[eq+1:]
+		case "num":
+			d.num = tok[eq+1:]
 		case "nam":
 			d.name = tok[eq+1:]
 		case "unit":
@@ -142,10 +169,18 @@ func (m *meterTable) update(vals []flex.MeterValue, now time.Time) bool {
 	defer m.mu.Unlock()
 	for _, v := range vals {
 		d, ok := m.defs[v.ID]
-		if !ok || d.src == "AMP" {
+		if !ok {
 			continue
 		}
 		x := meterScale(d.unit, v.Raw)
+		if d.src == "AMP" {
+			// Only the power amplifier's meters; the tuner (TGXL) reports
+			// FWD and RL too.
+			if m.ampHandle != "" && handleKey(d.num) == m.ampHandle {
+				m.applyAmpMeter(d, x)
+			}
+			continue
+		}
 		switch d.name {
 		case "FWDPWR":
 			if strings.EqualFold(d.unit, "watts") {
@@ -178,12 +213,49 @@ func (m *meterTable) update(vals []flex.MeterValue, now time.Time) bool {
 	return true
 }
 
+// applyAmpMeter stores an amplifier meter value (FlexLib/PGXL: FWD and
+// DRV in dBm, RL return loss in dB, TEMP in °C, ID drain current in A).
+// m.mu must be held.
+func (m *meterTable) applyAmpMeter(d meterDef, x float64) {
+	switch d.name {
+	case "FWD":
+		m.ampFwdW = dBmToWatts(x)
+	case "RL":
+		m.ampSWR = returnLossToSWR(x)
+	case "DRV":
+		m.ampDrvW = dBmToWatts(x)
+	case "TEMP":
+		m.ampTemp = x
+	case "ID":
+		m.ampCur = x
+	default:
+		return
+	}
+	m.ampSeen = true
+}
+
+// returnLossToSWR converts a return loss in dB to SWR.
+func returnLossToSWR(rl float64) float64 {
+	if rl >= 60 {
+		return 1
+	}
+	rho := math.Pow(10, -rl/20)
+	if rho >= 0.999 {
+		return 99.9
+	}
+	return (1 + rho) / (1 - rho)
+}
+
 // swrTrip reports whether a high SWR has lasted long enough to stop the
 // transmission. transmitting: the radio sends OctoDeck's signal (not Tune).
 func (m *meterTable) swrTrip(maxSWR float64, transmitting bool, now time.Time) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if maxSWR <= 0 || !transmitting || m.fwdW < swrMinWatts || m.swr <= maxSWR {
+	high := m.fwdW >= swrMinWatts && m.swr > maxSWR
+	if m.ampSeen && m.ampFwdW >= swrMinWatts && m.ampSWR > maxSWR {
+		high = true // at the amplifier's output
+	}
+	if maxSWR <= 0 || !transmitting || !high {
 		m.swrHigh = time.Time{}
 		return false
 	}
@@ -243,6 +315,10 @@ func (s *Service) RigState() RigState {
 		TXAllowed:  s.interlock["tx_allowed"] == "1",
 		Reason:     s.interlock["reason"],
 	}
+	if h, a := s.ampLocked(); h != "" {
+		st.Amp = AmpState{Present: true, Model: a["model"], State: strings.ToUpper(a["state"])}
+		st.Amp.Operate = ampOperating(st.Amp.State)
+	}
 	s.mu.Unlock()
 	m := &s.meters
 	m.mu.Lock()
@@ -252,6 +328,14 @@ func (s *Service) RigState() RigState {
 	st.PATempC = m.paTemp
 	st.ALC = m.alc
 	st.HasALC = m.hasALC
+	if st.Amp.Present {
+		st.Amp.Meters = m.ampSeen
+		st.Amp.FwdW = m.ampFwdW
+		st.Amp.SWR = m.ampSWR
+		st.Amp.DriveW = m.ampDrvW
+		st.Amp.TempC = m.ampTemp
+		st.Amp.CurrentA = m.ampCur
+	}
 	m.mu.Unlock()
 	return st
 }
@@ -291,6 +375,28 @@ func (s *Service) applyRigStatusLocked(body string) bool {
 		return true
 	case obj[0] == "transmit" && len(obj) == 1:
 		return true // values stored by forwardStatus
+	case obj[0] == "amplifier" && len(obj) >= 2:
+		h := handleKey(obj[1])
+		if (len(obj) >= 3 && obj[2] == "removed") || kv["removed"] != "" {
+			delete(s.amps, h)
+		} else if h != "00000000" {
+			a := s.amps[h]
+			if a == nil {
+				a = map[string]string{}
+				s.amps[h] = a
+			}
+			for k, v := range kv {
+				a[k] = v
+			}
+		}
+		amp, _ := s.ampLocked()
+		s.meters.mu.Lock()
+		if s.meters.ampHandle != amp {
+			s.meters.ampHandle = amp
+			s.meters.ampSeen = false
+		}
+		s.meters.mu.Unlock()
+		return true
 	case obj[0] == "display" && len(obj) >= 3 && obj[1] == "waterfall":
 		w := s.waterfalls[obj[2]]
 		if w == nil {
@@ -520,4 +626,41 @@ func (s *Service) waterfallOfLocked(pan string) string {
 		}
 	}
 	return ""
+}
+
+// ampLocked returns the handle (normalized) and status of the power
+// amplifier; the Tuner Genius XL also reports as "amplifier" and is
+// skipped. s.mu must be held.
+func (s *Service) ampLocked() (string, map[string]string) {
+	best := ""
+	for h, a := range s.amps {
+		if a["model"] == "" || strings.EqualFold(a["model"], "TunerGeniusXL") {
+			continue
+		}
+		if best == "" || h < best {
+			best = h
+		}
+	}
+	if best == "" {
+		return "", nil
+	}
+	return best, s.amps[best]
+}
+
+// ampOperating: IDLE, OPERATE and TRANSMIT… are operate; STANDBY, FAULT
+// and the rest are not (FlexLib).
+func ampOperating(state string) bool {
+	return state == "IDLE" || state == "OPERATE" || strings.HasPrefix(state, "TRANSMIT")
+}
+
+// SetAmpOperate switches the power amplifier between operate and standby
+// (relayed by the radio: "amplifier set <handle> operate=0|1").
+func (s *Service) SetAmpOperate(on bool) error {
+	s.mu.Lock()
+	h, _ := s.ampLocked()
+	s.mu.Unlock()
+	if h == "" {
+		return errors.New("no amplifier")
+	}
+	return s.rigCmd(fmt.Sprintf("amplifier set 0x%s operate=%d", h, boolInt(on)))
 }
