@@ -59,6 +59,12 @@ Beim Start erscheint kurz das Startbild mit Version und Kontakt. Beim allererste
 
 Den Assistenten startest du jederzeit wieder über **Einstellungen ▾ → Einrichtungsassistent**.
 
+**Mit oder ohne SmartSDR:** Beim Verbinden prüft OctoDeck, ob SmartSDR, Maestro oder ein anderes Bedienprogramm mit dem Radio verbunden ist.
+- **Läuft eins**, arbeitet OctoDeck mit dessen Slices.
+- **Läuft keins**, meldet sich OctoDeck selbst als Bedienprogramm am Radio an. Die Statusleiste zeigt dann „Verbunden · … · eigenständig“. OctoDeck öffnet die Slices, die es zuletzt dekodiert hat, und dekodiert sie sofort. Beim ersten Mal ist das eine Slice auf 20 m FT8. Dafür braucht das Radio SmartSDR v3 oder neuer.
+- **Wird SmartSDR oder Maestro geschlossen**, verbindet sich OctoDeck nach 3 Sekunden neu und arbeitet eigenständig weiter.
+- **Wird SmartSDR später gestartet**, laufen beide nebeneinander, sofern das Radio zwei Bedienprogramme zulässt (Multi-Flex).
+
 **Im Radio (SmartSDR) einmalig:**
 - Die Slices auf **DIGU** stellen. OctoDeck macht das beim Bandwechsel selbst.
 - Die Sendeleistung in SmartSDR festlegen.
@@ -109,7 +115,7 @@ Fast alle Bedienelemente zeigen beim Verweilen mit der Maus einen **Hilfetext**.
 
 Jede Slice des Radios hat ein eigenes Feld:
 
-**Slice öffnen:** Die Schaltfläche **+ Slice** neben der Überschrift öffnet ein Menü. Dort wählst du oben FT8 oder FT4 und darunter das Band. OctoDeck öffnet dann im Radio eine neue Slice in DIGU auf der üblichen Frequenz und startet die Dekodierung sofort. Dafür muss SmartSDR oder Maestro laufen, weil jede Slice einem dieser Programme gehört. Die Antenne übernimmt OctoDeck von einer vorhandenen Slice. Sind alle Empfänger des Radios belegt, meldet OctoDeck das im Radio-Log.
+**Slice öffnen:** Die Schaltfläche **+ Slice** neben der Überschrift öffnet ein Menü. Dort wählst du oben FT8 oder FT4 und darunter das Band. OctoDeck öffnet dann im Radio eine neue Slice in DIGU auf der üblichen Frequenz und startet die Dekodierung sofort. Läuft SmartSDR oder Maestro, gehört die neue Slice zu diesem Programm. Läuft keins, gehört sie OctoDeck selbst. Die Antenne übernimmt OctoDeck von einer vorhandenen Slice. Sind alle Empfänger des Radios belegt, meldet OctoDeck das im Radio-Log.
 
 ![Slice mit Bandleiste und Kontextmenü](img/de-slice.png)
 

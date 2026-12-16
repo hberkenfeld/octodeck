@@ -193,6 +193,7 @@ func (s *Service) StartDecode(letter, mode string) error {
 	already := s.rx[sl.Index] != nil
 	client := s.clients[handleKey(sl.ClientHandle)]
 	bound := s.boundTo
+	gui := s.gui
 	s.mu.Unlock()
 
 	switch {
@@ -201,7 +202,7 @@ func (s *Service) StartDecode(letter, mode string) error {
 	case !found:
 		return fmt.Errorf("slice %s is not in use", letter)
 	case already:
-		s.StopDecode(letter)
+		s.stopDecode(letter)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -209,7 +210,8 @@ func (s *Service) StartDecode(letter, mode string) error {
 
 	// Bind to the GUI client that owns the slice, so DAX commands refer
 	// to its slices.
-	if bound != handleKey(sl.ClientHandle) {
+	// Standalone OctoDeck owns its slices and binds to nobody.
+	if !gui && bound != handleKey(sl.ClientHandle) {
 		if err := s.bindClient(ctx, c, sl.ClientHandle, client["client_id"]); err != nil {
 			return err
 		}
@@ -255,6 +257,7 @@ func (s *Service) StartDecode(letter, mode string) error {
 	s.mu.Unlock()
 	s.streams.set(r.streamID, r)
 	s.emitSlice(r.index)
+	s.persistSlicesSoon()
 	return nil
 }
 
@@ -267,9 +270,18 @@ func (s *Service) undoDax(c *flex.Client, r *rxSlice) {
 	_, _ = cmd(ctx, c, fmt.Sprintf("slice set %d dax=0", r.index))
 }
 
-// StopDecode stops decoding the slice with the given letter. If it is the
-// TX slice, TX is disabled first.
+// StopDecode stops decoding the slice with the given letter (user action:
+// the list of decoded slices is saved). If it is the TX slice, TX is
+// disabled first.
 func (s *Service) StopDecode(letter string) error {
+	err := s.stopDecode(letter)
+	s.persistSlicesSoon()
+	return err
+}
+
+// stopDecode stops decoding without saving the list of decoded slices
+// (disconnect, slice gone, restart).
+func (s *Service) stopDecode(letter string) error {
 	s.mu.Lock()
 	isTX := s.tx != nil && s.tx.letter == letter
 	s.mu.Unlock()

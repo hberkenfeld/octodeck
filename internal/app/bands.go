@@ -173,7 +173,7 @@ func (s *Service) SetSliceMode(letter, mode string) error {
 		}
 	}
 	if r != nil {
-		if err := s.StopDecode(letter); err != nil {
+		if err := s.stopDecode(letter); err != nil {
 			return err
 		}
 		return s.StartDecode(letter, string(m))

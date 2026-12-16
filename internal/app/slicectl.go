@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -31,10 +30,18 @@ func (s *Service) bindClient(ctx context.Context, c *flex.Client, handle, client
 	return nil
 }
 
-// guiClientLocked picks the GUI client for a new slice: the client
-// OctoDeck is bound to, else the one owning the most slices, else the
-// first GUI client. GUI clients are those with a client_id.
+// guiClientLocked picks the GUI client for a new slice: OctoDeck itself
+// when standalone, else the client OctoDeck is bound to, else the one
+// owning the most slices, else the first GUI client. GUI clients are those
+// with a client_id. s.mu must be held.
 func (s *Service) guiClientLocked() (handle, id string, ok bool) {
+	own := ""
+	if s.radio != nil {
+		own = handleKey(s.radio.Handle())
+	}
+	if s.gui {
+		return own, "", true
+	}
 	if c := s.clients[s.boundTo]; s.boundTo != "" && c["client_id"] != "" {
 		return s.boundTo, c["client_id"], true
 	}
@@ -46,7 +53,7 @@ func (s *Service) guiClientLocked() (handle, id string, ok bool) {
 	}
 	var hs []string
 	for h, c := range s.clients {
-		if c["client_id"] != "" {
+		if h != own && c["client_id"] != "" {
 			hs = append(hs, h)
 		}
 	}
@@ -90,6 +97,7 @@ func (s *Service) OpenSlice(band, mode string, decode bool) (string, error) {
 	c := s.radio
 	handle, id, haveGUI := s.guiClientLocked()
 	bound := s.boundTo
+	gui := s.gui
 	ant := ""
 	for _, v := range s.slices {
 		if v.InUse && handleKey(v.ClientHandle) == handle && v.RxAnt != "" {
@@ -102,45 +110,19 @@ func (s *Service) OpenSlice(band, mode string, decode bool) (string, error) {
 		return "", errors.New("not connected")
 	}
 	if !haveGUI {
-		return "", errors.New("no SmartSDR/Maestro client connected to the radio – a slice needs one")
+		return "", errors.New("no GUI client yet – try again in a moment")
 	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if bound != handle {
-		if err := s.bindClient(ctx, c, handle, id); err != nil {
+	if !gui && bound != handle {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err := s.bindClient(ctx, c, handle, id)
+		cancel()
+		if err != nil {
 			return "", err
 		}
 	}
-	r, err := c.Command(ctx, sliceCreateCommand(f, ant))
+	letter, err := s.createSlice(c, f, ant)
 	if err != nil {
 		return "", err
-	}
-	if !r.OK() {
-		if r.Code == 0x50000003 {
-			return "", errors.New("all slice receivers of the radio are in use")
-		}
-		return "", fmt.Errorf("slice create: radio error %08X %s", r.Code, r.Text)
-	}
-	idx, err := strconv.Atoi(strings.TrimSpace(r.Text))
-	if err != nil {
-		return "", fmt.Errorf("slice create: bad slice number %q", r.Text)
-	}
-
-	// Wait for the slice's status (in_use=1, letter).
-	var letter string
-	for i := 0; i < 30 && letter == ""; i++ {
-		s.mu.Lock()
-		if v, ok := s.slices[idx]; ok && v.InUse {
-			letter = v.Letter
-		}
-		s.mu.Unlock()
-		if letter == "" {
-			time.Sleep(100 * time.Millisecond)
-		}
-	}
-	if letter == "" {
-		return "", fmt.Errorf("slice %d was created but reports no status", idx)
 	}
 	if decode {
 		if err := s.StartDecode(letter, string(m)); err != nil {

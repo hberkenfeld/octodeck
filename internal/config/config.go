@@ -100,6 +100,22 @@ type Station struct {
 
 type Radio struct {
 	Host string `json:"host"` // IP or hostname of the FLEX
+
+	// Set by OctoDeck, not in the settings dialog (SaveConfig keeps them).
+	// ClientID is the GUI client ID the radio gave OctoDeck when it ran
+	// without SmartSDR/Maestro ("client gui"); ClientHost is the radio it
+	// belongs to. Slices are the slices OctoDeck decoded last; standalone
+	// operation opens them again.
+	ClientID   string       `json:"clientId,omitempty"`
+	ClientHost string       `json:"clientHost,omitempty"`
+	Slices     []SavedSlice `json:"slices,omitempty"`
+}
+
+// SavedSlice is a slice OctoDeck decoded.
+type SavedSlice struct {
+	FreqMHz float64 `json:"freqMHz"`
+	Mode    string  `json:"mode"` // "FT8" / "FT4"
+	RxAnt   string  `json:"rxAnt,omitempty"`
 }
 
 type Wavelog struct {

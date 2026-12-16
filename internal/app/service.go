@@ -40,6 +40,9 @@ type RadioState struct {
 	Host      string `json:"host"`
 	Version   string `json:"version"`
 	Error     string `json:"error"`
+	// Standalone: no SmartSDR/Maestro was running, OctoDeck is the GUI
+	// client of the radio.
+	Standalone bool `json:"standalone"`
 }
 
 // ClockStatus is the result of a clock check, in milliseconds for the UI.
@@ -66,6 +69,9 @@ type Service struct {
 	slices     map[int]SliceInfo
 	clients    map[string]map[string]string // client handle (hex, upper) → status
 	boundTo    string                       // handle of the GUI client we are bound to
+	gui        bool                         // OctoDeck registered as GUI client (standalone)
+	slowPans   map[string]bool              // own panadapters set to a low frame rate
+	persistT   *time.Timer                  // pending save of the decoded slices
 	rx         map[int]*rxSlice             // slice index → decoder state
 	tx         *txCtl                       // transmit set-up, nil when TX is off
 	transmit   map[string]string            // last "transmit" status values
@@ -164,6 +170,12 @@ func (s *Service) SaveConfig(cfg config.Config) error {
 	if cfg.Language != "de" && cfg.Language != "en" {
 		cfg.Language = "en"
 	}
+	// Fields OctoDeck keeps itself; the settings dialog may hold old values.
+	s.mu.Lock()
+	cfg.Radio.ClientID = s.cfg.Radio.ClientID
+	cfg.Radio.ClientHost = s.cfg.Radio.ClientHost
+	cfg.Radio.Slices = s.cfg.Radio.Slices
+	s.mu.Unlock()
 	if err := config.Save(s.configPath, cfg); err != nil {
 		return err
 	}
@@ -303,14 +315,21 @@ func (s *Service) Connect() error {
 	s.setState(RadioState{Connected: true, Host: host, Version: c.Version()})
 
 	go s.forwardStatus(c, host)
+	// Without SmartSDR/Maestro OctoDeck becomes the GUI client itself.
+	go s.afterConnect(c, host)
 	return nil
 }
 
 func (s *Service) forwardStatus(c *flex.Client, host string) {
+	own := handleKey(c.Handle())
 	for l := range c.Status() {
 		s.mu.Lock()
 		emit := s.emit
+		guiBefore := s.otherGUIClientsLocked(own)
 		s.applyClientStatusLocked(l.Text)
+		lastGUILeft := !s.gui && guiBefore > 0 && s.otherGUIClientsLocked(own) == 0
+		s.slowPanLocked(c, own, l.Text)
+		retuned := s.decodedSliceRetunedLocked(l.Text)
 		s.applyDAXTXStatusLocked(l.Text)
 		if obj, kv := flex.ParseStatus(l.Text); len(obj) == 1 && obj[0] == "transmit" {
 			for k, v := range kv {
@@ -331,7 +350,13 @@ func (s *Service) forwardStatus(c *flex.Client, host string) {
 			emit(EventSliceUpdate, si)
 		}
 		if stop != "" {
-			go s.StopDecode(stop)
+			go s.stopDecode(stop)
+		}
+		if retuned {
+			s.persistSlicesSoon()
+		}
+		if lastGUILeft {
+			go s.goStandalone(c)
 		}
 	}
 	s.mu.Lock()
@@ -362,6 +387,12 @@ func (s *Service) resetRadioLocked() {
 	s.daxTX = map[uint32]daxTXStream{}
 	s.txFiltOrig, s.txFiltLast = "", ""
 	s.boundTo = ""
+	s.gui = false
+	s.slowPans = map[string]bool{}
+	if s.persistT != nil {
+		s.persistT.Stop() // the slices are gone, not stopped by the user
+		s.persistT = nil
+	}
 	if s.tx != nil && s.tx.cancel != nil {
 		s.tx.cancel()
 	}
@@ -382,7 +413,7 @@ func (s *Service) Disconnect() {
 	}
 	s.mu.Unlock()
 	for _, l := range letters {
-		s.StopDecode(l) // removes streams and restores DAX channels
+		s.stopDecode(l) // removes streams and restores DAX channels
 	}
 
 	s.mu.Lock()
