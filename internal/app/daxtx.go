@@ -46,6 +46,41 @@ func (s *Service) applyDAXTXStatusLocked(text string) {
 	s.daxTX[uint32(id)] = st
 }
 
+// ownDAXTX returns a DAX TX stream of OctoDeck's own client handle, the
+// one the radio transmits from if there are several.
+func (s *Service) ownDAXTX(own string) (uint32, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return ownDAXTXLocked(s.daxTX, own)
+}
+
+func ownDAXTXLocked(streams map[uint32]daxTXStream, own string) (uint32, bool) {
+	best, found := uint32(0), false
+	for id, st := range streams {
+		if st.client != own {
+			continue
+		}
+		if !found || (st.tx && !streams[best].tx) || (st.tx == streams[best].tx && id < best) {
+			best, found = id, true
+		}
+	}
+	return best, found
+}
+
+// ownDAXTXExtra returns OctoDeck's own DAX TX streams other than keep.
+func (s *Service) ownDAXTXExtra(own string, keep uint32) []uint32 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var ids []uint32
+	for id, st := range s.daxTX {
+		if st.client == own && id != keep {
+			ids = append(ids, id)
+		}
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	return ids
+}
+
 // otherDAXTX describes the DAX TX streams that are not OctoDeck's own
 // stream own, e.g. "0x84000001 (Client 0x1234ABCD, tx=1)". Empty if none.
 func (s *Service) otherDAXTX(own uint32) (list string, otherActive bool) {

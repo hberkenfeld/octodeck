@@ -160,3 +160,34 @@ func TestHuntContinuesAfterQSO(t *testing.T) {
 		t.Errorf("after reason change: %+v", st)
 	}
 }
+
+// A second decision while a call is being set up must not call another
+// station (TX would jump to its slice and stop the first QSO).
+func TestHuntNoSecondCallWhileCalling(t *testing.T) {
+	s, calls, mu := newHuntService(t)
+	s.hunt.mu.Lock()
+	s.hunt.on = true
+	s.hunt.calling = true
+	s.hunt.cands = []huntCand{{d: decoder.Decode{Slice: "C", Message: "CQ K1ABC FN42", SNR: -5}, reason: "dxcc", rank: 0}}
+	s.hunt.mu.Unlock()
+	s.huntDecide()
+	mu.Lock()
+	defer mu.Unlock()
+	if len(*calls) != 0 {
+		t.Fatalf("called %v while another call was being set up", *calls)
+	}
+}
+
+func TestOwnDAXTX(t *testing.T) {
+	m := map[uint32]daxTXStream{
+		0x84000001: {client: "7DEB9C6D", tx: false},
+		0x84000000: {client: "7DEB9C6D", tx: true},
+		0x84000005: {client: "11111111", tx: false},
+	}
+	if id, ok := ownDAXTXLocked(m, "7DEB9C6D"); !ok || id != 0x84000000 {
+		t.Fatalf("%v %08X", ok, id)
+	}
+	if _, ok := ownDAXTXLocked(m, "22222222"); ok {
+		t.Fatal("foreign stream taken as own")
+	}
+}

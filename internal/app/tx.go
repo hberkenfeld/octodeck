@@ -195,24 +195,34 @@ func (s *Service) EnableTX(letter string) error {
 	}
 	// Same as nDAX: mark the slice's DAX channel for TX.
 	_, _ = cmd(ctx, c, fmt.Sprintf("dax audio set %d slice=%s tx=1", r.daxCh, idx))
-	idText, err := cmd(ctx, c, "stream create type=dax_tx")
-	if err != nil {
-		s.restoreTXDax(c, prevDax)
-		return err
+	// A DAX TX stream of OctoDeck's own client may still exist (e.g. kept
+	// by the radio for the GUI client ID). The radio transmits from only
+	// one; a second one would get no audio through. Reuse it.
+	id, reuse := s.ownDAXTX(handleKey(c.Handle()))
+	for _, old := range s.ownDAXTXExtra(handleKey(c.Handle()), id) {
+		_, _ = cmd(ctx, c, fmt.Sprintf("stream remove 0x%08X", old))
 	}
-	id, err := strconv.ParseUint(strings.TrimPrefix(strings.TrimSpace(idText), "0x"), 16, 32)
-	if err != nil {
-		s.restoreTXDax(c, prevDax)
-		return fmt.Errorf("stream create dax_tx: bad stream id %q", idText)
+	if !reuse {
+		idText, err := cmd(ctx, c, "stream create type=dax_tx")
+		if err != nil {
+			s.restoreTXDax(c, prevDax)
+			return err
+		}
+		n, err := strconv.ParseUint(strings.TrimPrefix(strings.TrimSpace(idText), "0x"), 16, 32)
+		if err != nil {
+			s.restoreTXDax(c, prevDax)
+			return fmt.Errorf("stream create dax_tx: bad stream id %q", idText)
+		}
+		id = uint32(n)
 	}
 
 	warn := ""
-	if others, _ := s.otherDAXTX(uint32(id)); others != "" {
+	if others, _ := s.otherDAXTX(id); others != "" {
 		warn = "other DAX TX streams on the radio: " + others
 		s.logf("TX: %s", warn)
 	}
 	s.mu.Lock()
-	s.tx = &txCtl{letter: letter, index: r.index, streamID: uint32(id), prevDax: prevDax,
+	s.tx = &txCtl{letter: letter, index: r.index, streamID: id, prevDax: prevDax,
 		state: TXState{Enabled: true, Slice: letter, Mode: string(r.mode), Warning: warn,
 			TxAnt: s.slices[r.index].TxAnt}}
 	s.mu.Unlock()
@@ -250,9 +260,16 @@ func (s *Service) disableTX(stopHunt bool) {
 		return
 	}
 	if c != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		_, _ = cmd(ctx, c, fmt.Sprintf("stream remove 0x%08X", t.streamID))
-		cancel()
+		// Moving TX to another slice keeps the DAX TX stream: EnableTX reuses
+		// it (the radio transmits from one stream per client).
+		if stopHunt {
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			_, _ = cmd(ctx, c, fmt.Sprintf("stream remove 0x%08X", t.streamID))
+			cancel()
+			s.mu.Lock()
+			delete(s.daxTX, t.streamID) // gone, even before the radio's status
+			s.mu.Unlock()
+		}
 		s.restoreTXDax(c, t.prevDax)
 		s.restoreTXFilter(c, t)
 		s.restoreXIT(c, t)
