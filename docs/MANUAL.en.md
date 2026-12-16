@@ -70,7 +70,7 @@ To run the wizard again, choose **Settings ▾ → Setup wizard**.
 **Do this once in the radio (SmartSDR):**
 
 - Set the slices to **DIGU**. OctoDeck also does this when it changes bands.
-- Set the TX power.
+- Set the TX power, in SmartSDR or in OctoDeck under **Power**.
 - Close other programs that use DAX TX, such as SmartSDR DAX, WSJT-X or JTDX (see [Troubleshooting](#15-troubleshooting)).
 
 ## 3. The main window
@@ -108,7 +108,13 @@ Most controls show a **help text** when you rest the mouse on them.
 | **Free** | Finds a free frequency in the TX slice's occupied spectrum. |
 | **Hold** | Keeps the TX frequency fixed (see [section 5](#5-tx-frequency-hold-and-fake-split)). |
 | **Period** | 1st (even) or 2nd (odd) period. When you answer a station, OctoDeck picks the opposite period automatically. |
-| **Level** | TX audio level. At 100 %, the radio transmits with the power set in SmartSDR. |
+| **Level** | TX audio level. At 100 %, the radio transmits with the power set under **Power**. |
+| **Power** | The radio's TX power in % for the current band. This is the same setting as in SmartSDR. |
+| **Tune** (number) | Power for Tune in %. |
+| **Tune** (button) | Switches a carrier for tuning on and off. A running transmission is stopped first. Tune switches off by itself after 20 s. |
+| **ATU** | Click: the built-in ATU tunes. Right-click: bypass the ATU. The state is shown next to it, for example "ATU ok". |
+| **W · SWR · PA** | Forward power, SWR and PA temperature as measured by the radio. If the SWR stays above 3.0 for more than 1 s while transmitting, OctoDeck stops the transmission and reports it in the radio log. This stop does not apply to Tune, so the ATU can tune. |
+| **TX ready / blocked** | State of the radio's TX interlock. "TX blocked" gives the reason, for example a frequency outside the band. |
 | Message field + **Send** | Sends a free message without the auto-sequence, in every one of your periods, until you press HALT. |
 | **HALT** (or **Esc**) | Stops any transmission at once and stops the auto-sequence. |
 | **Answer to** | Decides who in the queue is worked next: the first caller, the farthest or the strongest. |
@@ -125,7 +131,7 @@ Each slice of the radio has its own panel:
 
 **Header:**
 
-- Shows the frequency, the mode and the antenna.
+- Shows the frequency, the mode and the antenna. **Click the mode and antenna** to open a menu for the RX antenna, TX antenna, AGC and preamp or attenuator.
 - Filters: **CQ/73** shows only CQ and 73 messages. **LoTW** shows only LoTW users.
 - **Band** tunes the slice to the FT8/FT4 frequency or to a DXpedition frequency. On every band change, also one made in SmartSDR, OctoDeck clears the slice's decode list and band strip.
 - **FT8/FT4** switches the mode.

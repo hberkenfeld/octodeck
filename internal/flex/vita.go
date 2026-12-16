@@ -15,6 +15,9 @@ const (
 	ClassDAXReduced = 0x0123
 	// ClassIFNarrow is audio at 48 kHz, 32-bit big-endian float stereo.
 	ClassIFNarrow = 0x03E3
+	// ClassMeter carries meter values: pairs of uint16 meter ID and int16
+	// raw value (FlexLib VitaMeterPacket).
+	ClassMeter = 0x8002
 )
 
 // VitaPacket is a parsed VITA-49 packet.
@@ -133,4 +136,25 @@ func BuildDAXTXPacket(dst []byte, streamID uint32, count uint8, samples []float3
 		dst = binary.BigEndian.AppendUint16(dst, uint16(int16(v*32767)))
 	}
 	return dst
+}
+
+// MeterValue is one value of a meter packet.
+type MeterValue struct {
+	ID  uint16
+	Raw int16
+}
+
+// MeterValues returns the values of a meter packet (ClassMeter); ok is
+// false for other packets.
+func (p VitaPacket) MeterValues(dst []MeterValue) (out []MeterValue, ok bool) {
+	if !p.HasClass || p.PacketClass != ClassMeter {
+		return dst, false
+	}
+	for i := 0; i+4 <= len(p.Payload); i += 4 {
+		dst = append(dst, MeterValue{
+			ID:  binary.BigEndian.Uint16(p.Payload[i:]),
+			Raw: int16(binary.BigEndian.Uint16(p.Payload[i+2:])),
+		})
+	}
+	return dst, true
 }

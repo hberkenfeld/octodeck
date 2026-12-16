@@ -406,3 +406,19 @@ p.reserve { min-height: 1.3em; margin: .2rem 0; }
 .menu-items .menu-modes { display: flex; gap: .25rem; padding: .2rem; border-bottom: 1px solid var(--border); }
 .menu-items .menu-modes button { flex: 1; text-align: center; border-color: var(--border); }
 .menu-items .menu-modes button.on { background: var(--accent); color: var(--bg); }
+
+/* Rig row (TX bar): fixed widths so changing values never move the row. */
+.rig-row { margin-top: .4rem; min-height: 2.1rem; }
+.rig-num { display: inline-block; min-width: 4.5ch; text-align: right; }
+#rig-tunepower { width: 4.5em; }
+.rig-atu { display: inline-block; min-width: 13ch; text-align: center; }
+.rig-meters { display: inline-block; min-width: 27ch; font-size: .8rem; color: var(--muted); }
+.rig-meters.warn { color: var(--err); }
+.rig-interlock { display: inline-block; min-width: 16ch; text-align: center; }
+.rig-interlock.blocked { color: var(--err); border-color: var(--err); }
+.rig-interlock.sending { color: var(--bg); background: var(--err); border-color: var(--err); }
+#btn-tune.on { background: var(--err); color: var(--bg); border-color: var(--err); }
+.slice-mode { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.slice:not(.active) .slice-mode { cursor: default; text-decoration: none; }
+.menu-items .menu-head { padding: .3rem .6rem .1rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-top: 1px solid var(--border); }
+.menu-items .menu-head:first-child { border-top: 0; }
