@@ -5,6 +5,8 @@
 OctoDeck ist ein FT8/FT4-Programm für FlexRadio-Transceiver (FLEX-6000/8000). Es spricht direkt mit dem Radio über das Netzwerk. DAX-Treiber, virtuelle Audiokabel oder CAT-Brücken braucht es nicht.
 
 - **Bis zu acht Slices gleichzeitig dekodieren** – ohne weitere Zusatzprogramme. Wie viele Slices es sind, hängt vom Radio ab (FLEX-6700: acht). Jede Slice hat ihren eigenen Mode: FT8 und FT4 lassen sich mischen, ebenso normales FT8 auf einer Slice und Fox/Hound für eine DXpedition auf einer anderen.
+- **Mit oder ohne SmartSDR:** Läuft kein SmartSDR oder Maestro, steuert OctoDeck das Radio selbst. Es öffnet Slices und stellt Antennen, AGC, Vorverstärker, Leistung, Tune und ATU ein. Leistung, SWR und ALC zeigt es als LED-Balken an, siehe [Kapitel 2](#2-erster-start-und-einrichtungsassistent) und [Kapitel 3](#3-das-hauptfenster).
+- **Power Genius XL:** Meldet das Radio eine PGXL, zeigt OctoDeck sie mit Operate/Standby und eigenen Messwerten an.
 - **Loggen** primär direkt in **Wavelog**. Daneben schreibt OctoDeck immer ein eigenes ADIF-Log und kann jedes QSO per **UDP** an andere Logger senden (N1MM+, DXLog, WSJT-X-Format, ADIF), siehe [Kapitel 10](#10-logbuch-wavelog-und-adif).
 
 ![Hauptfenster](img/de-main.png)
@@ -55,7 +57,7 @@ Beim Start erscheint kurz das Startbild mit Version und Kontakt. Beim allererste
 2. **Station:** Rufzeichen und Locator (4 oder 6 Stellen).
 3. **Radio:** **Radio suchen** horcht 3 Sekunden auf die Ankündigungen der FlexRadios im lokalen Netz. Ein gefundenes Radio wird übernommen. Ist das Radio nur über VPN, ZeroTier oder Routing erreichbar, trägst du die IP-Adresse von Hand ein.
 4. **Wavelog (optional):** URL, API-Key und Station-ID, mit Test-Button. Ohne Wavelog lässt du die Felder leer.
-5. **Fertig:** Speichern und auf Wunsch gleich verbinden.
+5. **Fertig:** Schalter für den Datenschutz: PSK-Reporter-Upload, Livefeed und Update-Prüfung. Daneben steht ein Link zur [Datenschutzerklärung](../PRIVACY.md). Dann speichern und auf Wunsch gleich verbinden.
 
 Den Assistenten startest du jederzeit wieder über **Einstellungen ▾ → Einrichtungsassistent**.
 
@@ -65,7 +67,7 @@ Den Assistenten startest du jederzeit wieder über **Einstellungen ▾ → Einri
 - **Wird SmartSDR oder Maestro geschlossen**, verbindet sich OctoDeck nach 3 Sekunden neu und arbeitet eigenständig weiter.
 - **Wird SmartSDR später gestartet**, laufen beide nebeneinander, sofern das Radio zwei Bedienprogramme zulässt (Multi-Flex).
 
-**Im Radio (SmartSDR) einmalig:**
+**Vor dem ersten Senden:**
 - Die Slices auf **DIGU** stellen. OctoDeck macht das beim Bandwechsel selbst.
 - Die Sendeleistung festlegen, in SmartSDR oder in OctoDeck unter **Leistung**.
 - Andere Programme mit DAX TX schließen, also SmartSDR DAX, WSJT-X oder JTDX (siehe [Fehlersuche](#15-fehlersuche)).

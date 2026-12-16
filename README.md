@@ -2,11 +2,11 @@
 
 # OctoDeck
 
-**Cross-platform FT8/FT4 client for FlexRadio – native SmartSDR API, multi-slice decoding and direct Wavelog logging. No DAX, no virtual audio cables.**
+**Cross-platform FT8/FT4 client for FlexRadio – native SmartSDR API, runs with or without SmartSDR, multi-slice decoding, radio and PGXL control, direct Wavelog logging. No DAX, no virtual audio cables.**
 
 📖 **User manual:** [Deutsch](docs/MANUAL.de.md) · [English](docs/MANUAL.en.md)
 
-> ⚠️ **Status:** Early version (0.1) – in use on air at DA2E, expect rough edges.
+> ⚠️ **Status:** Beta (0.2) – in use on air at DA2E, expect rough edges. Feedback only as [GitHub issues](https://github.com/hberkenfeld/octodeck/issues).
 
 ---
 
@@ -26,8 +26,8 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Multi-slice decoding (up to 8 slices on a FLEX-6700) | ✅ |
 | Standalone: without SmartSDR/Maestro OctoDeck registers as the radio's GUI client, reopens its last slices and decodes them (SmartSDR v3+; first time: 20 m FT8). Goes standalone when SmartSDR is closed | ✅ first version |
 | Power Genius XL (via the radio): Operate/Standby, state, LED bars for output power and SWR, drive, temperature, current; shown only when present | ✅ first version, untested with a real PGXL |
-| Radio controls for FT8/FT4: TX power, tune power, Tune (auto-off), ATU, RX/TX antenna, AGC, preamp; meters (power, SWR, PA temperature), TX interlock state; SWR stop | ✅ first version |
-| Open and close slices from OctoDeck (`+ Slice`: band + FT8/FT4, DIGU, decoding starts at once; ✕ closes) | ✅ |
+| Radio controls for FT8/FT4: TX slice (menu or click on the slice letter), TX power, tune power, Tune (auto-off), ATU, RX/TX antenna, AGC, preamp; LED bar meters (power, SWR, ALC) and PA temperature, TX interlock state; SWR stop | ✅ first version |
+| Open and close slices from OctoDeck (`+ Slice`: band + FT8/FT4, DIGU, own panadapter so each slice can use its own RX antenna, decoding starts at once; ✕ closes) | ✅ |
 | Special event / club calls: separate operator call, logged as ADIF `OPERATOR` next to `STATION_CALLSIGN` (Wavelog, own log, UDP) | ✅ |
 | MSHV-style special messages (FT8): `K1ABC RR73; W9XYZ <ME> -12` ends a QSO and starts the next queued caller in one transmission (default on) | ✅ |
 | Several radios: one window per radio with `--profile NAME` (own settings, log and caches per profile; see the manual, chapter 16) | ✅ |
