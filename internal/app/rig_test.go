@@ -158,3 +158,36 @@ func TestSWRTripAmp(t *testing.T) {
 		t.Fatal("no trip on amplifier SWR")
 	}
 }
+
+func TestTunerGeniusXL(t *testing.T) {
+	s := &Service{}
+	s.resetRadioLocked()
+	s.applyRigStatusLocked("amplifier 0x22222222 model=TunerGeniusXL ip=10.0.0.9 serial_num=99 ant=ANT1,ANT2")
+	s.applyRigStatusLocked("atu 0x22222222 operate=1 bypass=0 tuning=1 relayC1=12 relayL=40 relayC2=7 antA=2")
+	st := s.RigState()
+	tu := st.Tuner
+	if !tu.Present || !tu.Operate || tu.Bypass || !tu.Tuning || tu.RelayC1 != 12 || tu.RelayL != 40 || tu.RelayC2 != 7 || tu.AntA != 2 {
+		t.Fatalf("%+v", tu)
+	}
+	if st.Amp.Present {
+		t.Fatal("tuner shown as amplifier")
+	}
+	// The radio's own ATU status still goes to the ATU fields.
+	s.applyRigStatusLocked("atu status=TUNE_BYPASS atu_enabled=0")
+	if st := s.RigState(); st.ATUStatus != "TUNE_BYPASS" || !st.Tuner.Present {
+		t.Fatalf("%+v", st)
+	}
+	s.meters.applyMeterStatus("meter 50.src=AMP#50.num=0x22222222#50.nam=FWD#50.unit=dBm#51.src=AMP#51.num=0x22222222#51.nam=RL#51.unit=dB")
+	s.meters.update([]flex.MeterValue{{ID: 50, Raw: 50 * 128}, {ID: 51, Raw: 20 * 128}}, time.Now())
+	tu = s.RigState().Tuner
+	if !tu.Meters || math.Abs(tu.FwdW-100) > 0.5 || math.Abs(tu.SWR-1.22) > 0.01 {
+		t.Fatalf("%+v", tu)
+	}
+	// "atu <handle>" alone (no amplifier line first) makes a tuner too.
+	s2 := &Service{}
+	s2.resetRadioLocked()
+	s2.applyRigStatusLocked("atu 0x33333333 operate=0 bypass=1 tuning=0")
+	if tu := s2.RigState().Tuner; !tu.Present || tu.Operate || !tu.Bypass {
+		t.Fatalf("%+v", tu)
+	}
+}

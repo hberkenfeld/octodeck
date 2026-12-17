@@ -448,3 +448,6 @@ p.reserve { min-height: 1.3em; margin: .2rem 0; }
 #btn-amp-standby.on { background: var(--warn); color: var(--bg); border-color: var(--warn); }
 .amp-w { min-width: 7ch; }
 .amp-info { min-width: 24ch; }
+#btn-tgxl-operate.on { background: var(--ok); color: var(--bg); border-color: var(--ok); }
+#btn-tgxl-standby.on, #btn-tgxl-bypass.on { background: var(--warn); color: var(--bg); border-color: var(--warn); }
+#btn-tgxl-tune.on { background: var(--err); color: var(--bg); border-color: var(--err); }
