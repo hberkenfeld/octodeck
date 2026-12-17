@@ -40,6 +40,33 @@ func (c *Client) StartUDP(ctx context.Context, handle func(p VitaPacket)) error 
 	c.udp, c.udpDest = conn, dest
 	c.mu.Unlock()
 
+	// The radio sends its VITA streams from UDP port 4993 to the address of
+	// the TCP connection. A firewall or VPN/NAT gateway (e.g. ZeroTier
+	// routing) drops that unsolicited inbound UDP while TCP works. A byte to
+	// the radio's command port (registration) and one every 5 s to the
+	// radio's sending port keep the return path open (as AetherSDR does).
+	keepalive := func(port int) {
+		if a, err := net.ResolveUDPAddr("udp", net.JoinHostPort(host, fmt.Sprint(port))); err == nil {
+			_, _ = conn.WriteToUDP([]byte{0}, a)
+		}
+	}
+	keepalive(CommandPort)
+	keepalive(VitaSourcePort)
+	go func() {
+		t := time.NewTicker(udpKeepaliveEvery)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-c.Done():
+				return
+			case <-t.C:
+				keepalive(VitaSourcePort)
+			}
+		}
+	}()
+
 	go func() {
 		select {
 		case <-ctx.Done():
@@ -55,6 +82,7 @@ func (c *Client) StartUDP(ctx context.Context, handle func(p VitaPacket)) error 
 				return
 			}
 			if p, err := ParseVita(buf[:n]); err == nil {
+				c.udpRx.Add(1)
 				handle(p)
 			}
 		}
@@ -64,6 +92,17 @@ func (c *Client) StartUDP(ctx context.Context, handle func(p VitaPacket)) error 
 
 // VitaPort is the radio's UDP port for VITA-49 streams.
 const VitaPort = 4991
+
+const (
+	// CommandPort is the radio's TCP/UDP command port.
+	CommandPort = 4992
+	// VitaSourcePort is the port the radio sends its VITA streams from.
+	VitaSourcePort    = 4993
+	udpKeepaliveEvery = 5 * time.Second
+)
+
+// UDPReceived returns the number of VITA packets received so far.
+func (c *Client) UDPReceived() uint64 { return c.udpRx.Load() }
 
 // SendVita sends a VITA-49 packet to the radio from the socket opened by
 // StartUDP.
@@ -76,4 +115,10 @@ func (c *Client) SendVita(pkt []byte) error {
 	}
 	_, err := conn.WriteToUDP(pkt, dest)
 	return err
+}
+
+// RemoteHost returns the radio's address of the TCP connection.
+func (c *Client) RemoteHost() string {
+	host, _, _ := net.SplitHostPort(c.conn.RemoteAddr().String())
+	return host
 }

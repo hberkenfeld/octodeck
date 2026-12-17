@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -43,6 +44,7 @@ type Client struct {
 
 	udp     *net.UDPConn // set by StartUDP, guarded by mu
 	udpDest *net.UDPAddr
+	udpRx   atomic.Uint64 // VITA packets received
 }
 
 // Dial connects to the radio at addr ("host" or "host:port") and waits for
