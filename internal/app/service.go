@@ -330,6 +330,7 @@ func (s *Service) Connect() error {
 	go s.forwardStatus(c, host)
 	// Without SmartSDR/Maestro OctoDeck becomes the GUI client itself.
 	go s.afterConnect(c, host)
+	go s.checkUDP(c)
 	return nil
 }
 
@@ -470,4 +471,16 @@ func (s *Service) DiscoverRadios() ([]flex.FoundRadio, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
 	return flex.Discover(ctx, 3*time.Second)
+}
+
+// checkUDP warns when no VITA packet (meters, audio) has arrived 15 s after
+// connecting: TCP works, but UDP from the radio is blocked (firewall, VPN
+// or NAT gateway). Then nothing is decoded and no meters move.
+func (s *Service) checkUDP(c *flex.Client) {
+	if !s.sleepConn(c, 15*time.Second) {
+		return
+	}
+	if c.UDPReceived() == 0 {
+		s.logf("No UDP data from the radio (VITA from %s port 4993): nothing can be decoded. A firewall or VPN/NAT gateway between PC and radio drops UDP – allow UDP from the radio to this PC, or route the VPN without NAT.", c.RemoteHost())
+	}
 }
