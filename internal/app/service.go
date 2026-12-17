@@ -424,6 +424,7 @@ func (s *Service) resetRadioLocked() {
 	s.meters.defs = map[uint16]meterDef{}
 	s.meters.fwdW, s.meters.swr, s.meters.seen = 0, 0, false
 	s.meters.ampHandle, s.meters.ampSeen = "", false
+	s.meters.tunHandle, s.meters.tunSeen = "", false
 	s.meters.mu.Unlock()
 	if s.persistT != nil {
 		s.persistT.Stop() // the slices are gone, not stopped by the user

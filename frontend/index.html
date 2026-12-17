@@ -124,6 +124,20 @@
         <span id="amp-info" class="mono led-pa amp-info">DRV — W · — °C · — A</span>
       </span>
     </div>
+    <!-- Tuner Genius XL: only when the radio reports one. -->
+    <div class="txrow amp-row" id="tgxl-row" hidden>
+      <span class="amp-title">TGXL</span>
+      <button id="btn-tgxl-operate" data-i18n="amp.operate" data-i18n-title="tip.tgxlOperate"></button>
+      <button id="btn-tgxl-standby" data-i18n="amp.standby" data-i18n-title="tip.tgxlStandby"></button>
+      <button id="btn-tgxl-bypass" data-i18n="tgxl.bypass" data-i18n-title="tip.tgxlBypass"></button>
+      <button id="btn-tgxl-tune" data-i18n="tgxl.autotune" data-i18n-title="tip.tgxlAutotune"></button>
+      <span id="tgxl-state" class="chip amp-state">—</span>
+      <span class="leds" data-i18n-title="tip.tgxlMeters">
+        <span class="led-meter" id="led-tpwr"><span class="led-lbl">PWR</span><span class="led-bar"></span><span class="led-val mono">— W</span></span>
+        <span class="led-meter" id="led-tswr"><span class="led-lbl">SWR</span><span class="led-bar"></span><span class="led-val mono">—</span></span>
+        <span id="tgxl-info" class="mono led-pa amp-info">C1 — · L — · C2 —</span>
+      </span>
+    </div>
     <div class="txrow queue-row">
       <label data-i18n-title="tip.answerRule"><span data-i18n="queue.rule"></span>
         <select id="answer-rule">

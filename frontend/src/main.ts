@@ -295,12 +295,17 @@ type AmpState = {
   present: boolean; model: string; state: string; operate: boolean; meters: boolean;
   fwdW: number; swr: number; driveW: number; tempC: number; currentA: number;
 };
+type TunerState = {
+  present: boolean; operate: boolean; bypass: boolean; tuning: boolean; meters: boolean;
+  fwdW: number; swr: number; relayC1: number; relayL: number; relayC2: number; antA: number;
+};
 type RigState = {
   rfPower: number; tunePower: number; tune: boolean;
   atu: boolean; atuStatus: string; atuEnabled: boolean;
   interlock: string; txAllowed: boolean; reason: string;
   meters: boolean; fwdW: number; swr: number; paTempC: number; alc: number; hasALC: boolean;
   amp?: AmpState;
+  tuner?: TunerState;
 };
 
 const rigPower = $<HTMLInputElement>("rig-power");
@@ -322,6 +327,7 @@ function showRig(st: RigState) {
   btnATU.disabled = !connected || !st.atu;
   showLEDs(st);
   showAmp(st.amp);
+  showTuner(st.tuner);
   const il = $("rig-interlock");
   const sending = st.interlock === "TRANSMITTING" || st.interlock === "TUNE";
   il.textContent = !st.interlock ? "—" : sending ? t("rig.sending")
@@ -448,6 +454,36 @@ $("btn-amp-standby").addEventListener("click", async () => {
   try { await Service.SetAmpOperate(false); } catch (err) { appendLog(`${t("error")} (PGXL): ${err}`); }
 });
 
+// Tuner Genius XL: own row, only while the radio reports one.
+const ledTPWR = makeLED("led-tpwr", (i) => (i >= 18 ? "y" : ""));
+const ledTSWR = makeLED("led-tswr", (i) => (i >= 10 ? "r" : i >= 5 ? "y" : ""));
+let tunerScale = 100;
+let tunerState: TunerState | undefined;
+function showTuner(tu?: TunerState) {
+  tunerState = tu;
+  $("tgxl-row").hidden = !tu?.present;
+  if (!tu?.present) return;
+  const st = $("tgxl-state");
+  st.textContent = tu.tuning ? t("tgxl.tuning") : [tu.operate ? "OPERATE" : "STANDBY", tu.bypass ? "BYPASS" : ""].filter(Boolean).join(" · ");
+  st.classList.toggle("op", tu.operate && !tu.bypass && !tu.tuning);
+  st.classList.toggle("tx", tu.tuning);
+  $("btn-tgxl-operate").classList.toggle("on", tu.operate);
+  $("btn-tgxl-standby").classList.toggle("on", !tu.operate);
+  $("btn-tgxl-bypass").classList.toggle("on", tu.bypass);
+  $("btn-tgxl-tune").classList.toggle("on", tu.tuning);
+  $("tgxl-info").textContent = `C1 ${tu.relayC1} · L ${tu.relayL} · C2 ${tu.relayC2}${tu.antA ? ` · ANT ${tu.antA}` : ""}`;
+  if (!tu.meters) { setLED(ledTPWR, 0, "— W"); setLED(ledTSWR, 0, "—"); return; }
+  tunerScale = Math.max(tu.fwdW > 100 ? Math.ceil(tu.fwdW / 500) * 500 : 100, tunerScale);
+  setLED(ledTPWR, tu.fwdW / tunerScale, `${tu.fwdW.toFixed(0)} W`);
+  const swr = tu.fwdW > 1 && tu.swr >= 1 ? tu.swr : 0;
+  setLED(ledTSWR, swr ? (swr - 1) / 2 : 0, swr ? swr.toFixed(1) : "—", swr >= 2.5);
+}
+const tgxlCall = (fn: () => Promise<unknown>) => fn().catch((err) => appendLog(`${t("error")} (TGXL): ${err}`));
+$("btn-tgxl-operate").addEventListener("click", () => tgxlCall(() => Service.SetTunerOperate(true)));
+$("btn-tgxl-standby").addEventListener("click", () => tgxlCall(() => Service.SetTunerOperate(false)));
+$("btn-tgxl-bypass").addEventListener("click", () => tgxlCall(() => Service.SetTunerBypass(!tunerState?.bypass)));
+$("btn-tgxl-tune").addEventListener("click", () => tgxlCall(() => Service.TunerAutotune()));
+
 function resetLEDs() {
   pwrScale = 100;
   for (const l of [ledPWR, ledSWR, ledALC]) { l.peak = 0; setLED(l, 0, "—"); }
@@ -464,6 +500,7 @@ function enableRig(on: boolean) {
     $("rig-atu").textContent = "—";
     resetLEDs();
     showAmp(undefined);
+    showTuner(undefined);
     $("rig-interlock").textContent = "—";
     btnTune.classList.remove("on");
   } else {

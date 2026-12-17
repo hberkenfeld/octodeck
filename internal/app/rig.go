@@ -36,7 +36,8 @@ type RigState struct {
 	TXAllowed bool   `json:"txAllowed"`
 	Reason    string `json:"reason"` // why TX is not allowed
 
-	Amp AmpState `json:"amp"` // power amplifier (PGXL), if the radio reports one
+	Amp   AmpState   `json:"amp"`   // power amplifier (PGXL), if the radio reports one
+	Tuner TunerState `json:"tuner"` // Tuner Genius XL, if the radio reports one
 
 	Meters  bool    `json:"meters"` // meter values arrive
 	FwdW    float64 `json:"fwdW"`
@@ -58,6 +59,21 @@ type AmpState struct {
 	DriveW   float64 `json:"driveW"`
 	TempC    float64 `json:"tempC"`
 	CurrentA float64 `json:"currentA"`
+}
+
+// TunerState is a Tuner Genius XL the radio reports.
+type TunerState struct {
+	Present bool    `json:"present"`
+	Operate bool    `json:"operate"`
+	Bypass  bool    `json:"bypass"`
+	Tuning  bool    `json:"tuning"`
+	Meters  bool    `json:"meters"`
+	FwdW    float64 `json:"fwdW"`
+	SWR     float64 `json:"swr"`
+	RelayC1 int     `json:"relayC1"`
+	RelayL  int     `json:"relayL"`
+	RelayC2 int     `json:"relayC2"`
+	AntA    int     `json:"antA"` // 3-way antenna of port A (0 = none)
 }
 
 // meterDef is a meter of the radio ("meter" status). num is the source
@@ -84,6 +100,11 @@ type meterTable struct {
 	ampDrvW   float64
 	ampTemp   float64
 	ampCur    float64
+	// Tuner Genius XL meters (FWD, RL), matched by the tuner's handle.
+	tunHandle string
+	tunSeen   bool
+	tunFwdW   float64
+	tunSWR    float64
 	seen      bool
 	swrHigh   time.Time // first sample of a high SWR in a row, zero = none
 	emitted   time.Time
@@ -176,8 +197,11 @@ func (m *meterTable) update(vals []flex.MeterValue, now time.Time) bool {
 		if d.src == "AMP" {
 			// Only the power amplifier's meters; the tuner (TGXL) reports
 			// FWD and RL too.
-			if m.ampHandle != "" && handleKey(d.num) == m.ampHandle {
+			switch h := handleKey(d.num); {
+			case m.ampHandle != "" && h == m.ampHandle:
 				m.applyAmpMeter(d, x)
+			case m.tunHandle != "" && h == m.tunHandle:
+				m.applyTunerMeter(d, x)
 			}
 			continue
 		}
@@ -232,6 +256,20 @@ func (m *meterTable) applyAmpMeter(d meterDef, x float64) {
 		return
 	}
 	m.ampSeen = true
+}
+
+// applyTunerMeter stores a Tuner Genius XL meter value (FWD dBm, RL dB).
+// m.mu must be held.
+func (m *meterTable) applyTunerMeter(d meterDef, x float64) {
+	switch d.name {
+	case "FWD":
+		m.tunFwdW = dBmToWatts(x)
+	case "RL":
+		m.tunSWR = returnLossToSWR(x)
+	default:
+		return
+	}
+	m.tunSeen = true
 }
 
 // returnLossToSWR converts a return loss in dB to SWR.
@@ -315,6 +353,11 @@ func (s *Service) RigState() RigState {
 		TXAllowed:  s.interlock["tx_allowed"] == "1",
 		Reason:     s.interlock["reason"],
 	}
+	if h, t := s.tunerLocked(); h != "" {
+		st.Tuner = TunerState{Present: true, Operate: t["operate"] == "1", Bypass: t["bypass"] == "1",
+			Tuning: t["tuning"] == "1", RelayC1: atoiDef(t["relayC1"], 0), RelayL: atoiDef(t["relayL"], 0),
+			RelayC2: atoiDef(t["relayC2"], 0), AntA: atoiDef(t["antA"], 0)}
+	}
 	if h, a := s.ampLocked(); h != "" {
 		st.Amp = AmpState{Present: true, Model: a["model"], State: strings.ToUpper(a["state"])}
 		st.Amp.Operate = ampOperating(st.Amp.State)
@@ -328,6 +371,11 @@ func (s *Service) RigState() RigState {
 	st.PATempC = m.paTemp
 	st.ALC = m.alc
 	st.HasALC = m.hasALC
+	if st.Tuner.Present {
+		st.Tuner.Meters = m.tunSeen
+		st.Tuner.FwdW = m.tunFwdW
+		st.Tuner.SWR = m.tunSWR
+	}
 	if st.Amp.Present {
 		st.Amp.Meters = m.ampSeen
 		st.Amp.FwdW = m.ampFwdW
@@ -363,6 +411,22 @@ func (s *Service) applyRigStatusLocked(body string) bool {
 		return false
 	}
 	switch {
+	case obj[0] == "atu" && len(obj) >= 2:
+		// A Tuner Genius XL also reports as "atu <handle> …".
+		h := handleKey(obj[1])
+		if h == "00000000" {
+			return false
+		}
+		a := s.amps[h]
+		if a == nil {
+			a = map[string]string{"model": "TunerGeniusXL"}
+			s.amps[h] = a
+		}
+		for k, v := range kv {
+			a[k] = v
+		}
+		s.syncPeripheralMetersLocked()
+		return true
 	case obj[0] == "atu" && len(obj) == 1:
 		for k, v := range kv {
 			s.atu[k] = v
@@ -389,13 +453,7 @@ func (s *Service) applyRigStatusLocked(body string) bool {
 				a[k] = v
 			}
 		}
-		amp, _ := s.ampLocked()
-		s.meters.mu.Lock()
-		if s.meters.ampHandle != amp {
-			s.meters.ampHandle = amp
-			s.meters.ampSeen = false
-		}
-		s.meters.mu.Unlock()
+		s.syncPeripheralMetersLocked()
 		return true
 	case obj[0] == "display" && len(obj) >= 3 && obj[1] == "waterfall":
 		w := s.waterfalls[obj[2]]
@@ -663,4 +721,69 @@ func (s *Service) SetAmpOperate(on bool) error {
 		return errors.New("no amplifier")
 	}
 	return s.rigCmd(fmt.Sprintf("amplifier set 0x%s operate=%d", h, boolInt(on)))
+}
+
+// syncPeripheralMetersLocked tells the meter table which handles belong to
+// the amplifier and the tuner. s.mu must be held.
+func (s *Service) syncPeripheralMetersLocked() {
+	amp, _ := s.ampLocked()
+	tun, _ := s.tunerLocked()
+	s.meters.mu.Lock()
+	if s.meters.ampHandle != amp {
+		s.meters.ampHandle = amp
+		s.meters.ampSeen = false
+	}
+	if s.meters.tunHandle != tun {
+		s.meters.tunHandle = tun
+		s.meters.tunSeen = false
+	}
+	s.meters.mu.Unlock()
+}
+
+// tunerLocked returns the handle (normalized) and status of the Tuner
+// Genius XL. s.mu must be held.
+func (s *Service) tunerLocked() (string, map[string]string) {
+	best := ""
+	for h, a := range s.amps {
+		if !strings.EqualFold(a["model"], "TunerGeniusXL") {
+			continue
+		}
+		if best == "" || h < best {
+			best = h
+		}
+	}
+	if best == "" {
+		return "", nil
+	}
+	return best, s.amps[best]
+}
+
+func (s *Service) tunerCmd(format string, args ...any) error {
+	s.mu.Lock()
+	h, _ := s.tunerLocked()
+	s.mu.Unlock()
+	if h == "" {
+		return errors.New("no Tuner Genius XL")
+	}
+	return s.rigCmd(fmt.Sprintf(format, append([]any{"0x" + h}, args...)...))
+}
+
+// SetTunerOperate switches the Tuner Genius XL between operate and standby
+// (relayed by the radio).
+func (s *Service) SetTunerOperate(on bool) error {
+	return s.tunerCmd("tgxl set handle=%s mode=%d", boolInt(on))
+}
+
+// SetTunerBypass puts the Tuner Genius XL in or out of bypass.
+func (s *Service) SetTunerBypass(on bool) error {
+	return s.tunerCmd("tgxl set handle=%s bypass=%d", boolInt(on))
+}
+
+// TunerAutotune starts (or, while tuning, aborts) an autotune of the Tuner
+// Genius XL. It keys the radio itself; OctoDeck's own transmission is
+// stopped first.
+func (s *Service) TunerAutotune() error {
+	s.stopSeq()
+	s.haltTX()
+	return s.tunerCmd("tgxl autotune handle=%s")
 }
