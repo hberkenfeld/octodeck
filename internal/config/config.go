@@ -42,6 +42,9 @@ type Hunt struct {
 	Reasons []string `json:"reasons"`
 	// BlockMin is how long a station is not called again after an attempt.
 	BlockMin int `json:"blockMin"`
+	// Prefer decides between candidates with the same reason: "snr"
+	// (strongest signal, default) or "distance" (farthest station).
+	Prefer string `json:"prefer,omitempty"`
 }
 
 type TX struct {

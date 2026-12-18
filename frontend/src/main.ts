@@ -1783,6 +1783,7 @@ async function openSettings(sec = "station") {
   f.maxSWR.value = String(c.tx.maxSWR ?? 3);
   f.tuneSec.value = String(c.tx.tuneSec ?? 20);
   f.huntBlock.value = String(c.hunt?.blockMin ?? 5);
+  f.huntPrefer.value = c.hunt?.prefer === "distance" ? "distance" : "snr";
   f.queueExpiry.value = String(c.tx.queueExpiryMin ?? 3);
   f.txNarrow.checked = c.tx.narrowFilter;
   f.autoFreeCQ.checked = c.tx.autoFreeCQ;
@@ -1841,6 +1842,7 @@ function readForm() {
     hunt: {
       ...c.hunt,
       blockMin: Math.max(0, parseInt(f.huntBlock.value, 10) || 0),
+      prefer: f.huntPrefer.value === "distance" ? "distance" : "snr",
     },
     tx: { ...c.tx, watchdogMin: Math.max(0, parseInt(f.txWatchdog.value, 10) || 0), levelPct: Number(inTXLevel.value), narrowFilter: f.txNarrow.checked, autoFreeCQ: f.autoFreeCQ.checked, autoFreeAnswer: f.autoFreeAnswer.checked,
       queueExpiryMin: Math.max(0, parseInt(f.queueExpiry.value, 10) || 0), answerRule: selRule.value,

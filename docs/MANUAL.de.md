@@ -215,6 +215,23 @@ Der **Jagdmodus** ruft benötigte Stationen automatisch an, wenn gerade kein QSO
 - **Alle CQ an mich** (Häkchen neben dem Knopf): Der Jagdmodus ruft zusätzlich jede Station, die CQ ruft und noch nicht auf diesem Band und in dieser Betriebsart gearbeitet ist. Benötigte Stationen haben dabei weiter Vorrang.
 - Gerufen werden nur CQs, die dich einschließen: einfaches CQ, CQ mit deinem Kontinent (z. B. CQ EU) und CQ DX von einem anderen Kontinent. Gerichtete CQs an andere, etwa CQ NA aus Europa, CQ WI, CQ POTA oder CQ TEST, ruft der Jagdmodus nie.
 
+**So wählt der Jagdmodus aus:** Er entscheidet einmal pro Durchgang, 300 ms nachdem der erste Slice seine Dekodierungen geliefert hat. So konkurrieren die Stationen aller Slices miteinander. Gerufen wird nur, wenn gerade kein QSO läuft.
+
+In Frage kommt eine Station, wenn alle diese Bedingungen erfüllt sind:
+- Sie ruft CQ und schließt dich dabei ein. Für die Needed-Gründe reicht es auch, dass sie gerade ein QSO mit 73 oder RR73 beendet hat. Für „Alle CQ an mich“ zählen nur CQ-Rufe.
+- Sie ist auf diesem Band und in dieser Betriebsart noch nicht gearbeitet.
+- Sie steht nicht auf der Sperrliste.
+- Sie wurde nicht innerhalb der Sperrzeit schon gerufen.
+- Es ist nicht dein eigenes laufendes QSO.
+
+Unter diesen Stationen gilt diese Reihenfolge:
+1. **Nach dem Grund:** neues DXCC, neue CQ-Zone, DXCC neu im Jahr, Zone neu im Jahr, DXCC neu auf dem Band, DXCC neu in der Betriebsart, zuletzt „Alle CQ an mich“.
+2. **Bei gleichem Grund** nach der Einstellung unter Einstellungen → Senden & Automatik → „Jagdmodus: bei gleichem Grund zuerst“:
+   - **stärkstes Signal** (Standard): der höchste Rapport (SNR).
+   - **größte Entfernung:** die Station, die am weitesten weg ist. OctoDeck berechnet die Entfernung aus dem Locator im CQ, ohne Locator aus der Mitte des Landes. Ist keine Entfernung bekannt, kommt die Station zuletzt, dann entscheidet das Signal.
+
+Gerufen wird die erste Station dieser Reihenfolge. Der TX wechselt dafür bei Bedarf auf ihren Slice.
+
 ## 7. DXpeditionen und Fox/Hound
 
 **Datenquellen:** OctoDeck kennt aktive DXpeditionen aus dem NG3K-Kalender und aus der Datei `data/dxpeditions.json`. Die Datei enthält Frequenzen und die Betriebsart (F/H, SuperFox).
@@ -342,7 +359,7 @@ Die **automatische DT-Korrektur** ist standardmäßig an:
 | Station | Sprache, Rufzeichen (wird gesendet), Operator-Rufzeichen (optional), Locator, Kontinent (automatisch aus dem Rufzeichen) |
 | Radio & Zeit | Adresse des FlexRadio, NTP-Server, Uhr prüfen, DT-Korrektur |
 | Logger | Wavelog (URL, API-Key, Station-ID, Test), UDP-Ziele, Wavelog-Stationen und Jahr für „schon gearbeitet“, nur bestätigte QSOs, PSK Reporter |
-| Senden & Automatik | Schmaler TX-Filter, freie Frequenz bei CQ und beim Anrufen, Fake-Split, Verfallszeit der Warteschlange, Sperrzeit im Jagdmodus |
+| Senden & Automatik | Schmaler TX-Filter, freie Frequenz bei CQ und beim Anrufen, Fake-Split, Verfallszeit der Warteschlange, Sperrzeit im Jagdmodus, Jagdmodus-Auswahl bei gleichem Grund (Signal oder Entfernung) |
 | Watchdog & Sicherheit | TX-Watchdog (Minuten ohne Änderung der Nachricht), SWR-Grenze (Standard 3,0; 0 = aus), Tune-Abschaltung (Standard 20 s; 0 = nie) |
 | Alarme | siehe [Abschnitt 9](#9-alarme-sperrliste-lotw) |
 | Sperrliste | ein Eintrag je Zeile |

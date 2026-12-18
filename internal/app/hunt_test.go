@@ -2,6 +2,7 @@ package app
 
 import (
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -211,5 +212,32 @@ func TestCQForMe(t *testing.T) {
 		if got := cqForMe(c.msg, c.from, c.my, c.their); got != c.want {
 			t.Errorf("%q: got %v, want %v", c.msg, got, c.want)
 		}
+	}
+}
+
+func TestSortHuntCands(t *testing.T) {
+	mk := func(call string, rank int, snr int, dist float64) huntCand {
+		return huntCand{d: decoder.Decode{Message: "CQ " + call + " FN42", SNR: snr}, rank: rank, distKm: dist}
+	}
+	base := []huntCand{
+		mk("NEAR", 4, 10, 800), mk("FAR", 4, -15, 9000), mk("NODIST", 4, 5, -1), mk("NEWDXCC", 0, -20, 300),
+	}
+	order := func(c []huntCand) string {
+		var s []string
+		for _, x := range c {
+			p, _ := qso.Parse(x.d.Message)
+			s = append(s, p.From)
+		}
+		return strings.Join(s, ",")
+	}
+	c := append([]huntCand(nil), base...)
+	sortHuntCands(c, "snr")
+	if got := order(c); got != "NEWDXCC,NEAR,NODIST,FAR" {
+		t.Errorf("snr: %s", got)
+	}
+	c = append([]huntCand(nil), base...)
+	sortHuntCands(c, "distance")
+	if got := order(c); got != "NEWDXCC,FAR,NEAR,NODIST" {
+		t.Errorf("distance: %s", got)
 	}
 }
