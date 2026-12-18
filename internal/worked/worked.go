@@ -18,6 +18,10 @@ const (
 	NewZoneYear = "zoneYear" // CQ zone not worked in the selected year
 	NewDXCCBand = "dxccBand" // entity not worked on this band
 	NewDXCCMode = "dxccMode" // entity not worked in this mode
+	// AnyCQ is no "new" category: the hunting mode answers every CQ that
+	// invites us (plain CQ, CQ <our continent>, CQ DX) from a station not
+	// worked on this band and mode.
+	AnyCQ       = "cq"
 	NewCall     = "call"     // call never worked
 	NewCallBand = "callBand" // call not worked on this band
 )

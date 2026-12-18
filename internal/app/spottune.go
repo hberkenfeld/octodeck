@@ -36,7 +36,40 @@ func (s *Service) spotDial(call string, rfHz int64, mode decoder.Mode) float64 {
 			return f
 		}
 	}
-	return math.Floor((float64(rfHz)-200)/1000) / 1000
+	return ownDialKHz(rfHz) / 1000
+}
+
+// ownDialKHz chooses the dial (kHz) of a station on its own frequency:
+// DXpeditions mostly announce round frequencies, so a full 5 kHz (14090)
+// 200–2500 Hz below the signal wins (signal 14091.3 → 14090); otherwise the
+// full kHz just below the signal.
+func ownDialKHz(rfHz int64) float64 {
+	top := math.Floor((float64(rfHz) - 200) / 1000)
+	for d := top; float64(rfHz)-d*1000 <= 1500; d-- {
+		if math.Mod(d, 5) == 0 {
+			return d
+		}
+	}
+	return top
+}
+
+// StepSlice tunes a slice up or down by steps of 100 Hz (mouse wheel on the
+// frequency); the result lies on the 100 Hz grid.
+func (s *Service) StepSlice(letter string, steps int) (float64, error) {
+	sl, ok := s.sliceByLetter(letter)
+	if !ok {
+		return 0, fmt.Errorf("slice %s not found", letter)
+	}
+	if steps == 0 {
+		return sl.FreqMHz, nil
+	}
+	f := stepFreq(sl.FreqMHz, steps)
+	return f, s.TuneFreq(letter, f)
+}
+
+// stepFreq moves f (MHz) by steps×100 Hz, snapped to the 100 Hz grid.
+func stepFreq(f float64, steps int) float64 {
+	return (math.Round(f*1e4) + float64(steps)) / 1e4
 }
 
 // TuneToSpot tunes a slice to a station that is only known from spots (PSK
