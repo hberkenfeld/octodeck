@@ -146,7 +146,7 @@ func TestOwnDialAndStep(t *testing.T) {
 	for _, c := range []struct {
 		rf   int64
 		want float64
-	}{{14091300, 14090}, {21085600, 21085}, {14093800, 14093}, {7056500, 7055}, {18100900, 18100}} {
+	}{{14091300, 14090}, {21085600, 21085}, {14093800, 14093}, {7056500, 7055}, {10131800, 10131}, {18100900, 18100}} {
 		if got := ownDialKHz(c.rf); got != c.want {
 			t.Errorf("%d Hz: dial %.0f kHz, want %.0f", c.rf, got, c.want)
 		}

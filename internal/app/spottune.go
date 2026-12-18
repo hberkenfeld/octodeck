@@ -45,7 +45,7 @@ func (s *Service) spotDial(call string, rfHz int64, mode decoder.Mode) float64 {
 // full kHz just below the signal.
 func ownDialKHz(rfHz int64) float64 {
 	top := math.Floor((float64(rfHz) - 200) / 1000)
-	for d := top; float64(rfHz)-d*1000 <= 2500; d-- {
+	for d := top; float64(rfHz)-d*1000 <= 1500; d-- {
 		if math.Mod(d, 5) == 0 {
 			return d
 		}
