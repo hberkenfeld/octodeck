@@ -231,6 +231,23 @@ OctoDeck knows what you have worked from Wavelog and from its own log. Without W
 - **All CQ to me** (check box next to the button): the hunting mode also calls every station that calls CQ and is not yet worked on this band and mode. Needed stations still come first.
 - Only CQs that include you are called: plain CQ, CQ with your continent (e.g. CQ EU) and CQ DX from another continent. The hunting mode never calls CQs directed at others, such as CQ NA from Europe, CQ WI, CQ POTA or CQ TEST.
 
+**How the hunting mode chooses:** it decides once per period, 300 ms after the first slice has delivered its decodes, so the stations of all slices compete. It calls only while no QSO is running.
+
+A station is a candidate if all of these hold:
+- It calls CQ and the CQ includes you. For the needed reasons, a station that has just ended a QSO with 73 or RR73 also counts; for "All CQ to me" only CQ calls count.
+- It is not yet worked on this band and mode.
+- It is not on the block list.
+- It was not already called within the block time.
+- It is not your own running QSO.
+
+Among these stations this order applies:
+1. **By reason:** new DXCC, new CQ zone, DXCC new this year, zone new this year, DXCC new on the band, DXCC new in the mode, and "All CQ to me" last.
+2. **With the same reason**, by the setting under Settings → TX & automation → "Hunting: with the same reason, first":
+   - **strongest signal** (default): the highest report (SNR).
+   - **farthest station:** the station farthest away. OctoDeck works out the distance from the grid in the CQ, or from the centre of the country if there is no grid. A station with no known distance comes last, and then the signal decides.
+
+OctoDeck calls the first station in this order and moves TX to its slice if needed.
+
 ## 7. DXpeditions and Fox/Hound
 
 OctoDeck knows active DXpeditions from two sources: the NG3K calendar and the file `data/dxpeditions.json`. The file holds their frequencies and modes (F/H, SuperFox).
@@ -368,7 +385,7 @@ FT8 needs an accurate clock, within about ±1 s. To check the PC clock against a
 | Station | Language, callsign (sent on the air), operator callsign (optional), locator, continent (taken from the callsign automatically) |
 | Radio & time | FlexRadio address, NTP server, clock check, DT correction |
 | Logger | Wavelog (URL, API key, station ID, test), UDP targets, Wavelog stations and year for worked-before, confirmed QSOs only, PSK Reporter |
-| TX & automation | Narrow TX filter, free frequency for CQ and for answers, fake split, queue expiry, hunting-mode block time |
+| TX & automation | Narrow TX filter, free frequency for CQ and for answers, fake split, queue expiry, hunting-mode block time, hunting choice with the same reason (signal or distance) |
 | Watchdog & safety | TX watchdog (minutes without a change of the message), SWR limit (3.0 by default; 0 = off), Tune switch-off (20 s by default; 0 = never) |
 | Alarms | See [section 9](#9-alarms-block-list-lotw) |
 | Block list | One entry per line |

@@ -38,6 +38,7 @@ type huntCand struct {
 	d      decoder.Decode
 	reason string
 	rank   int
+	distKm float64 // -1 = unknown
 }
 
 type huntCtl struct {
@@ -123,6 +124,7 @@ func (s *Service) emitHunt(st HuntState) {
 // all slices' candidates compete.
 func (s *Service) huntOnDecodes(res []decoder.Decode, slot time.Time) {
 	myCont := s.myContinent() // before h.mu: it takes s.mu
+	myLat, myLon, myOK := qso.GridLatLon(s.GetConfig().Station.Grid)
 	h := &s.hunt
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -152,7 +154,7 @@ func (s *Service) huntOnDecodes(res []decoder.Decode, slot time.Time) {
 			best, rank = worked.AnyCQ, huntRank[worked.AnyCQ]
 		}
 		if best != "" {
-			h.cands = append(h.cands, huntCand{d: d, reason: best, rank: rank})
+			h.cands = append(h.cands, huntCand{d: d, reason: best, rank: rank, distKm: s.huntDistance(p, myLat, myLon, myOK)})
 		}
 	}
 	if len(h.cands) > 0 && h.timer == nil {
@@ -202,12 +204,7 @@ func (s *Service) huntDecide() {
 		return
 	}
 	now := s.clock()
-	sort.SliceStable(cands, func(i, j int) bool {
-		if cands[i].rank != cands[j].rank {
-			return cands[i].rank < cands[j].rank
-		}
-		return cands[i].d.SNR > cands[j].d.SNR
-	})
+	sortHuntCands(cands, cfg.Hunt.Prefer)
 	h.mu.Lock()
 	if h.blocked == nil {
 		h.blocked = map[string]time.Time{}
@@ -324,4 +321,39 @@ func (s *Service) continentOf(call string) string {
 		}
 	}
 	return ""
+}
+
+// sortHuntCands orders candidates by reason; within a reason by the
+// strongest signal, or with prefer "distance" by the farthest station
+// (unknown distance last, then signal).
+func sortHuntCands(cands []huntCand, prefer string) {
+	byDist := prefer == "distance"
+	sort.SliceStable(cands, func(i, j int) bool {
+		a, b := cands[i], cands[j]
+		if a.rank != b.rank {
+			return a.rank < b.rank
+		}
+		if byDist && a.distKm != b.distKm {
+			return a.distKm > b.distKm
+		}
+		return a.d.SNR > b.d.SNR
+	})
+}
+
+// huntDistance returns the distance (km) to the sender of a message: from
+// the grid in the message, else from the country's centre (cty); -1 if
+// unknown.
+func (s *Service) huntDistance(p qso.Parsed, myLat, myLon float64, myOK bool) float64 {
+	if !myOK {
+		return -1
+	}
+	if lat, lon, ok := qso.GridLatLon(p.Extra); ok {
+		return qso.DistanceKm(myLat, myLon, lat, lon)
+	}
+	if db := s.cty.Load(); db != nil {
+		if e, ok := db.Lookup(p.From); ok {
+			return qso.DistanceKm(myLat, myLon, e.Lat, e.Lon)
+		}
+	}
+	return -1
 }
