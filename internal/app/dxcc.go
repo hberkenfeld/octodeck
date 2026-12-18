@@ -124,3 +124,23 @@ func (s *Service) markDXCC(res []decoder.Decode) {
 		}
 	}
 }
+
+// cqForMe reports whether a CQ invites us: plain CQ, CQ <our continent>, or
+// CQ DX from another continent. Any other direction (CQ NA from Europe, CQ
+// WI, CQ POTA, CQ TEST, …) does not.
+func cqForMe(msg, from, myCont, theirCont string) bool {
+	f := strings.Fields(strings.ToUpper(msg))
+	if len(f) < 2 || f[0] != "CQ" {
+		return false
+	}
+	if strings.Trim(f[1], "<>") == strings.Trim(strings.ToUpper(from), "<>") {
+		return true // no direction
+	}
+	switch dir := f[1]; dir {
+	case "DX":
+		return myCont == "" || theirCont == "" || theirCont != myCont
+	case "EU", "NA", "SA", "AF", "AS", "OC", "AN":
+		return dir == myCont
+	}
+	return false
+}

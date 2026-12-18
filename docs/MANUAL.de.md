@@ -131,7 +131,7 @@ Jede Slice des Radios hat ein eigenes Feld:
 ![Slice mit Bandleiste und Kontextmenü](img/de-slice.png)
 
 - **Kopf:**
-  - Frequenz, Modulation und Antenne. **Ein Klick auf Modulation und Antenne** öffnet ein Menü für RX-Antenne, TX-Antenne, AGC und Vorverstärker beziehungsweise Dämpfung.
+  - Frequenz, Modulation und Antenne. Mit dem **Mausrad über der Frequenz** stimmst du in 100-Hz-Schritten ab. **Ein Klick auf Modulation und Antenne** öffnet ein Menü für RX-Antenne, TX-Antenne, AGC und Vorverstärker beziehungsweise Dämpfung.
   - Filter **CQ/73** zeigt nur CQ- und 73-Meldungen, Filter **LoTW** nur LoTW-Nutzer.
   - **Band** stellt die Slice auf die FT8/FT4-Frequenz oder eine DXpeditions-Frequenz. Bei jedem Bandwechsel, auch über SmartSDR, leert OctoDeck die Dekodierliste und die Bandleiste der Slice.
   - **FT8/FT4** wechselt die Betriebsart.
@@ -203,7 +203,7 @@ Ein Doppelklick ruft die Station auf ihrer Slice.
 **DXpeditionen aus PSK Reporter:** Auch DXpeditionen, die du selbst (noch) nicht dekodierst, erscheinen in der Liste – sobald Stationen in **deinem DXCC** sie bei PSK Reporter melden. So siehst du zum Beispiel, dass A33AA auf 15m in DL ankommt, obwohl gerade keine Slice auf 15m ist.
 - Solche Zeilen sind *kursiv* und zeigen statt der Slice „PSK 3×“, also die Zahl der Empfänger in deinem DXCC in den letzten 20 Minuten. dB ist das beste SNR dieser Empfänger. Der Tooltip nennt ihre Rufzeichen.
 - Berücksichtigt werden nur DXpeditionen, die laut DXpeditions-Liste heute aktiv sind, und nur, wenn sie nach den gewählten Filtern benötigt werden.
-- **Rechtsklick oder Doppelklick** auf eine PSK-Zeile öffnet ein Menü mit deinen Slices, z. B. „Slice B (20m) → 15m“. Die gewählte Slice geht auf die gespottete Frequenz der Station und dekodiert dort: Liegt sie im üblichen FT8/FT4-Bereich, auf die Standardfrequenz; funkt die Station woanders (z. B. 21.0856 MHz), auf den vollen kHz darunter (21.085), wie DXpeditionen ihre Frequenz angeben. Bei PSK-Zeilen zeigt die Spalte Freq deshalb die gespottete Frequenz in MHz. Angerufen wird noch nicht: Sobald OctoDeck die Station selbst dekodiert, ersetzt die normale Zeile die PSK-Zeile, und ein Doppelklick ruft sie.
+- **Rechtsklick oder Doppelklick** auf eine PSK-Zeile öffnet ein Menü mit deinen Slices, z. B. „Slice B (20m) → 15m“. Die gewählte Slice geht auf die gespottete Frequenz der Station und dekodiert dort: Liegt sie im üblichen FT8/FT4-Bereich, auf die Standardfrequenz; funkt die Station woanders, auf eine runde Frequenz darunter, wie DXpeditionen sie angeben. Bevorzugt wird ein volles 5-kHz-Raster 200–2500 Hz unter dem Signal, z. B. 14.0913 MHz → 14.090. Sonst nimmt OctoDeck den vollen kHz darunter, z. B. 21.0936 → 21.093. Steht die DXpedition mit Frequenz in der DXpeditions-Liste, gilt immer deren Frequenz. Bei PSK-Zeilen zeigt die Spalte Freq deshalb die gespottete Frequenz in MHz. Angerufen wird noch nicht: Sobald OctoDeck die Station selbst dekodiert, ersetzt die normale Zeile die PSK-Zeile, und ein Doppelklick ruft sie.
 - Die Daten kommen live aus dem MQTT-Feed von PSK Reporter (mqtt.pskreporter.info, TLS-Port 1884). Abschalten kannst du das unter Einstellungen → Logger.
 
 „Schon gearbeitet“ stammt aus Wavelog und dem eigenen Log. Ohne Wavelog kannst du stattdessen ein ADIF importieren. Optional zählen nur bestätigte QSOs (LoTW/QSL), einstellbar unter Logger.
@@ -212,6 +212,8 @@ Der **Jagdmodus** ruft benötigte Stationen automatisch an, wenn gerade kein QSO
 - Ein- und ausschalten geht nur von Hand. Er läuft dauerhaft weiter – auch nach QSOs, Fehlschlägen und wenn er für das nächste Ziel auf eine andere Slice wechselt.
 - Ein angerufenes Ziel wird danach 5 Minuten lang nicht erneut gerufen (einstellbar).
 - Beendet wird er nur durch **HALT** (Esc), das Ausschalten von TX oder den Jagdmodus-Knopf.
+- **Alle CQ an mich** (Häkchen neben dem Knopf): Der Jagdmodus ruft zusätzlich jede Station, die CQ ruft und noch nicht auf diesem Band und in dieser Betriebsart gearbeitet ist. Benötigte Stationen haben dabei weiter Vorrang.
+- Gerufen werden nur CQs, die dich einschließen: einfaches CQ, CQ mit deinem Kontinent (z. B. CQ EU) und CQ DX von einem anderen Kontinent. Gerichtete CQs an andere, etwa CQ NA aus Europa, CQ WI, CQ POTA oder CQ TEST, ruft der Jagdmodus nie.
 
 ## 7. DXpeditionen und Fox/Hound
 

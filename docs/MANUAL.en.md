@@ -136,7 +136,7 @@ Each slice of the radio has its own panel:
 
 **Header:**
 
-- Shows the frequency, the mode and the antenna. **Click the mode and antenna** to open a menu for the RX antenna, TX antenna, AGC and preamp or attenuator.
+- Shows the frequency, the mode and the antenna. Turn the **mouse wheel over the frequency** to tune in 100 Hz steps. **Click the mode and antenna** to open a menu for the RX antenna, TX antenna, AGC and preamp or attenuator.
 - Filters: **CQ/73** shows only CQ and 73 messages. **LoTW** shows only LoTW users.
 - **Band** tunes the slice to the FT8/FT4 frequency or to a DXpedition frequency. On every band change, also one made in SmartSDR, OctoDeck clears the slice's decode list and band strip.
 - **FT8/FT4** switches the mode.
@@ -218,7 +218,7 @@ Double-click a station to call it on its slice.
 **DXpeditions from PSK Reporter:** DXpeditions that you do not decode (yet) also appear in the list as soon as stations in **your DXCC entity** report them to PSK Reporter. For example, you see that A33AA is coming through on 15m in DL although no slice is on 15m.
 - Such rows are *italic* and show "PSK 3×" instead of the slice: the number of receivers in your DXCC in the last 20 minutes. dB is the best SNR of these receivers. The tooltip lists their calls.
 - Only DXpeditions that are active today according to the DXpedition list are watched, and only if the chosen filters say they are needed.
-- **Right-click or double-click** a PSK row to open a menu with your slices, e.g. "Slice B (20m) → 15m". The chosen slice is tuned to the spotted frequency and decodes there: within the usual FT8/FT4 range to the standard frequency; if the station works elsewhere (e.g. 21.0856 MHz), to the full kHz below it (21.085), as DXpeditions announce their frequency. For PSK rows the Freq column therefore shows the spotted frequency in MHz. It does not call yet: as soon as OctoDeck decodes the station itself, the normal row replaces the PSK row, and a double-click calls it.
+- **Right-click or double-click** a PSK row to open a menu with your slices, e.g. "Slice B (20m) → 15m". The chosen slice is tuned to the spotted frequency and decodes there: within the usual FT8/FT4 range to the standard frequency; if the station works elsewhere, to a round frequency below it, as DXpeditions announce it. A full 5 kHz step 200–2500 Hz below the signal comes first, e.g. 14.0913 MHz → 14.090; otherwise OctoDeck takes the full kHz below, e.g. 21.0936 → 21.093. If the DXpedition is in the DXpedition list with a frequency, that frequency always wins. For PSK rows the Freq column therefore shows the spotted frequency in MHz. It does not call yet: as soon as OctoDeck decodes the station itself, the normal row replaces the PSK row, and a double-click calls it.
 - The data comes live from the PSK Reporter MQTT feed (mqtt.pskreporter.info, TLS port 1884). You can switch it off under Settings → Logger.
 
 OctoDeck knows what you have worked from Wavelog and from its own log. Without Wavelog, you can import an ADIF file instead. You can count only confirmed QSOs (LoTW/QSL); see the Logger settings.
@@ -228,6 +228,8 @@ OctoDeck knows what you have worked from Wavelog and from its own log. Without W
 - You switch it on and off by hand only. It keeps running: after QSOs, after failed attempts and when it moves TX to another slice for the next target.
 - After OctoDeck has called a station, it does not call that station again for 5 minutes. You can change this time in the settings.
 - Only **HALT** (Esc), switching TX off or the hunting-mode button end it.
+- **All CQ to me** (check box next to the button): the hunting mode also calls every station that calls CQ and is not yet worked on this band and mode. Needed stations still come first.
+- Only CQs that include you are called: plain CQ, CQ with your continent (e.g. CQ EU) and CQ DX from another continent. The hunting mode never calls CQs directed at others, such as CQ NA from Europe, CQ WI, CQ POTA or CQ TEST.
 
 ## 7. DXpeditions and Fox/Hound
 

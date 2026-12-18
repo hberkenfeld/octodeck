@@ -72,6 +72,10 @@ function renderSlices() {
     const idEl = panel.querySelector(".slice-id") as HTMLElement;
     idEl.dataset.i18nTitle = "tip.sliceIdTX";
     idEl.addEventListener("click", () => chooseTXSlice(s));
+    // Mouse wheel over the frequency: ±100 Hz per notch.
+    const freqEl = panel.querySelector(".slice-freq") as HTMLElement;
+    freqEl.dataset.i18nTitle = "tip.sliceWheel";
+    freqEl.addEventListener("wheel", (e) => wheelTune(e, s), { passive: false });
     const modeEl = panel.querySelector(".slice-mode") as HTMLElement;
     modeEl.dataset.i18nTitle = "tip.sliceMenu";
     modeEl.addEventListener("click", (e) => openSliceSetupMenu(e, s));
@@ -573,6 +577,35 @@ async function openSliceSetupMenu(e: MouseEvent, letter: string) {
   const r = elRowMenu.getBoundingClientRect();
   if (r.right > window.innerWidth - 4) elRowMenu.style.left = `${Math.max(4, x - r.width)}px`;
   if (r.bottom > window.innerHeight - 4) elRowMenu.style.top = `${Math.max(4, window.innerHeight - r.height - 4)}px`;
+}
+
+// ---- Mouse wheel tuning --------------------------------------------------------
+
+// Notches are summed and sent at most every 80 ms, so a fast wheel does not
+// flood the radio; the frequency shows the target at once.
+const wheelPending = new Map<string, { steps: number; timer: number }>();
+function wheelTune(e: WheelEvent, letter: string) {
+  const sl = sliceInfo.get(letter);
+  if (!connected || !sl?.inUse) return;
+  e.preventDefault();
+  const step = e.deltaY < 0 ? 1 : e.deltaY > 0 ? -1 : 0;
+  if (!step) return;
+  let p = wheelPending.get(letter);
+  if (!p) {
+    p = { steps: 0, timer: 0 };
+    wheelPending.set(letter, p);
+  }
+  p.steps += step;
+  const shown = (Math.round(sl.freqMHz * 1e4) + p.steps) / 1e4;
+  const el = document.querySelector(`#slice-${letter} .slice-freq`);
+  if (el) el.textContent = `${shown.toFixed(6)} MHz`;
+  if (p.timer) return;
+  p.timer = window.setTimeout(async () => {
+    const q = wheelPending.get(letter)!;
+    const n = q.steps;
+    wheelPending.delete(letter);
+    try { await Service.StepSlice(letter, n); } catch (err) { appendLog(`${t("error")}: ${err}`); }
+  }, 80);
 }
 
 // ---- Open / close slices ---------------------------------------------------
@@ -1148,7 +1181,8 @@ function showHunt(h: HuntState) {
   el.className = "chip " + (h.enabled ? "on" : h.info ? "warn" : "off");
   if (h.enabled && h.target) {
     const b = BADGES[h.reason ?? ""];
-    el.textContent = `${t("hunt.calling")} ${h.target} (${b ? t((b.key + "Long") as Key) : h.reason}) · ${h.slice}`;
+    const why = b ? t((b.key + "Long") as Key) : h.reason === "cq" ? t("hunt.anyCQ") : h.reason;
+    el.textContent = `${t("hunt.calling")} ${h.target} (${why}) · ${h.slice}`;
   } else if (h.enabled) {
     el.textContent = t("hunt.on");
   } else {
@@ -1159,10 +1193,22 @@ function showHunt(h: HuntState) {
 // Auto-hunt calls what the Needed view shows: the reasons of the checked
 // filters (new calls are never hunted).
 function huntReasons(): string[] {
-  return Array.from(neededFilter()).filter((r) => r !== "call" && r !== "callBand" && r !== "dxped");
+  const r = Array.from(neededFilter()).filter((r) => r !== "call" && r !== "callBand" && r !== "dxped");
+  if ($<HTMLInputElement>("hunt-anycq").checked) r.push("cq");
+  return r;
 }
 
-document.querySelectorAll<HTMLInputElement>("#needed input[data-need]").forEach((cb) =>
+// "All CQ to me": also answer every CQ that invites us (CQ, CQ <our
+// continent>, CQ DX) from a station not worked on this band and mode.
+{
+  const cb = $<HTMLInputElement>("hunt-anycq");
+  try { cb.checked = localStorage.getItem("octodeck.huntAnyCQ") === "1"; } catch { /* no storage */ }
+  cb.addEventListener("change", () => {
+    try { localStorage.setItem("octodeck.huntAnyCQ", cb.checked ? "1" : "0"); } catch { /* no storage */ }
+  });
+}
+
+document.querySelectorAll<HTMLInputElement>("#needed input[data-need], #hunt-anycq").forEach((cb) =>
   cb.addEventListener("change", async () => {
     if (!huntOn) return;
     const reasons = huntReasons();

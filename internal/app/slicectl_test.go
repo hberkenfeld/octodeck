@@ -1,6 +1,7 @@
 package app
 
 import (
+	"math"
 	"path/filepath"
 	"testing"
 
@@ -138,5 +139,22 @@ func TestPanSlice(t *testing.T) {
 	}
 	if _, ok := panSliceLocked(sl, "0x40000002"); ok {
 		t.Fatal("slice not in use taken")
+	}
+}
+
+func TestOwnDialAndStep(t *testing.T) {
+	for _, c := range []struct {
+		rf   int64
+		want float64
+	}{{14091300, 14090}, {21085600, 21085}, {14093800, 14093}, {7056500, 7055}, {18100900, 18100}} {
+		if got := ownDialKHz(c.rf); got != c.want {
+			t.Errorf("%d Hz: dial %.0f kHz, want %.0f", c.rf, got, c.want)
+		}
+	}
+	if f := stepFreq(14.074, 1); math.Abs(f-14.0741) > 1e-9 {
+		t.Fatal(f)
+	}
+	if f := stepFreq(14.07437, -2); math.Abs(f-14.0742) > 1e-9 {
+		t.Fatal(f)
 	}
 }

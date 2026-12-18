@@ -451,3 +451,4 @@ p.reserve { min-height: 1.3em; margin: .2rem 0; }
 #btn-tgxl-operate.on { background: var(--ok); color: var(--bg); border-color: var(--ok); }
 #btn-tgxl-standby.on, #btn-tgxl-bypass.on { background: var(--warn); color: var(--bg); border-color: var(--warn); }
 #btn-tgxl-tune.on { background: var(--err); color: var(--bg); border-color: var(--err); }
+.slice.active .slice-freq { cursor: ns-resize; }

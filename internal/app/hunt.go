@@ -31,7 +31,7 @@ const huntDecideDelay = 300 * time.Millisecond // wait for the other slices' dec
 // huntRank orders the reasons; lower is more important.
 var huntRank = map[string]int{
 	worked.NewDXCC: 0, worked.NewZone: 1, worked.NewDXCCYear: 2, worked.NewZoneYear: 3,
-	worked.NewDXCCBand: 4, worked.NewDXCCMode: 5,
+	worked.NewDXCCBand: 4, worked.NewDXCCMode: 5, worked.AnyCQ: 9,
 }
 
 type huntCand struct {
@@ -122,6 +122,7 @@ func (s *Service) emitHunt(st HuntState) {
 // decision is taken shortly after the first slice of a slot reports, so
 // all slices' candidates compete.
 func (s *Service) huntOnDecodes(res []decoder.Decode, slot time.Time) {
+	myCont := s.myContinent() // before h.mu: it takes s.mu
 	h := &s.hunt
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -135,11 +136,20 @@ func (s *Service) huntOnDecodes(res []decoder.Decode, slot time.Time) {
 		if d.Worked || !huntable(d) {
 			continue
 		}
+		p, _ := qso.Parse(d.Message)
+		if p.CQ && !cqForMe(d.Message, p.From, myCont, s.continentOf(p.From)) {
+			continue // CQ directed at others (CQ NA from Europe, CQ WI, …)
+		}
 		best, rank := "", 99
 		for _, r := range d.New {
 			if k, ok := huntRank[r]; ok && h.reasons[r] && k < rank {
 				best, rank = r, k
 			}
+		}
+		// Any CQ that invites us, from a station not worked on this band
+		// and mode.
+		if best == "" && h.reasons[worked.AnyCQ] && p.CQ {
+			best, rank = worked.AnyCQ, huntRank[worked.AnyCQ]
 		}
 		if best != "" {
 			h.cands = append(h.cands, huntCand{d: d, reason: best, rank: rank})
@@ -304,4 +314,14 @@ func (s *Service) huntLogged(call string) {
 	st := h.state
 	h.mu.Unlock()
 	s.emitHunt(st)
+}
+
+// continentOf returns the continent of a call (cty), "" if unknown.
+func (s *Service) continentOf(call string) string {
+	if db := s.cty.Load(); db != nil {
+		if e, ok := db.Lookup(call); ok {
+			return e.Continent
+		}
+	}
+	return ""
 }

@@ -191,3 +191,25 @@ func TestOwnDAXTX(t *testing.T) {
 		t.Fatal("foreign stream taken as own")
 	}
 }
+
+func TestCQForMe(t *testing.T) {
+	for _, c := range []struct {
+		msg, from, my, their string
+		want                 bool
+	}{
+		{"CQ K1ABC FN42", "K1ABC", "EU", "NA", true},
+		{"CQ EU K1ABC FN42", "K1ABC", "EU", "NA", true},
+		{"CQ NA DL1ABC JO31", "DL1ABC", "EU", "EU", false},
+		{"CQ DX K1ABC FN42", "K1ABC", "EU", "NA", true},
+		{"CQ DX DL1ABC JO31", "DL1ABC", "EU", "EU", false},
+		{"CQ WI K9XYZ EN52", "K9XYZ", "EU", "NA", false},
+		{"CQ POTA K1ABC FN42", "K1ABC", "EU", "NA", false},
+		{"CQ TEST K1ABC FN42", "K1ABC", "EU", "NA", false},
+		{"CQ <PJ4/K1ABC>", "<PJ4/K1ABC>", "EU", "SA", true},
+		{"K1ABC DL1ABC JO31", "DL1ABC", "EU", "EU", false},
+	} {
+		if got := cqForMe(c.msg, c.from, c.my, c.their); got != c.want {
+			t.Errorf("%q: got %v, want %v", c.msg, got, c.want)
+		}
+	}
+}
