@@ -27,6 +27,7 @@ type WorkedState struct {
 	QSOs         int       `json:"qsos"`         // QSOs in the worked-before data
 	WavelogQSOs  int       `json:"wavelogQsos"`  // of these, from Wavelog
 	ImportedQSOs int       `json:"importedQsos"` // of these, from ADIF imports
+	LocalQSOs    int       `json:"localQsos"`    // of these, logged by OctoDeck itself
 	LastSync     time.Time `json:"lastSync"`     // last successful Wavelog sync
 	Syncing      bool      `json:"syncing"`
 	Error        string    `json:"error,omitempty"`
@@ -237,6 +238,7 @@ func (s *Service) rebuildWorked() {
 	s.wd.state.QSOs = l.Len()
 	s.wd.state.WavelogQSOs = len(wl)
 	s.wd.state.ImportedQSOs = len(imported)
+	s.wd.state.LocalQSOs = len(local)
 	s.wd.state.Year = year
 	st := s.wd.state
 	s.workedMu.Unlock()
@@ -263,7 +265,8 @@ func (s *Service) addWorked(call, band, mode string) {
 	s.workedMu.Lock()
 	s.wd.local = append(s.wd.local, q)
 	s.workedMu.Unlock()
-	if l := s.wlog.Load(); l != nil {
+	l := s.wlog.Load()
+	if l != nil {
 		w := worked.QSO{Call: q.Call, Band: q.Band, Mode: q.Mode, Year: q.Year}
 		if db := s.cty.Load(); db != nil {
 			if e, ok := db.Lookup(call); ok {
@@ -272,6 +275,14 @@ func (s *Service) addWorked(call, band, mode string) {
 		}
 		l.Add(w)
 	}
+	s.workedMu.Lock()
+	s.wd.state.LocalQSOs = len(s.wd.local)
+	if l != nil {
+		s.wd.state.QSOs = l.Len()
+	}
+	st := s.wd.state
+	s.workedMu.Unlock()
+	s.emitWorked(st)
 }
 
 // markWorked sets Worked and New on decodes with a caller (CQ, or the end
