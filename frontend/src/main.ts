@@ -535,10 +535,21 @@ Events.On("rig:state", (ev) => showRig(ev.data as RigState));
 // Click on "DIGU · ANT1" in the slice head: RX/TX antenna, AGC, preamp.
 async function openSliceSetupMenu(e: MouseEvent, letter: string) {
   const sl = sliceInfo.get(letter);
-  if (!sl || !sl.inUse || !connected) return;
+  if (!sl || !sl.inUse) return;
   e.preventDefault();
   e.stopPropagation();
   const x = e.clientX, y = e.clientY;
+  if (!connected) {
+    // Say why nothing can be set instead of ignoring the click.
+    const h = document.createElement("div");
+    h.className = "menu-head";
+    h.textContent = t("rig.notConnected");
+    elRowMenu.replaceChildren(h);
+    elRowMenu.style.left = `${x}px`;
+    elRowMenu.style.top = `${y}px`;
+    elRowMenu.hidden = false;
+    return;
+  }
   let gain: { low: number; high: number; step: number; value: number } | null = null;
   try { gain = (await Service.RFGainInfo(letter)) as any; } catch { gain = null; }
   elRowMenu.replaceChildren();
@@ -2865,7 +2876,7 @@ async function init() {
     alarms = (cfg as any).alarms as Alarms;
     station = cfg.station;
     showStationId();
-    inTXLevel.value = String(cfg.tx.levelPct || 90);
+    inTXLevel.value = String(cfg.tx.levelPct || 100);
     selRule.value = (cfg.tx as any).answerRule || "first";
     chkMulti.checked = !!(cfg.tx as any).multiAnswer;
     chkHold.checked = !!(cfg.tx as any).holdFreq;

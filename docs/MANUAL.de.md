@@ -106,7 +106,7 @@ Fast alle Bedienelemente zeigen beim Verweilen mit der Maus einen **Hilfetext**.
 | **Frei** | Sucht im belegten Spektrum der TX-Slice eine freie Frequenz. |
 | **Hold** | Hält die TX-Frequenz fest (siehe [Abschnitt 5](#5-sendefrequenz-hold-und-fake-split)). |
 | **Durchgang** | 1. (gerade) oder 2. (ungerade) Periode. Beim Antworten wählt OctoDeck automatisch die Gegenperiode. |
-| **Pegel** | Pegel des Sendeaudios. Bei 100 % sendet das Radio mit der unter **Leistung** eingestellten Leistung. |
+| **Pegel** | Pegel des Sendeaudios (Standard 100 %). Die Leistung folgt dem Pegel quadratisch: 100 % ergibt die unter **Leistung** eingestellte Leistung, 90 % etwa 81 %, 70 % etwa 49 %. Den Pegel daher auf 100 % lassen und die Leistung mit **Leistung** einstellen. Eine Übersteuerung wie bei einem Soundkarteneingang gibt es über die API nicht. |
 | **TX-Slice** | Slice, auf dem das Radio sendet, auch für Tune und ATU. So stimmst du vor dem ersten Durchgang auf dem richtigen Band ab. Läuft gerade OctoDeck-Sendebetrieb auf einem anderen Slice, wechselt er mit, wenn der neue Slice dekodiert. Sonst schaltet OctoDeck seinen Sendebetrieb ab. Im Slice-Kopf steht beim TX-Slice „TX“. Schneller geht es mit einem **Klick auf den Slice-Buchstaben** (A, B, …). |
 | **Leistung** | Sendeleistung des Radios in % für das aktuelle Band. Das ist dieselbe Einstellung wie in SmartSDR. |
 | **Tune** (Zahl) | Leistung für Tune in %. |
