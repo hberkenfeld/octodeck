@@ -2476,13 +2476,24 @@ selParity.addEventListener("change", redrawOccupancy);
 inTXFreq.addEventListener("input", redrawOccupancy);
 inTXFreq.addEventListener("change", () => applyTXFreq(Number(inTXFreq.value)));
 window.addEventListener("resize", redrawOccupancy);
-inTXLevel.addEventListener("input", () => { elTXLevelVal.textContent = `${inTXLevel.value} %`; });
-inTXLevel.addEventListener("change", async () => {
+// The level acts at once, also while transmitting: sent while dragging,
+// at most every 150 ms, and once more on release.
+let txLevelTimer = 0;
+async function sendTXLevel() {
+  txLevelTimer = 0;
   try {
     await Service.SetTXLevel(Number(inTXLevel.value));
   } catch (err) {
     appendLog(`${t("error")} (TX): ${err}`);
   }
+}
+inTXLevel.addEventListener("input", () => {
+  elTXLevelVal.textContent = `${inTXLevel.value} %`;
+  if (!txLevelTimer) txLevelTimer = window.setTimeout(sendTXLevel, 150);
+});
+inTXLevel.addEventListener("change", () => {
+  if (txLevelTimer) window.clearTimeout(txLevelTimer);
+  sendTXLevel();
 });
 inTXMsg.addEventListener("keydown", (e) => { if (e.key === "Enter") sendTX(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") haltTX(); });
