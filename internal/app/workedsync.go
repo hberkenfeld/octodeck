@@ -154,10 +154,12 @@ func (s *Service) workedYear() int {
 	return y
 }
 
-// rebuildWorked builds the worked-before sets from the local and Wavelog
-// QSOs. Wavelog's DXCC code of a QSO wins over a prefix lookup of the call:
-// the code is mapped to the cty.dat entity that most calls with that code
-// resolve to.
+// rebuildWorked builds the worked-before sets from the local, imported and
+// Wavelog QSOs. The DXCC code of a QSO (from Wavelog or the DXCC field of an
+// imported ADIF) wins over a prefix lookup of the call: the code is mapped
+// to the cty.dat entity that most calls with that code resolve to. So
+// special calls (e.g. II2XMAS, 4U1A, portable calls) count for the right
+// entity also without Wavelog.
 func (s *Service) rebuildWorked() {
 	s.mu.Lock()
 	confirmedOnly := s.cfg.Display.WorkedConfirmedOnly
@@ -177,17 +179,21 @@ func (s *Service) rebuildWorked() {
 	s.workedMu.Unlock()
 
 	votes := map[int]map[string]int{}
-	for _, q := range wl {
-		if q.DXCC <= 0 || db == nil {
-			continue
-		}
-		if e, ok := db.Lookup(q.Call); ok {
-			if votes[q.DXCC] == nil {
-				votes[q.DXCC] = map[string]int{}
+	vote := func(qs []logQSO) {
+		for _, q := range qs {
+			if q.DXCC <= 0 || db == nil {
+				continue
 			}
-			votes[q.DXCC][e.Prefix]++
+			if e, ok := db.Lookup(q.Call); ok {
+				if votes[q.DXCC] == nil {
+					votes[q.DXCC] = map[string]int{}
+				}
+				votes[q.DXCC][e.Prefix]++
+			}
 		}
 	}
+	vote(wl)
+	vote(imported)
 	entityOf := map[int]string{}
 	for code, v := range votes {
 		best, n := "", 0
