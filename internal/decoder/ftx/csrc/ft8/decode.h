@@ -89,6 +89,15 @@ int ftx_find_candidates(const ftx_waterfall_t* power, int num_candidates, ftx_ca
 /// @return True if the decoding was successful, false otherwise (check status for details)
 bool ftx_decode_candidate(const ftx_waterfall_t* power, const ftx_candidate_t* cand, int max_iterations, ftx_message_t* message, ftx_decode_status_t* status);
 
+/// OctoDeck: a-priori (AP) decoding. Like ftx_decode_candidate, but the
+/// codeword bits i with ap_mask[i] != 0 (i < 77) are taken as known with
+/// value ap_bits[i] (0/1, payload bits; the FT4 XOR is applied here). On
+/// success *hard_errors holds the number of the other bits whose received
+/// hard decision differs from the decoded codeword (a false-decode guard).
+bool ftx_decode_candidate_ap(const ftx_waterfall_t* power, const ftx_candidate_t* cand, int max_iterations,
+                             const uint8_t* ap_mask, const uint8_t* ap_bits,
+                             ftx_message_t* message, ftx_decode_status_t* status, int* hard_errors);
+
 #ifdef __cplusplus
 }
 #endif

@@ -720,7 +720,7 @@ function resetSlices() {
 
 type Decode = {
   slice: string; band?: string; mode: string; slot: string; snr: number; dt: number; freqHz: number; message: string; worked?: boolean;
-  country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[]; notForMe?: boolean; blocked?: boolean; lotw?: boolean;
+  country?: string; dxcc?: string; continent?: string; cqZone?: number; ituZone?: number; new?: string[]; notForMe?: boolean; blocked?: boolean; lotw?: boolean; ap?: number;
   dxped?: boolean; fox?: boolean; spotters?: string[]; rfHz?: number;
 };
 
@@ -790,6 +790,14 @@ function flushDecodes(letter: string) {
       tr.appendChild(td);
     }
     tr.lastElementChild!.classList.add("msg");
+    if (d.ap) {
+      // Marker inside the message cell: no extra column, nothing shifts.
+      const tag = document.createElement("span");
+      tag.className = "ap-tag";
+      tag.textContent = `a${d.ap}`;
+      tag.title = t("decode.ap");
+      tr.lastElementChild!.appendChild(tag);
+    }
     tr.appendChild(countryCell(d));
     tr.addEventListener("dblclick", () => replyTo(d));
     tr.addEventListener("contextmenu", (e) => openRowMenu(e, d));
@@ -1811,6 +1819,7 @@ async function openSettings(sec = "station") {
   f.updateCheck.checked = c.display.updateCheck ?? true;
   f.logDecodes.checked = c.display.logDecodes;
   f.saveWAV.checked = !!c.display.saveWAV;
+  f.apDecode.checked = !c.display.noAP;
   f.wavMaxMB.value = String(c.display.wavMaxMB || 2000);
   Service.WAVFolder().then((d: string) => ($("wav-folder").textContent = d)).catch(() => {});
   f.txWatchdog.value = String(c.tx.watchdogMin);
@@ -1871,6 +1880,7 @@ function readForm() {
       updateCheck: f.updateCheck.checked,
       logDecodes: f.logDecodes.checked,
       saveWAV: f.saveWAV.checked,
+      noAP: !f.apDecode.checked,
       wavMaxMB: Math.max(100, parseInt(f.wavMaxMB.value, 10) || 2000),
     },
     hunt: {

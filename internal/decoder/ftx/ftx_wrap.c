@@ -165,6 +165,72 @@ static float estimate_snr(const ftx_waterfall_t* wf, const ftx_candidate_t* cand
 
 static int param(int v, int def) { return v > 0 ? v : def; }
 
+// ---- A-priori hypotheses ---------------------------------------------------
+
+#define OD_AP_MAX_HARD 30 // default false-decode guard (received bits differing)
+#define OD_AP_MAX_HYP 3
+#define OD_AP_MAX_CAND 100 // AP tries for the first (strongest) failed candidates
+
+typedef struct
+{
+    int type;
+    uint8_t mask[77];
+    uint8_t bits[77];
+} ap_hyp_t;
+
+static void payload_bits(const ftx_message_t* m, uint8_t* bits)
+{
+    for (int i = 0; i < 77; ++i)
+        bits[i] = (m->payload[i / 8] >> (7 - i % 8)) & 1;
+}
+
+// Builds a hypothesis from a standard message: the known fields are the
+// first call (bits 0-27), optionally the second call (29-56) and i3 (74-76).
+static bool ap_build(ap_hyp_t* h, int type, const char* to, const char* de, bool with_de)
+{
+    ftx_message_t m;
+    if (ftx_message_encode_std(&m, &hash_if, to, de, "RR73") != FTX_MESSAGE_RC_OK)
+        return false;
+    uint8_t bits[77];
+    payload_bits(&m, bits);
+    memset(h->mask, 0, sizeof(h->mask));
+    for (int i = 0; i < 28; ++i)
+        h->mask[i] = 1;
+    if (with_de)
+        for (int i = 29; i < 57; ++i)
+            h->mask[i] = 1;
+    for (int i = 74; i < 77; ++i)
+        h->mask[i] = 1;
+    memcpy(h->bits, bits, sizeof(h->bits));
+    h->type = type;
+    return true;
+}
+
+static int ap_hypotheses(const od_ftx_params_t* p, ap_hyp_t* hyp)
+{
+    int n = 0;
+    bool my = p->ap_mycall && p->ap_mycall[0];
+    bool dx = p->ap_dxcall && p->ap_dxcall[0];
+    if (my && dx && ap_build(&hyp[n], OD_AP_MYDX, p->ap_mycall, p->ap_dxcall, true))
+        ++n;
+    if (my && ap_build(&hyp[n], OD_AP_MY, p->ap_mycall, "K1ABC", false))
+        ++n;
+    if (p->ap_cq && ap_build(&hyp[n], OD_AP_CQ, "CQ", "K1ABC", false))
+        ++n;
+    return n;
+}
+
+// The decoded payload agrees with the hypothesis on all known bits.
+static bool ap_agrees(const ap_hyp_t* h, const ftx_message_t* m)
+{
+    uint8_t bits[77];
+    payload_bits(m, bits);
+    for (int i = 0; i < 77; ++i)
+        if (h->mask[i] && bits[i] != h->bits[i])
+            return false;
+    return true;
+}
+
 int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int protocol,
                   const od_ftx_params_t* params, od_ftx_result_t* out, int max_out)
 {
@@ -200,14 +266,37 @@ int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int pro
     ftx_message_t* decoded_ht[K_MAX_DECODED];
     memset(decoded_ht, 0, sizeof(decoded_ht));
 
+    ap_hyp_t hyp[OD_AP_MAX_HYP];
+    int num_hyp = ap_hypotheses(&p, hyp);
+    int max_hard = param(p.ap_max_hard, OD_AP_MAX_HARD);
+    int ap_budget = param(p.ap_max_cand, OD_AP_MAX_CAND);
+
     int n_out = 0;
     for (int i = 0; i < num_candidates && n_out < max_out; ++i)
     {
         const ftx_candidate_t* cand = &candidates[i];
         ftx_message_t message;
         ftx_decode_status_t status;
+        int ap = 0;
         if (!ftx_decode_candidate(wf, cand, ldpc_iterations, &message, &status))
-            continue;
+        {
+            // A-priori: try the known bits of the hypotheses (candidates
+            // are sorted by sync score: the first failed ones first).
+            if (num_hyp > 0 && ap_budget > 0)
+                --ap_budget;
+            else
+                continue;
+            for (int h = 0; h < num_hyp && !ap; ++h)
+            {
+                int nhard = 0;
+                if (ftx_decode_candidate_ap(wf, cand, ldpc_iterations, hyp[h].mask, hyp[h].bits,
+                                            &message, &status, &nhard) &&
+                    nhard <= max_hard && ap_agrees(&hyp[h], &message))
+                    ap = hyp[h].type;
+            }
+            if (!ap)
+                continue;
+        }
 
         // Drop duplicates of the same message.
         int idx = message.hash % K_MAX_DECODED;
@@ -236,6 +325,7 @@ int od_ftx_decode(const float* signal, int num_samples, int sample_rate, int pro
         r->freq_hz = (mon.min_bin + cand->freq_offset + (float)cand->freq_sub / wf->freq_osr) / mon.symbol_period;
         r->time_sec = (cand->time_offset + (float)cand->time_sub / wf->time_osr) * mon.symbol_period;
         r->snr = estimate_snr(wf, cand, &message, noise_db);
+        r->ap = ap;
         if (protocol == FTX_PROTOCOL_FT4)
         {
             ft4_encode(message.payload, r->tones);

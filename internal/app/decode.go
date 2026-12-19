@@ -12,6 +12,7 @@ import (
 	"github.com/hberkenfeld/octodeck/internal/decoder"
 	"github.com/hberkenfeld/octodeck/internal/decoder/ftx"
 	"github.com/hberkenfeld/octodeck/internal/flex"
+	"github.com/hberkenfeld/octodeck/internal/qso"
 	"github.com/hberkenfeld/octodeck/internal/rx"
 	"github.com/hberkenfeld/octodeck/internal/spectrum"
 )
@@ -354,8 +355,9 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 	// A running QSO or CQ on this slice gets a quick single-pass decode
 	// first, so the answer is ready before our slot starts; the full
 	// multi-pass decode follows for the list.
+	ap := s.apFor(r.letter)
 	if r.quick != nil && s.seqOn(r.letter) {
-		if q, err := r.quick.Decode(slot.Samples, rx.OutRate, slot.Start); err == nil {
+		if q, err := decodeAP(r.quick, slot.Samples, slot.Start, ap); err == nil {
 			for i := range q {
 				q[i].Slice = r.letter
 			}
@@ -363,7 +365,7 @@ func (s *Service) decodeSlot(r *rxSlice, slot rx.Slot) {
 		}
 	}
 	started := time.Now()
-	res, err := r.decoder.Decode(slot.Samples, rx.OutRate, slot.Start)
+	res, err := decodeAP(r.decoder, slot.Samples, slot.Start, ap)
 	if d := time.Since(started); d > slowDecode {
 		s.mu.Lock()
 		emit := s.emit
@@ -484,4 +486,36 @@ func (s *Service) freeFrequencyIn(letter, parity string, lo, hi float64) (float6
 		}
 	}
 	return f, nil
+}
+
+// apFor returns the a-priori hypotheses for the next decode of a slice: the
+// own call (answers to us) and, while a QSO runs on that slice, its partner.
+// Only these: a CQ hypothesis gave false decodes in the bench test.
+func (s *Service) apFor(letter string) ftx.AP {
+	cfg := s.GetConfig()
+	if cfg.Display.NoAP {
+		return ftx.AP{}
+	}
+	ap := ftx.AP{MyCall: strings.ToUpper(strings.TrimSpace(cfg.Station.Callsign))}
+	if ap.MyCall == "" {
+		return ftx.AP{}
+	}
+	s.seqMu.Lock()
+	if s.seq != nil && s.seq.letter == letter && s.seq.q.State != qso.Idle {
+		ap.DXCall = s.seq.q.DXCall
+	}
+	s.seqMu.Unlock()
+	return ap
+}
+
+// apDecoder is a decoder that takes a-priori hypotheses (ftx.Decoder).
+type apDecoder interface {
+	DecodeAP(samples []float32, sampleRate int, slot time.Time, ap ftx.AP) ([]decoder.Decode, error)
+}
+
+func decodeAP(d decoder.Decoder, samples []float32, slot time.Time, ap ftx.AP) ([]decoder.Decode, error) {
+	if a, ok := d.(apDecoder); ok {
+		return a.DecodeAP(samples, rx.OutRate, slot, ap)
+	}
+	return d.Decode(samples, rx.OutRate, slot)
 }

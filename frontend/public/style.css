@@ -452,3 +452,6 @@ p.reserve { min-height: 1.3em; margin: .2rem 0; }
 #btn-tgxl-standby.on, #btn-tgxl-bypass.on { background: var(--warn); color: var(--bg); border-color: var(--warn); }
 #btn-tgxl-tune.on { background: var(--err); color: var(--bg); border-color: var(--err); }
 .slice.active .slice-freq { cursor: ns-resize; }
+
+/* AP decode marker (inside the message cell, no layout shift) */
+.decodes td.msg .ap-tag { margin-left: .5em; padding: 0 .3em; border: 1px solid var(--muted); border-radius: 3px; font-size: .7rem; color: var(--muted); text-decoration: none; display: inline-block; }
