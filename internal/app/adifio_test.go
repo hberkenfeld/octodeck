@@ -99,3 +99,26 @@ func TestADIFImportExport(t *testing.T) {
 		t.Fatalf("logbook: %+v", lb)
 	}
 }
+
+// Without Wavelog the DXCC field of an imported ADIF decides the entity:
+// a call that the prefix lookup cannot place (special call) still counts
+// for its entity.
+func TestADIFImportDXCCField(t *testing.T) {
+	s, err := New(filepath.Join(t.TempDir(), "c.json"), func(string, any) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	data := "<ADIF_VER:5>3.1.4<EOH>\n" +
+		"<CALL:6>DL1ABC<BAND:3>40m<MODE:3>FT8<QSO_DATE:8>20261201<TIME_ON:4>1200<DXCC:3>230<EOR>\n" +
+		"<CALL:6>Q1TEST<BAND:3>20m<MODE:3>FT8<QSO_DATE:8>20261202<TIME_ON:4>1200<DXCC:3>230<EOR>\n"
+	if _, err := s.importADIFData("special.adi", data); err != nil {
+		t.Fatal(err)
+	}
+	st := s.wlog.Load().Check(worked.Query{Call: "DL7QQQ", Entity: "DL", Band: "20m", Mode: "FT8"})
+	for _, r := range st.New {
+		if r == worked.NewDXCC || r == worked.NewDXCCBand {
+			t.Fatalf("Germany on 20 m counted as new (%v): DXCC field of Q1TEST ignored", st.New)
+		}
+	}
+}

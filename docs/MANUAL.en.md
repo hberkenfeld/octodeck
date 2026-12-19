@@ -221,7 +221,7 @@ Double-click a station to call it on its slice.
 - **Right-click or double-click** a PSK row to open a menu with your slices, e.g. "Slice B (20m) → 15m". The chosen slice is tuned to the spotted frequency and decodes there: within the usual FT8/FT4 range to the standard frequency; if the station works elsewhere, to a round frequency below it, as DXpeditions announce it. A full 5 kHz step 200–1500 Hz below the signal comes first, e.g. 14.0913 MHz → 14.090; otherwise OctoDeck takes the full kHz below, e.g. 21.0936 → 21.093. If the DXpedition is in the DXpedition list with a frequency, that frequency always wins. For PSK rows the Freq column therefore shows the spotted frequency in MHz. It does not call yet: as soon as OctoDeck decodes the station itself, the normal row replaces the PSK row, and a double-click calls it.
 - The data comes live from the PSK Reporter MQTT feed (mqtt.pskreporter.info, TLS port 1884). You can switch it off under Settings → Logger.
 
-OctoDeck knows what you have worked from Wavelog and from its own log. Without Wavelog, you can import an ADIF file instead. You can count only confirmed QSOs (LoTW/QSL); see the Logger settings.
+OctoDeck knows what you have worked from Wavelog and from its own log. Without Wavelog, you can import an ADIF file instead. If it has the `DXCC` field, a QSO counts for that DXCC entity even when the call itself does not show it, for example with special calls. You can count only confirmed QSOs (LoTW/QSL); see the Logger settings.
 
 **Hunting mode** calls needed stations automatically while no QSO is running:
 
