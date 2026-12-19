@@ -874,16 +874,37 @@ function countryCell(d: Decode): HTMLTableCellElement {
   return td;
 }
 
-type WorkedState = { qsos: number; wavelogQsos: number; lastSync: string; syncing: boolean; error?: string; year: number };
+type WorkedState = {
+  qsos: number; wavelogQsos: number; importedQsos?: number; localQsos?: number;
+  lastSync: string; syncing: boolean; error?: string; year: number;
+};
 let workedYear = new Date().getUTCFullYear();
+let workedInfo: WorkedState | undefined;
+
+// No Wavelog and no imported log: "worked before" knows only the QSOs
+// OctoDeck logged itself (none on a new install), so almost everything
+// counts as new.
+function onlyOwnLog(w?: WorkedState): boolean {
+  return !!w && !w.syncing && w.wavelogQsos === 0 && (w.importedQsos ?? 0) === 0;
+}
+
+function ownLogHint(w: WorkedState): string {
+  const n = w.localQsos ?? 0;
+  return n > 0 ? t("worked.ownOnly").replace("{n}", n.toLocaleString()) : t("worked.none");
+}
 
 function showWorked(w: WorkedState) {
+  workedInfo = w;
   workedYear = w.year || workedYear;
   const el = document.getElementById("worked")!;
-  el.className = "chip " + (w.error ? "warn" : w.wavelogQsos > 0 ? "on" : "off");
+  const own = onlyOwnLog(w);
+  el.className = "chip " + (w.error || own ? "warn" : w.wavelogQsos > 0 ? "on" : "off");
   el.textContent = w.syncing ? t("worked.syncing") : `${t("worked.label")}: ${w.qsos.toLocaleString()} QSOs · ${w.year}`;
   const last = w.lastSync && !w.lastSync.startsWith("0001") ? new Date(w.lastSync).toLocaleString() : "–";
-  el.title = w.error ? `${t("error")}: ${w.error}` : `Wavelog: ${w.wavelogQsos.toLocaleString()} QSOs, ${t("worked.lastSync")} ${last}`;
+  el.title = w.error ? `${t("error")}: ${w.error}`
+    : own ? `${ownLogHint(w)} ${t("worked.importHint")}`
+    : `Wavelog: ${w.wavelogQsos.toLocaleString()} QSOs, ADIF: ${(w.importedQsos ?? 0).toLocaleString()} QSOs, OctoDeck: ${(w.localQsos ?? 0).toLocaleString()} QSOs, ${t("worked.lastSync")} ${last}`;
+  if (huntOn) huntStatusHint();
 }
 
 // Inserts a slot block so the list stays sorted by slot, newest on top.
@@ -1185,6 +1206,7 @@ function showHunt(h: HuntState) {
     el.textContent = `${t("hunt.calling")} ${h.target} (${why}) · ${h.slice}`;
   } else if (h.enabled) {
     el.textContent = t("hunt.on");
+    huntStatusHint();
   } else {
     el.textContent = h.info ? `${t("hunt.off")}: ${h.info}` : t("hunt.off");
   }
@@ -1220,10 +1242,22 @@ document.querySelectorAll<HTMLInputElement>("#needed input[data-need], #hunt-any
   }),
 );
 
+// While hunting with only OctoDeck's own log: say so in the hunt status.
+function huntStatusHint() {
+  const el = $("hunt-status");
+  if (!onlyOwnLog(workedInfo) || !el.classList.contains("on") || el.textContent!.includes(t("worked.ownShort"))) return;
+  el.classList.replace("on", "warn");
+  el.textContent += ` · ${t("worked.ownShort")}`;
+  el.title = `${ownLogHint(workedInfo!)} ${t("worked.importHint")}`;
+}
+
 async function toggleHunt() {
   if (!huntOn && !station.callsign) {
     appendLog(`${t("error")}: ${t("tx.noCall")}`);
     return;
+  }
+  if (!huntOn && onlyOwnLog(workedInfo)) {
+    appendLog(`${t("warning")}: ${ownLogHint(workedInfo!)} ${t("worked.importHint")}`);
   }
   try {
     showHunt(await Service.SetAutoHunt(!huntOn, huntReasons()));

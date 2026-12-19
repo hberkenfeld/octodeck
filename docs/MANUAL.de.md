@@ -212,6 +212,7 @@ Der **Jagdmodus** ruft benötigte Stationen automatisch an, wenn gerade kein QSO
 - Ein- und ausschalten geht nur von Hand. Er läuft dauerhaft weiter – auch nach QSOs, Fehlschlägen und wenn er für das nächste Ziel auf eine andere Slice wechselt.
 - Ein angerufenes Ziel wird danach 5 Minuten lang nicht erneut gerufen (einstellbar).
 - Beendet wird er nur durch **HALT** (Esc), das Ausschalten von TX oder den Jagdmodus-Knopf.
+- **Ohne Wavelog und ohne importiertes Log** kennt OctoDeck nur seine eigenen QSOs, bei einer Neuinstallation also keine. Dann gilt fast jede Station als neu. Die Log-Anzeige in der Statusleiste wird gelb, und beim Einschalten des Jagdmodus erscheint ein Hinweis im Radio-Log. Die Jagd-Anzeige zeigt dann „nur eigenes Log“. Abhilfe: unter Logbuch ▾ → Im-/Export ein ADIF importieren oder Wavelog einrichten.
 - **Alle CQ an mich** (Häkchen neben dem Knopf): Der Jagdmodus ruft zusätzlich jede Station, die CQ ruft und noch nicht auf diesem Band und in dieser Betriebsart gearbeitet ist. Benötigte Stationen haben dabei weiter Vorrang.
 - Gerufen werden nur CQs, die dich einschließen: einfaches CQ, CQ mit deinem Kontinent (z. B. CQ EU) und CQ DX von einem anderen Kontinent. Gerichtete CQs an andere, etwa CQ NA aus Europa, CQ WI, CQ POTA oder CQ TEST, ruft der Jagdmodus nie.
 

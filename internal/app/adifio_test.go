@@ -122,3 +122,20 @@ func TestADIFImportDXCCField(t *testing.T) {
 		}
 	}
 }
+
+// The worked state tells where "worked before" comes from: QSOs logged by
+// OctoDeck count as soon as they are logged.
+func TestWorkedStateLocalQSOs(t *testing.T) {
+	s, err := New(filepath.Join(t.TempDir(), "c.json"), func(string, any) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	if st := s.WorkedState(); st.LocalQSOs != 0 || st.WavelogQSOs != 0 || st.ImportedQSOs != 0 {
+		t.Fatalf("new install: %+v", st)
+	}
+	s.addWorked("DL1ABC", "20m", "FT8")
+	if st := s.WorkedState(); st.LocalQSOs != 1 {
+		t.Fatalf("after the first QSO: %+v", st)
+	}
+}

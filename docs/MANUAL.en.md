@@ -228,6 +228,7 @@ OctoDeck knows what you have worked from Wavelog and from its own log. Without W
 - You switch it on and off by hand only. It keeps running: after QSOs, after failed attempts and when it moves TX to another slice for the next target.
 - After OctoDeck has called a station, it does not call that station again for 5 minutes. You can change this time in the settings.
 - Only **HALT** (Esc), switching TX off or the hunting-mode button end it.
+- **Without Wavelog and without an imported log**, OctoDeck knows only its own QSOs, none on a new install, so almost every station counts as new. The log display in the status bar turns yellow, and switching the hunting mode on writes a note in the radio log. The hunting status then shows "own log only". Fix: import an ADIF under Logbook ▾ → Import/Export, or set up Wavelog.
 - **All CQ to me** (check box next to the button): the hunting mode also calls every station that calls CQ and is not yet worked on this band and mode. Needed stations still come first.
 - Only CQs that include you are called: plain CQ, CQ with your continent (e.g. CQ EU) and CQ DX from another continent. The hunting mode never calls CQs directed at others, such as CQ NA from Europe, CQ WI, CQ POTA or CQ TEST.
 
