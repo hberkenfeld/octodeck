@@ -110,7 +110,7 @@ Most controls show a **help text** when you rest the mouse on them.
 | **Free** | Finds a free frequency in the TX slice's occupied spectrum. |
 | **Hold** | Keeps the TX frequency fixed (see [section 5](#5-tx-frequency-hold-and-fake-split)). |
 | **Period** | 1st (even) or 2nd (odd) period. When you answer a station, OctoDeck picks the opposite period automatically. |
-| **Level** | TX audio level. At 100 %, the radio transmits with the power set under **Power**. |
+| **Level** | TX audio level (default 100 %). Power follows the square of the level: 100 % gives the power set under **Power**, 90 % about 81 %, 70 % about 49 %. So leave the level at 100 % and set the power with **Power**. Overdriving as with a sound card input cannot happen through the API. |
 | **TX slice** | The slice the radio transmits on, also for Tune and ATU. Use it to tune on the right band before your first period. If OctoDeck is transmitting on another slice, it moves along when the new slice is decoding; otherwise OctoDeck switches its transmitting off. The TX slice shows "TX" in its head. A quicker way: **click the slice letter** (A, B, …). |
 | **Power** | The radio's TX power in % for the current band. This is the same setting as in SmartSDR. |
 | **Tune** (number) | Power for Tune in %. |

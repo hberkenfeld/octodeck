@@ -331,8 +331,8 @@ func testTransmitFT4(t *testing.T, late time.Duration, switchLate bool) {
 			peak = v
 		}
 	}
-	if peak < 0.85 || peak > 0.95 { // default TX level 90 %
-		t.Errorf("TX audio peak %.2f, want about 0.90", peak)
+	if peak < 0.95 { // default TX level 100 %
+		t.Errorf("TX audio peak %.2f, want about 1.0", peak)
 	}
 
 	// Audio starts at slot+0.2 s (late: right after Transmit); rebuild the
