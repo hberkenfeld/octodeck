@@ -57,11 +57,12 @@ type ClockStatus struct {
 type Service struct {
 	emit        Emitter
 	configPath  string
-	profile     string   // --profile, "" = default
-	profileBusy bool     // the profile is open in another window: read-only
-	quit        func()   // ends the program (profile switch)
-	cqTarget    string   // "", "DX", "EU", … (CQ direction, until changed)
-	dxs         *dxSpots // PSK Reporter live feed (nil until started)
+	profile     string       // --profile, "" = default
+	profileBusy bool         // the profile is open in another window: read-only
+	quit        func()       // ends the program (profile switch)
+	setTitle    func(string) // window title (profile rename)
+	cqTarget    string       // "", "DX", "EU", … (CQ direction, until changed)
+	dxs         *dxSpots     // PSK Reporter live feed (nil until started)
 
 	mu         sync.Mutex
 	cfg        config.Config
@@ -187,6 +188,7 @@ func (s *Service) SaveConfig(cfg config.Config) error {
 	cfg.Radio.ClientID = s.cfg.Radio.ClientID
 	cfg.Radio.ClientHost = s.cfg.Radio.ClientHost
 	cfg.Radio.Slices = s.cfg.Radio.Slices
+	cfg.ProfileName = s.cfg.ProfileName
 	s.mu.Unlock()
 	if err := config.Save(s.configPath, cfg); err != nil {
 		return err

@@ -470,3 +470,10 @@ dialog.profiles { width: min(760px, 94vw); }
 .prof-new { display: flex; gap: .5rem; }
 .prof-new input { flex: 1; }
 .msg.warn { color: var(--warn); }
+
+/* Station badge in the header: call, operator, profile (click: profiles) */
+.station-id { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; min-width: 9.5rem; padding: .15rem .6rem; line-height: 1.15; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); cursor: pointer; }
+.station-id .st-line { display: flex; gap: .45rem; align-items: baseline; }
+.station-id .st-call { font-size: 1.05rem; font-weight: 700; color: var(--accent); letter-spacing: .03em; }
+.station-id .st-op { font-size: .78rem; color: var(--fg); }
+.station-id .st-profile { font-size: .68rem; color: var(--muted); max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -62,10 +62,7 @@ func main() {
 		log.Fatal(err)
 	}
 	app.SetProfile(svc, profile, busy)
-	title := "OctoDeck"
-	if profile != "" {
-		title += " – " + profile
-	}
+	title := app.WindowTitle(svc.ProfileLabel())
 
 	wapp := application.New(application.Options{
 		Name:        "OctoDeck",
@@ -95,13 +92,14 @@ func main() {
 		app.StartDXpedUpdate(svc)
 	}
 
-	wapp.Window.NewWithOptions(application.WebviewWindowOptions{
+	win := wapp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            title,
 		Width:            1280,
 		Height:           800,
 		BackgroundColour: application.NewRGB(15, 17, 23),
 		URL:              "/",
 	})
+	app.SetTitleFunc(svc, func(t string) { win.SetTitle(t) })
 
 	err = wapp.Run()
 	app.Close(svc)

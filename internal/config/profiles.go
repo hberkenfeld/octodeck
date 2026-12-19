@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
+	"unicode/utf8"
 )
 
 // ErrProfileInUse is returned when another OctoDeck window runs the profile.
@@ -95,6 +97,7 @@ func CreateProfile(name string, cfg Config) error {
 		return fmt.Errorf("profile %q already exists", name)
 	}
 	cfg.Radio.ClientID, cfg.Radio.ClientHost, cfg.Radio.Slices = "", "", nil
+	cfg.ProfileName = ""
 	path, err := ProfilePath(name)
 	if err != nil {
 		return err
@@ -102,6 +105,33 @@ func CreateProfile(name string, cfg Config) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
+	return Save(path, cfg)
+}
+
+// MaxProfileName is the length limit of the default profile's display name.
+const MaxProfileName = 32
+
+// RenameDefaultProfile sets the display name of the default profile, which
+// must not be open. Its folder stays (it holds the other profiles).
+func RenameDefaultProfile(to string) error {
+	to = strings.TrimSpace(to)
+	if utf8.RuneCountInString(to) > MaxProfileName {
+		return fmt.Errorf("profile name longer than %d characters", MaxProfileName)
+	}
+	release, err := LockProfile("")
+	if err != nil {
+		return err
+	}
+	defer release()
+	path, err := ProfilePath("")
+	if err != nil {
+		return err
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		return err
+	}
+	cfg.ProfileName = to
 	return Save(path, cfg)
 }
 

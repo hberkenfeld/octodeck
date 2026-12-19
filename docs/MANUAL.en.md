@@ -324,7 +324,7 @@ OctoDeck saves every finished QSO in up to three places:
 - the call sent on the air under **Callsign** (e.g. `DL26WWA`), and
 - your own call under **Operator callsign** (e.g. `DF1QR`).
 
-Every QSO then gets `STATION_CALLSIGN` = the call sent on the air and `OPERATOR` = your call in the ADIF: in Wavelog, in the own log and via UDP (as the operator for N1MM+). This way each QSO can be assigned to its operator later. The status bar then shows "DL26WWA · OP DF1QR"; clicking it opens the station settings, e.g. when the operator changes.
+Every QSO then gets `STATION_CALLSIGN` = the call sent on the air and `OPERATOR` = your call in the ADIF: in Wavelog, in the own log and via UDP (as the operator for N1MM+). This way each QSO can be assigned to its operator later. The top right of the menu bar then shows "DL26WWA OP DF1QR", with the profile below it.
 
 - In Wavelog, best create a **separate station location** for the special call and enter its ID under Settings → Logger.
 - When you operate under your own call, leave the operator field empty.
@@ -434,16 +434,19 @@ Important files:
 
 A **profile** has its own settings (callsign, locator, radio, Wavelog station), its own log, its own decode logs and its own WAV recordings. This keeps, for example, your own callsign apart from a club or contest callsign. One window works with exactly one FLEX. For two radios on one computer, open two profiles in their own windows.
 
-You manage the profiles in **Settings ▾ → Profiles** or by clicking the profile in the status bar:
+You manage the profiles in **Settings ▾ → Profiles** or by clicking the callsign at the top right of the menu bar. It always shows the call sent on the air, the operator (when set and different) and the active profile:
+
+![Callsign and profile in the menu bar](img/en-station-id.png)
+
 
 ![Profiles](img/en-profiles.png)
 
 - **New profile:** type a name and click **New profile**. The new profile takes over the current settings; its log starts empty. Usually you then only change the callsign, locator and Wavelog station.
 - **Switch:** OctoDeck restarts with the chosen profile; this window closes.
 - **New window:** also opens the profile in a window of its own, e.g. for the second radio.
-- **Rename** and **Delete** (click twice; the log is deleted too) work only for profiles that are not open. The default profile cannot be renamed or deleted.
+- **Rename** and **Delete** (click twice; the log is deleted too) work only for profiles that are not open. The default profile can also be renamed in its own window (only the displayed name; its folder stays), but not deleted.
 - A profile runs in one window only. If you start it a second time, that window cannot change anything or connect to the radio; it only offers switching to another profile.
-- A profile name may contain letters, digits, `-` and `_` (up to 32 characters). The window is then called "OctoDeck – name", the status bar shows the profile and its tooltip the folder.
+- A profile name may contain letters, digits, `-` and `_` (up to 32 characters). The window is then called "OctoDeck – name". The tooltip of the callsign at the top right gives the folder.
 - A profile can also be started directly, e.g. from a shortcut of its own: `octodeck --profile name` (Windows: in the shortcut's **Target** field, add ` --profile name` after the program path).
 - Profile folders: `%AppData%\octodeck\profiles\<name>` (macOS: `~/Library/Application Support/octodeck/profiles/<name>`, Linux: `~/.config/octodeck/profiles/<name>`). The default profile is directly in `%AppData%\octodeck`.
 
