@@ -162,6 +162,7 @@ Each slice of the radio has its own panel:
   - grey italic: a directed CQ that is not for you
 - **AP decoding:** OctoDeck knows your callsign and, while a QSO runs, the callsign of the other station. When the normal decoder misses a signal, it tries again with these callsigns as prior knowledge. Weak replies to you then come through that would otherwise be lost. Such rows show the marker `a2` (to you) or `a3` (to you, from the QSO partner) after the message. A check rejects results with too many bit errors. You can switch AP decoding off in Settings → Display.
 - Double-click a row to answer. Right-click a row to answer, block or unblock the station.
+- **Sending at once:** if the click falls into your TX period, OctoDeck transmits in that same period. Up to 2 s after the period start, the whole message goes out slightly late. With FT8, up to 3.5 s, OctoDeck sends time-aligned and leaves out the part that is already due; a signal of normal strength still decodes. Only a later click waits for the next period. With FT4 the limit is 1 s.
 
 ## 4. Operating: calling, CQ, auto-sequence
 

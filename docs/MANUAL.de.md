@@ -159,6 +159,7 @@ Jede Slice des Radios hat ein eigenes Feld:
 - **Station anrufen:** Doppelklick auf eine Dekodierung, also einen CQ oder ein 73/RR73. TX wechselt dabei automatisch auf diese Slice. Danach läuft das QSO automatisch ab:
   - Locator → Rapport → R-Rapport → RR73/73.
   - Das fertige QSO wird geloggt: Wavelog, eigenes ADIF und eventuell UDP.
+  - **Sofort senden:** Fällt der Klick in deinen Sendedurchgang, sendet OctoDeck noch im selben Durchgang. Bis 2 s nach Durchgangsbeginn geht die ganze Nachricht etwas später raus. Bei FT8 bis 3,5 s sendet OctoDeck zeitrichtig und lässt den schon fälligen Anfang weg. Ein normal starkes Signal ist so noch dekodierbar. Erst bei späterem Klick wartet OctoDeck auf den nächsten Durchgang. Bei FT4 liegt die Grenze bei 1 s.
 - **CQ rufen:** **CQ** im Slice-Kopf klicken. Erneut klicken stoppt den CQ.
   - Der CQ läuft weiter, bis du ihn stoppst (CQ-Knopf, HALT/Esc) oder der **TX-Watchdog** greift (keine Antwort für die eingestellte Zeit, Standard 6 min). Nach jedem QSO und jedem Fehlschlag ruft OctoDeck wieder CQ oder nimmt den nächsten aus der Warteschlange.
   - Rufst du während des CQ selbst eine Station an (Doppelklick, auf derselben Slice), ruft OctoDeck nach diesem QSO wieder CQ.
