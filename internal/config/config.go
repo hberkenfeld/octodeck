@@ -156,6 +156,9 @@ type Display struct {
 	// CtyAutoUpdate downloads the current country file (cty.dat) from
 	// country-files.com once a week.
 	CtyAutoUpdate bool `json:"ctyAutoUpdate"`
+	// NoAP switches off a-priori decoding (own call and QSO partner as
+	// known bits; on by default).
+	NoAP bool `json:"noAP,omitempty"`
 	// LoTWMaxAgeDays marks stations as LoTW users when their last LoTW
 	// upload is at most this many days old (ARRL user activity list,
 	// downloaded weekly). 0 switches the marks off.

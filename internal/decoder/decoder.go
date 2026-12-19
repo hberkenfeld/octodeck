@@ -75,6 +75,10 @@ type Decode struct {
 	DXped bool `json:"dxped,omitempty"`
 	// Fox is set for a station working Fox/Hound (DXpedition messages).
 	Fox bool `json:"fox,omitempty"`
+	// AP is set when the message was decoded with a-priori knowledge
+	// (1 = CQ, 2 = own call, 3 = own call and QSO partner), as WSJT-X's
+	// "a1"…"a3" marks.
+	AP int `json:"ap,omitempty"`
 }
 
 // Decoder decodes one slot of audio.

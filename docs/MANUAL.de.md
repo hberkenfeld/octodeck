@@ -151,6 +151,7 @@ Jede Slice des Radios hat ein eigenes Feld:
     - Rot hinterlegt: deine eigenen Aussendungen.
     - Grau durchgestrichen: schon gearbeitet.
     - Grau kursiv: ein gerichteter CQ, der nicht für dich gilt.
+  - **AP-Dekodierung:** OctoDeck kennt dein Rufzeichen und, während ein QSO läuft, das Rufzeichen der Gegenstation. Findet der normale Dekoder ein Signal nicht, versucht er es noch einmal mit diesen Rufzeichen als Vorwissen. So kommen schwache Antworten an dich durch, die sonst fehlen würden. Solche Zeilen tragen hinter der Nachricht die Marke `a2` (an dich) oder `a3` (an dich, von der Gegenstation). Eine Prüfung verwirft Treffer mit zu vielen Bitfehlern. Ausschalten kannst du die AP-Dekodierung unter Einstellungen → Anzeige.
 - **Bedienung:** Doppelklick antwortet. Rechtsklick öffnet ein Menü mit *Antworten* und *Sperren/Entsperren*.
 
 ## 4. Betrieb: Anrufen, CQ, automatische Abwicklung
@@ -364,7 +365,7 @@ Die **automatische DT-Korrektur** ist standardmäßig an:
 | Watchdog & Sicherheit | TX-Watchdog (Minuten ohne Änderung der Nachricht), SWR-Grenze (Standard 3,0; 0 = aus), Tune-Abschaltung (Standard 20 s; 0 = nie) |
 | Alarme | siehe [Abschnitt 9](#9-alarme-sperrliste-lotw) |
 | Sperrliste | ein Eintrag je Zeile |
-| Anzeige | Alter der Dekodierungen, Dekodier-Logdateien, WAV-Aufzeichnung, LoTW-Zeitraum, Update-Prüfung, Darstellung |
+| Anzeige | Alter der Dekodierungen, Dekodier-Logdateien, AP-Dekodierung, WAV-Aufzeichnung, LoTW-Zeitraum, Update-Prüfung, Darstellung |
 
 ## 14. Sicherheit beim Senden
 

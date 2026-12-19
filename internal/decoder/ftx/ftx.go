@@ -5,6 +5,7 @@ package ftx
 /*
 #cgo CFLAGS: -O2 -I${SRCDIR}/csrc
 #cgo !windows LDFLAGS: -lm
+#include <stdlib.h>
 #include "ftx_wrap.h"
 */
 import "C"
@@ -40,10 +41,26 @@ type Params struct {
 	Passes int
 }
 
+// AP selects the a-priori hypotheses: candidates that fail the normal
+// decode are tried again with the bits of these fields taken as known
+// (as WSJT-X does). Empty fields switch a hypothesis off.
+type AP struct {
+	MyCall string // "MYCALL ..."
+	DXCall string // "MYCALL DXCALL ..." (needs MyCall)
+	CQ     bool   // "CQ ..."
+	// MaxHard is the false-decode guard: at most this many received bits
+	// may differ from the decoded codeword (0 = default 30).
+	MaxHard int
+	// MaxCand limits AP to the first (strongest) failed candidates
+	// (0 = default 100).
+	MaxCand int
+}
+
 // Decoder decodes one mode (FT8 or FT4).
 type Decoder struct {
 	mode   decoder.Mode
 	Params Params
+	AP     AP
 }
 
 // DefaultParams are the settings used by OctoDeck. Measured on ft8_lib's
@@ -80,7 +97,7 @@ type raw struct {
 	tones   []uint8
 }
 
-func (d *Decoder) decodeOnce(samples []float32, sampleRate int, slot time.Time) []raw {
+func (d *Decoder) decodeOnce(samples []float32, sampleRate int, slot time.Time, ap *AP) []raw {
 	protocol := C.int(1) // FTX_PROTOCOL_FT8
 	off := dtOffset
 	if d.mode == decoder.FT4 {
@@ -94,6 +111,19 @@ func (d *Decoder) decodeOnce(samples []float32, sampleRate int, slot time.Time) 
 		ldpc_iterations: C.int(d.Params.LDPCIterations),
 		freq_osr:        C.int(d.Params.FreqOSR),
 		time_osr:        C.int(d.Params.TimeOSR),
+		ap_cq:           C.int(boolInt(ap != nil && ap.CQ)),
+		ap_max_hard:     C.int(apInt(ap, func(a *AP) int { return a.MaxHard })),
+		ap_max_cand:     C.int(apInt(ap, func(a *AP) int { return a.MaxCand })),
+	}
+	if ap != nil && ap.MyCall != "" {
+		cs := C.CString(strings.ToUpper(ap.MyCall))
+		defer C.free(unsafe.Pointer(cs))
+		p.ap_mycall = cs
+		if ap.DXCall != "" {
+			cd := C.CString(strings.ToUpper(ap.DXCall))
+			defer C.free(unsafe.Pointer(cd))
+			p.ap_dxcall = cd
+		}
 	}
 
 	mu.Lock()
@@ -116,6 +146,7 @@ func (d *Decoder) decodeOnce(samples []float32, sampleRate int, slot time.Time) 
 				DT:      float64(r.time_sec) - off,
 				FreqHz:  float64(r.freq_hz),
 				Message: strings.TrimSpace(C.GoString(&r.text[0])),
+				AP:      int(r.ap),
 			},
 			timeSec: float64(r.time_sec),
 			tones:   tones,
@@ -128,6 +159,12 @@ func (d *Decoder) decodeOnce(samples []float32, sampleRate int, slot time.Time) 
 // DT is reported as in WSJT-X. With Params.Passes > 1, decoded signals are
 // subtracted and the remaining audio is decoded again.
 func (d *Decoder) Decode(samples []float32, sampleRate int, slot time.Time) ([]decoder.Decode, error) {
+	return d.DecodeAP(samples, sampleRate, slot, d.AP)
+}
+
+// DecodeAP is Decode with the given a-priori hypotheses instead of d.AP,
+// so one Decoder can serve concurrent slots with changing QSO partners.
+func (d *Decoder) DecodeAP(samples []float32, sampleRate int, slot time.Time, ap AP) ([]decoder.Decode, error) {
 	if len(samples) == 0 {
 		return nil, nil
 	}
@@ -141,16 +178,32 @@ func (d *Decoder) Decode(samples []float32, sampleRate int, slot time.Time) ([]d
 	}
 	seen := map[string]bool{}
 	var out []decoder.Decode
-	for pass := 0; pass < passes; pass++ {
-		var fresh []raw
-		for _, r := range d.decodeOnce(work, sampleRate, slot) {
+	collect := func(rs []raw) (fresh []raw) {
+		for _, r := range rs {
 			if !seen[r.d.Message] {
 				seen[r.d.Message] = true
 				fresh = append(fresh, r)
 				out = append(out, r.d)
 			}
 		}
-		if len(fresh) == 0 || pass == passes-1 {
+		return fresh
+	}
+	// A-priori decoding costs time per failed candidate, so it runs only in
+	// the last pass, on the audio with the strong signals subtracted.
+	var app *AP
+	if ap.MyCall != "" || ap.CQ {
+		app = &ap
+	}
+	for pass := 0; pass < passes; pass++ {
+		last := pass == passes-1
+		fresh := collect(d.decodeOnce(work, sampleRate, slot, apIf(last, app)))
+		if last {
+			break
+		}
+		if len(fresh) == 0 {
+			if app != nil {
+				collect(d.decodeOnce(work, sampleRate, slot, app))
+			}
 			break
 		}
 		for _, r := range fresh {
@@ -160,4 +213,25 @@ func (d *Decoder) Decode(samples []float32, sampleRate int, slot time.Time) ([]d
 		}
 	}
 	return out, nil
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func apIf(on bool, ap *AP) *AP {
+	if on {
+		return ap
+	}
+	return nil
+}
+
+func apInt(ap *AP, f func(*AP) int) int {
+	if ap == nil {
+		return 0
+	}
+	return f(ap)
 }

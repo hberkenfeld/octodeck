@@ -160,6 +160,7 @@ Each slice of the radio has its own panel:
   - red background: your own transmissions
   - grey and struck through: already worked
   - grey italic: a directed CQ that is not for you
+- **AP decoding:** OctoDeck knows your callsign and, while a QSO runs, the callsign of the other station. When the normal decoder misses a signal, it tries again with these callsigns as prior knowledge. Weak replies to you then come through that would otherwise be lost. Such rows show the marker `a2` (to you) or `a3` (to you, from the QSO partner) after the message. A check rejects results with too many bit errors. You can switch AP decoding off in Settings → Display.
 - Double-click a row to answer. Right-click a row to answer, block or unblock the station.
 
 ## 4. Operating: calling, CQ, auto-sequence
@@ -390,7 +391,7 @@ FT8 needs an accurate clock, within about ±1 s. To check the PC clock against a
 | Watchdog & safety | TX watchdog (minutes without a change of the message), SWR limit (3.0 by default; 0 = off), Tune switch-off (20 s by default; 0 = never) |
 | Alarms | See [section 9](#9-alarms-block-list-lotw) |
 | Block list | One entry per line |
-| Display | Decode age, decode log files, WAV recording, LoTW period, update check, appearance |
+| Display | Decode age, decode log files, AP decoding, WAV recording, LoTW period, update check, appearance |
 
 ## 14. Transmit safety
 

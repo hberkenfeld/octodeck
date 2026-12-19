@@ -44,6 +44,8 @@ static float max4(float a, float b, float c, float d);
 static void heapify_down(ftx_candidate_t heap[], int heap_size);
 static void heapify_up(ftx_candidate_t heap[], int heap_size);
 
+static bool ftx_finish_decode(const ftx_waterfall_t* wf, const uint8_t* plain174, ftx_message_t* message, ftx_decode_status_t* status);
+
 static void ftx_normalize_logl(float* log174);
 static void ft4_extract_symbol(const WF_ELEM_T* wf, float* logl);
 static void ft8_extract_symbol(const WF_ELEM_T* wf, float* logl);
@@ -346,6 +348,12 @@ bool ftx_decode_candidate(const ftx_waterfall_t* wf, const ftx_candidate_t* cand
     {
         return false;
     }
+    return ftx_finish_decode(wf, plain174, message, status);
+}
+
+// OctoDeck: CRC check and payload extraction, shared with the AP decoder.
+static bool ftx_finish_decode(const ftx_waterfall_t* wf, const uint8_t* plain174, ftx_message_t* message, ftx_decode_status_t* status)
+{
 
     // Extract payload + CRC (first FTX_LDPC_K bits) packed into a byte array
     uint8_t a91[FTX_LDPC_K_BYTES];
@@ -385,6 +393,51 @@ bool ftx_decode_candidate(const ftx_waterfall_t* wf, const ftx_candidate_t* cand
 
     // LOG(LOG_DEBUG, "Decoded message (CRC %04x), trying to unpack...\n", status->crc_extracted);
     return true;
+}
+
+// OctoDeck: a-priori decoding, see decode.h.
+bool ftx_decode_candidate_ap(const ftx_waterfall_t* wf, const ftx_candidate_t* cand, int max_iterations,
+                             const uint8_t* ap_mask, const uint8_t* ap_bits,
+                             ftx_message_t* message, ftx_decode_status_t* status, int* hard_errors)
+{
+    float log174[FTX_LDPC_N];
+    if (wf->protocol == FTX_PROTOCOL_FT4)
+        ft4_extract_likelihood(wf, cand, log174);
+    else
+        ft8_extract_likelihood(wf, cand, log174);
+    ftx_normalize_logl(log174);
+
+    // Received hard decisions, before the known bits are forced.
+    uint8_t hard[FTX_LDPC_N];
+    float apmag = 0;
+    for (int i = 0; i < FTX_LDPC_N; ++i)
+    {
+        hard[i] = log174[i] > 0;
+        if (fabsf(log174[i]) > apmag)
+            apmag = fabsf(log174[i]);
+    }
+    apmag *= 1.01f; // as WSJT-X: stronger than any received bit
+    for (int i = 0; i < 77; ++i)
+    {
+        if (!ap_mask[i])
+            continue;
+        uint8_t bit = ap_bits[i];
+        if (wf->protocol == FTX_PROTOCOL_FT4)
+            bit ^= (kFT4_XOR_sequence[i / 8] >> (7 - i % 8)) & 1;
+        log174[i] = bit ? apmag : -apmag;
+    }
+
+    uint8_t plain174[FTX_LDPC_N];
+    bp_decode(log174, max_iterations, plain174, &status->ldpc_errors);
+    if (status->ldpc_errors > 0)
+        return false;
+
+    int nhard = 0;
+    for (int i = 0; i < FTX_LDPC_N; ++i)
+        if (!(i < 77 && ap_mask[i]) && plain174[i] != hard[i])
+            ++nhard;
+    *hard_errors = nhard;
+    return ftx_finish_decode(wf, plain174, message, status);
 }
 
 static float max2(float a, float b)
