@@ -41,9 +41,17 @@ func TestTxStartSlotLate(t *testing.T) {
 	if got := txStartSlot(decoder.FT8, "odd", odd.Add(1500*time.Millisecond)); !got.Equal(odd) {
 		t.Errorf("late start: %v", got)
 	}
-	// 3 s into the slot: too late, wait for the next odd slot.
-	if got := txStartSlot(decoder.FT8, "odd", odd.Add(3*time.Second)); !got.Equal(odd.Add(30 * time.Second)) {
+	// 3 s into the slot: still this slot, sent time-aligned and cut.
+	if got := txStartSlot(decoder.FT8, "odd", odd.Add(3*time.Second)); !got.Equal(odd) {
+		t.Errorf("cut start: %v", got)
+	}
+	// 4 s into the slot: too late, wait for the next odd slot.
+	if got := txStartSlot(decoder.FT8, "odd", odd.Add(4*time.Second)); !got.Equal(odd.Add(30 * time.Second)) {
 		t.Errorf("too late: %v", got)
+	}
+	// FT4 cannot be cut: 1.5 s into the slot waits.
+	if got := txStartSlot(decoder.FT4, "odd", odd.Add(1500*time.Millisecond)); got.Equal(odd) {
+		t.Errorf("FT4 late: %v", got)
 	}
 	// Wrong parity: next odd slot.
 	if got := txStartSlot(decoder.FT8, "even", odd.Add(time.Second)); !got.Equal(odd.Add(15 * time.Second)) {
@@ -379,5 +387,32 @@ func testTransmitFT4(t *testing.T, late time.Duration, switchLate bool) {
 	if len(sent) == 0 || sent[len(sent)-1].Message != want || sent[0].Slice != "A" || !sent[0].Slot.Equal(slotStart) ||
 		!switchLate && len(sent) != 1 {
 		t.Errorf("tx:sent events = %+v (slot %v)", sent, slotStart)
+	}
+}
+
+func TestTxTimeline(t *testing.T) {
+	slot := time.Date(2026, 12, 13, 12, 0, 15, 0, time.UTC)
+	sig := make([]float32, 12*txRate)
+	for i := range sig {
+		sig[i] = float32(i + 1)
+	}
+	in := [2][]float32{sig, nil}
+	// On time: silence until the nominal start.
+	tl, lead := txTimeline(in, slot, slot.Add(txKeyAt), decoder.FT8, 1)
+	if want := int((txSignalAt - txKeyAt).Seconds() * txRate); lead != want || tl[0][lead] != 1 {
+		t.Errorf("on time: lead %d (want %d), first %v", lead, want, tl[0][lead])
+	}
+	// 1.5 s late: whole message right away.
+	tl, lead = txTimeline(in, slot, slot.Add(1500*time.Millisecond), decoder.FT8, 1)
+	if lead != 0 || tl[0][0] != 1 {
+		t.Errorf("late: lead %d, first %v", lead, tl[0][0])
+	}
+	// 3 s late: time-aligned, the first 2.5 s are left out.
+	tl, lead = txTimeline(in, slot, slot.Add(3*time.Second), decoder.FT8, 1)
+	if want := float32(int(2.5*txRate) + 1); lead != 0 || tl[0][0] != want {
+		t.Errorf("cut: lead %d, first %v want %v", lead, tl[0][0], want)
+	}
+	if n := len(tl[0]); n != len(sig)-int(2.5*txRate)+txRate/10 {
+		t.Errorf("cut: length %d", n)
 	}
 }

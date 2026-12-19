@@ -421,12 +421,24 @@ func lateStartLimit(m decoder.Mode) time.Duration {
 	return 2000 * time.Millisecond
 }
 
+// truncStartLimit is how far into a slot a transmission may still start
+// time-aligned with its first part cut off, as WSJT-X does (its modulator
+// skips the symbols that are already due). FT8 measured with ft8_lib: up to
+// 3 s cut off decodes at -15 dB in 9 of 10 cases, 4 s in 1 of 10. FT4 does
+// not survive cutting, so it only gets the late start.
+func truncStartLimit(m decoder.Mode) time.Duration {
+	if m == decoder.FT4 {
+		return lateStartLimit(m)
+	}
+	return txSignalAt + 3000*time.Millisecond
+}
+
 // txStartSlot returns the slot to transmit in: the current slot if it has
-// the wanted parity and started at most lateStartLimit ago, otherwise the
+// the wanted parity and started at most truncStartLimit ago, otherwise the
 // next slot with that parity.
 func txStartSlot(m decoder.Mode, parity string, now time.Time) time.Time {
 	cur := m.SlotStart(now)
-	if nextSlot(m, parity, cur).Equal(cur) && now.Sub(cur) <= lateStartLimit(m) {
+	if nextSlot(m, parity, cur).Equal(cur) && now.Sub(cur) <= truncStartLimit(m) {
 		return cur
 	}
 	return nextSlot(m, parity, now.Add(-txKeyAt+100*time.Millisecond))
@@ -639,19 +651,7 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 	if s.multiActive() {
 		level /= 2
 	}
-	lead := 0
-	if d := slot.Add(txSignalAt).Sub(keyAt); d > 0 {
-		lead = int(d.Seconds() * txRate)
-	}
-	// One timeline per stream; the packets carry their sum.
-	n := lead + max(len(sent.sig[0]), len(sent.sig[1])) + txRate/10
-	var tl [2][]float32
-	for j := range tl {
-		tl[j] = make([]float32, n)
-		for i, v := range sent.sig[j] {
-			tl[j][lead+i] = v * level
-		}
-	}
+	tl, lead := txTimeline(sent.sig, slot, keyAt, mode, level)
 
 	// Safety: only key while the TX slice's receive audio is flowing. If the
 	// network to the radio is disturbed (e.g. RF in the LAN), stop instead
@@ -973,4 +973,30 @@ func (s *Service) SetTXFrequency(freqHz float64) (float64, error) {
 	}
 	s.emitTX()
 	return freqHz, nil
+}
+
+// txTimeline lays out the audio of both streams from keyAt on and returns
+// it with the number of silent samples before the signal. Keyed before the
+// nominal signal start, the signal starts there; keyed up to
+// lateStartLimit into the slot, the whole message starts at once (positive
+// DT); keyed later, it is sent time-aligned with the part that is already
+// due left out (as WSJT-X does).
+func txTimeline(sig [2][]float32, slot, keyAt time.Time, mode decoder.Mode, level float32) ([2][]float32, int) {
+	lead, skip := 0, 0
+	if d := slot.Add(txSignalAt).Sub(keyAt); d > 0 {
+		lead = int(d.Seconds() * txRate)
+	} else if keyAt.Sub(slot) > lateStartLimit(mode) {
+		skip = int(-d.Seconds() * txRate)
+	}
+	n := max(lead+max(len(sig[0]), len(sig[1]))-skip, 0) + txRate/10
+	var tl [2][]float32
+	for j := range tl {
+		tl[j] = make([]float32, n)
+		for i, v := range sig[j] {
+			if i >= skip {
+				tl[j][lead+i-skip] = v * level
+			}
+		}
+	}
+	return tl, lead
 }
