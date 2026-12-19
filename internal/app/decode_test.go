@@ -213,10 +213,14 @@ func TestDecodePipeline(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+	// Copy under the lock: the test must not hold mu across later calls
+	// (a t.Fatal there with a deferred Unlock crashed the test binary).
 	mu.Lock()
-	defer mu.Unlock()
+	got := append([]decoder.Decode(nil), decodes...)
+	gotOcc := append([]Occupancy(nil), occ...)
+	mu.Unlock()
 	found := false
-	for _, d := range decodes {
+	for _, d := range got {
 		if d.Slice != "A" || !d.Slot.Equal(t0) {
 			t.Errorf("decode metadata = %+v", d)
 		}
@@ -224,18 +228,17 @@ func TestDecodePipeline(t *testing.T) {
 			found = true
 		}
 	}
-	if len(decodes) < 12 || !found {
-		t.Errorf("got %d decodes (CQ HB9CUZ found: %v)", len(decodes), found)
+	if len(got) < 12 || !found {
+		t.Errorf("got %d decodes (CQ HB9CUZ found: %v)", len(got), found)
 	}
 
-	if len(occ) != 1 || occ[0].Slice != "A" || occ[0].Parity != "even" || len(occ[0].Profile) != 112 {
-		t.Errorf("occupancy events = %d %+v", len(occ), occ)
+	if len(gotOcc) != 1 || gotOcc[0].Slice != "A" || gotOcc[0].Parity != "even" || len(gotOcc[0].Profile) != 112 {
+		t.Errorf("occupancy events = %d %+v", len(gotOcc), gotOcc)
 	}
-	mu.Unlock()
 	f, err := s.FreeFrequency("A", "even")
 	t.Logf("free frequency on the busy recording: %.0f Hz (%v)", f, err)
 	if err == nil {
-		for _, d := range decodes {
+		for _, d := range got {
 			if f+50 > d.FreqHz && f < d.FreqHz+50 {
 				t.Errorf("suggested %.0f Hz overlaps decoded signal at %.0f Hz", f, d.FreqHz)
 			}
@@ -249,7 +252,7 @@ func TestDecodePipeline(t *testing.T) {
 	cfg.Station = config.Station{Callsign: "DA2E", Grid: "JO31"}
 	s.SaveConfig(cfg)
 	if err := s.EnableTX("A"); err != nil {
-		t.Fatal(err)
+		t.Fatalf("EnableTX: %v (slices %+v)", err, s.Slices())
 	}
 	if err := s.CallCQ(2500, "even"); err != nil {
 		t.Fatal(err)
@@ -259,7 +262,6 @@ func TestDecodePipeline(t *testing.T) {
 	}
 	s.HaltTX()
 	s.DisableTX()
-	mu.Lock()
 
 	logged, err := os.ReadFile(filepath.Join(cfgDir, "decodes", "decodes-2026-12.txt"))
 	if err != nil || !strings.Contains(string(logged), "  A   14.074000  FT8") || !strings.Contains(string(logged), "CQ HB9CUZ JN47") {
