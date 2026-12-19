@@ -55,11 +55,13 @@ type ClockStatus struct {
 
 // Service is the backend facade bound to the UI.
 type Service struct {
-	emit       Emitter
-	configPath string
-	profile    string   // --profile, "" = default
-	cqTarget   string   // "", "DX", "EU", … (CQ direction, until changed)
-	dxs        *dxSpots // PSK Reporter live feed (nil until started)
+	emit        Emitter
+	configPath  string
+	profile     string   // --profile, "" = default
+	profileBusy bool     // the profile is open in another window: read-only
+	quit        func()   // ends the program (profile switch)
+	cqTarget    string   // "", "DX", "EU", … (CQ direction, until changed)
+	dxs         *dxSpots // PSK Reporter live feed (nil until started)
 
 	mu         sync.Mutex
 	cfg        config.Config
@@ -174,6 +176,9 @@ func (s *Service) GetConfig() config.Config {
 
 // SaveConfig stores new settings.
 func (s *Service) SaveConfig(cfg config.Config) error {
+	if s.ProfileBusy() {
+		return errProfileBusy
+	}
 	if cfg.Language != "de" && cfg.Language != "en" {
 		cfg.Language = "en"
 	}
@@ -272,6 +277,9 @@ func (s *Service) setState(st RadioState) {
 // Connect opens the command connection to the radio configured in the
 // settings and subscribes to slice status.
 func (s *Service) Connect() error {
+	if s.ProfileBusy() {
+		return errProfileBusy
+	}
 	host := s.GetConfig().Radio.Host
 	if host == "" {
 		return errors.New("no radio host configured")

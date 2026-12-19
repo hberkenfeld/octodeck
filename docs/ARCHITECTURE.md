@@ -3,7 +3,7 @@
 OctoDeck is a desktop app built with [Wails v3](https://v3.wails.io): a Go backend and a web frontend in the system WebView. The app is one binary per platform with the frontend embedded.
 
 ```
-FLEX 6000/8000 ── TCP 4992: commands / status ──┐
+FLEX/Aurora ───── TCP 4992: commands / status ──┐
                ── UDP: audio streams (VITA-49) ──┤
                                                  ▼
                                    ┌────────── Go backend ──────────┐

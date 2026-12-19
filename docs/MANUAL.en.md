@@ -2,7 +2,7 @@
 
 *[Deutsch](MANUAL.de.md) · English*
 
-OctoDeck is an FT8/FT4 program for FlexRadio transceivers (FLEX-6000/8000). It works with the radio directly over the network. You need no DAX driver, no virtual audio cables and no CAT bridge.
+OctoDeck is an FT8/FT4 program for FlexRadio transceivers (FLEX-6000, FLEX-8000 and Aurora). It works with the radio directly over the network. You need no DAX driver, no virtual audio cables and no CAT bridge.
 
 - **Decodes up to eight slices at the same time**, with no extra programs. The number of slices depends on the radio (FLEX-6700: eight). Each slice has its own mode: you can mix FT8 and FT4, or run normal FT8 on one slice and Fox/Hound for a DXpedition on another.
 - **With or without SmartSDR:** if no SmartSDR or Maestro is running, OctoDeck controls the radio itself. It opens slices and sets antennas, AGC, preamp, power, Tune and ATU. It shows power, SWR and ALC as LED bars, see [chapter 2](#2-first-start-and-setup-wizard) and [chapter 3](#3-the-main-window).
@@ -430,24 +430,22 @@ Important files:
 - monthly decode logs, the country file, the LoTW list and the DXpedition data
 - `wav/` with the slot recordings when **Save slots as WAV files** is on (Settings → Display). Each file holds one slot of one slice (12 kHz, 16 bit, mono), e.g. `wav/2026-12-15/B-20m-FT8-183015.wav`. They are for comparing the decoder with other programs on the same audio. Expect about 85 MB per slice and hour; when the set maximum is reached, OctoDeck deletes the oldest files.
 
-**Several radios: profiles**
+**Profiles: several callsigns, several radios**
 
-One OctoDeck window works with exactly one FLEX. For a second radio, start OctoDeck a second time with its own **profile**. Each profile has its own settings (and so its own radio address), its own log, its own decode logs and its own WAV recordings. Both profiles can log to Wavelog.
+A **profile** has its own settings (callsign, locator, radio, Wavelog station), its own log, its own decode logs and its own WAV recordings. This keeps, for example, your own callsign apart from a club or contest callsign. One window works with exactly one FLEX. For two radios on one computer, open two profiles in their own windows.
 
-To set up a second profile (Windows):
+You manage the profiles in **Settings ▾ → Profiles** or by clicking the profile in the status bar:
 
-1. Right-click the OctoDeck shortcut → **Copy**, then **Paste**, and name the copy e.g. "OctoDeck FLEX 2".
-2. Right-click the copy → **Properties** → in the **Target** field, add ` --profile flex2` after the program path (after the closing quote):
-   `"C:\Program Files\hamcloud.net\OctoDeck\octodeck.exe" --profile flex2`
-3. Start the copy. The setup wizard opens because the profile is still empty; choose the second radio there.
+![Profiles](img/en-profiles.png)
 
-On Linux and macOS it works the same way: `octodeck --profile flex2`.
-
-- A profile name may contain letters, digits, `-` and `_` (up to 32 characters).
-- Without `--profile`, the default profile starts as before.
-- The window is then called "OctoDeck – flex2" and the status bar shows the profile; its tooltip gives the folder.
-- Profile folders: `%AppData%\octodeck\profiles\<name>` (macOS: `~/Library/Application Support/octodeck/profiles/<name>`, Linux: `~/.config/octodeck/profiles/<name>`).
-- Do not start the same profile twice at the same time, or both windows write to the same files.
+- **New profile:** type a name and click **New profile**. The new profile takes over the current settings; its log starts empty. Usually you then only change the callsign, locator and Wavelog station.
+- **Switch:** OctoDeck restarts with the chosen profile; this window closes.
+- **New window:** also opens the profile in a window of its own, e.g. for the second radio.
+- **Rename** and **Delete** (click twice; the log is deleted too) work only for profiles that are not open. The default profile cannot be renamed or deleted.
+- A profile runs in one window only. If you start it a second time, that window cannot change anything or connect to the radio; it only offers switching to another profile.
+- A profile name may contain letters, digits, `-` and `_` (up to 32 characters). The window is then called "OctoDeck – name", the status bar shows the profile and its tooltip the folder.
+- A profile can also be started directly, e.g. from a shortcut of its own: `octodeck --profile name` (Windows: in the shortcut's **Target** field, add ` --profile name` after the program path).
+- Profile folders: `%AppData%\octodeck\profiles\<name>` (macOS: `~/Library/Application Support/octodeck/profiles/<name>`, Linux: `~/.config/octodeck/profiles/<name>`). The default profile is directly in `%AppData%\octodeck`.
 
 **Idea and development:** Holger Berkenfeld, DF1QR – support@hamcloud.net
 
