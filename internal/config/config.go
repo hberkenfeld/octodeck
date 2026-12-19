@@ -29,6 +29,9 @@ type Config struct {
 	// UDPLog lists receivers for logged QSOs, one "host:port format" per
 	// line (format n1mm, adif or wsjtx; default n1mm).
 	UDPLog string `json:"udpLog"`
+	// ProfileName is the display name of the default profile (named
+	// profiles are called by their folder).
+	ProfileName string `json:"profileName,omitempty"`
 
 	// BlockList: calls OctoDeck never answers, queues or hunts. An entry
 	// is a call ("K1ABC") or a pattern with "*" ("K1*", "*/QRP").

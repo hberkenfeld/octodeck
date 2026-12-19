@@ -78,3 +78,32 @@ func TestProfileManagement(t *testing.T) {
 		t.Fatalf("profiles %v", l)
 	}
 }
+
+func TestRenameDefaultProfile(t *testing.T) {
+	tempConfigDir(t)
+	p, _ := ProfilePath("")
+	cfg := Default()
+	cfg.Station.Callsign = "DF1QR"
+	if err := Save(p, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := RenameDefaultProfile(" Heimstation "); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := Load(p)
+	if got.ProfileName != "Heimstation" || got.Station.Callsign != "DF1QR" {
+		t.Fatalf("%q %q", got.ProfileName, got.Station.Callsign)
+	}
+	if err := CreateProfile("x", got); err != nil {
+		t.Fatal(err)
+	}
+	xp, _ := ProfilePath("x")
+	if x, _ := Load(xp); x.ProfileName != "" {
+		t.Fatalf("copied name %q", x.ProfileName)
+	}
+	release, _ := LockProfile("")
+	defer release()
+	if err := RenameDefaultProfile("y"); err == nil {
+		t.Fatal("renamed open default profile")
+	}
+}

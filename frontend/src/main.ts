@@ -1513,7 +1513,7 @@ async function wizFinish() {
   setLang(cfg.language as Lang);
   applyTheme(cfg.display.theme);
   station = cfg.station;
-  showOperator();
+  showStationId();
   dlgWizard.close();
   if (wf().wConnect.checked && cfg.radio.host) {
     try {
@@ -1549,9 +1549,11 @@ $("btn-wiz-back").addEventListener("click", () => wizShow(wizStep - 1));
 $("btn-wiz-skip").addEventListener("click", () => dlgWizard.close());
 $("menu-wizard").addEventListener("click", () => openWizard());
 // ---- Profiles: shown in the status bar; the chip opens the profile dialog.
-type ProfileInfo = { name: string; callsign: string; radio: string; current: boolean; open: boolean };
+type ProfileInfo = { name: string; label?: string; callsign: string; radio: string; current: boolean; open: boolean };
 const dlgProfiles = $<HTMLDialogElement>("profiles");
-const profName = (n: string) => n || t("prof.default");
+// Display name; the default profile may have a name of its own.
+let profileLabel = "";
+const profName = (n: string, label?: string) => label || n || t("prof.default");
 function profMsg(text: string) {
   $("prof-msg").textContent = text;
 }
@@ -1572,7 +1574,7 @@ async function renderProfiles() {
     const tr = document.createElement("tr");
     if (p.current) tr.classList.add("current");
     const name = document.createElement("td");
-    name.textContent = profName(p.name);
+    name.textContent = profName(p.name, p.label);
     const call = document.createElement("td");
     call.textContent = p.callsign || "–";
     call.className = "mono";
@@ -1597,10 +1599,11 @@ async function renderProfiles() {
       btn("prof.switch", "prof.switchTip", () => profAction(() => Service.OpenProfile(p.name, true)));
       btn("prof.window", "prof.windowTip", () => profAction(() => Service.OpenProfile(p.name, false)));
     }
-    if (p.name && !p.current && !p.open) {
+    // The default profile can be renamed in its own window too (display name).
+    if ((p.name === "" && !p.open) || (!p.current && !p.open)) {
       btn("prof.rename", "prof.renameTip", () => {
         const input = document.createElement("input");
-        input.value = p.name;
+        input.value = p.name || p.label || "";
         input.maxLength = 32;
         name.replaceChildren(input);
         input.focus();
@@ -1608,7 +1611,18 @@ async function renderProfiles() {
         input.addEventListener("keydown", (e) => {
           if (e.key === "Enter") {
             e.preventDefault();
-            profAction(() => Service.RenameProfile(p.name, input.value.trim()));
+            const to = input.value.trim();
+            if (p.name && !/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(to)) {
+              profMsg(t("prof.badName"));
+              return;
+            }
+            profAction(async () => {
+              await Service.RenameProfile(p.name, to);
+              if (p.current) {
+                profileLabel = to;
+                showStationId();
+              }
+            });
           } else if (e.key === "Escape") {
             e.preventDefault();
             e.stopPropagation();
@@ -1616,6 +1630,8 @@ async function renderProfiles() {
           }
         });
       });
+    }
+    if (p.name && !p.current && !p.open) {
       // Two clicks within 3 s, as for closing a slice.
       btn("prof.delete", "prof.deleteTip", (b) => {
         if (b.classList.contains("armed")) {
@@ -1641,7 +1657,7 @@ async function openProfiles() {
   }
   if (!dlgProfiles.open) dlgProfiles.showModal();
 }
-$("profile").addEventListener("click", () => openProfiles());
+$("hdr-station").addEventListener("click", () => openProfiles());
 $("menu-profiles").addEventListener("click", () => openProfiles());
 $("btn-prof-close").addEventListener("click", () => dlgProfiles.close());
 $("btn-prof-new").addEventListener("click", () => {
@@ -1655,26 +1671,17 @@ $("btn-prof-new").addEventListener("click", () => {
     $<HTMLInputElement>("prof-new-name").value = "";
   });
 });
-Promise.all([Service.Profile(), Service.DataFolder(), Service.ProfileBusy()]).then(([p, dir, busy]: [string, string, boolean]) => {
-  const el = $("profile");
-  const label = document.createElement("span");
-  label.dataset.i18n = "profile.label";
-  label.textContent = t("profile.label");
-  const nm = document.createElement("span");
-  if (p) nm.textContent = p;
-  else {
-    nm.dataset.i18n = "prof.default";
-    nm.textContent = t("prof.default");
-  }
-  el.replaceChildren(label, ": ", nm);
-  el.title = `${t("prof.chipTip")}\n${dir}`;
+let profileDir = "";
+Promise.all([Service.ProfileLabel(), Service.DataFolder(), Service.ProfileBusy()]).then(([p, dir, busy]: [string, string, boolean]) => {
+  profileLabel = p;
+  profileDir = dir;
+  showStationId();
   if (busy) {
     // Another window has this profile: only the profile switch is offered.
     hideSplash();
     openProfiles();
   }
 }).catch(() => {});
-$("btn-operator").addEventListener("click", () => openSettings("station"));
 $("wiz-privacy-link").addEventListener("click", (e) => {
   e.preventDefault();
   Browser.OpenURL("https://github.com/hberkenfeld/octodeck/blob/main/PRIVACY.md");
@@ -2023,7 +2030,7 @@ async function saveSettings(e: Event) {
     applyTheme((cfg.display as any).theme);
     alarms = cfg.alarms as Alarms;
     station = cfg.station;
-    showOperator();
+    showStationId();
     showRadio(await Service.RadioState());
     elMsg.textContent = t("settings.saved");
     dlgSettings.close();
@@ -2264,13 +2271,15 @@ let txSlice = "";
 let cqActive = false; // calling CQ (with auto-sequence) on txSlice
 let station: { callsign: string; grid: string; operator?: string } = { callsign: "", grid: "" };
 
-// Operator chip in the status bar: shown when an operator call is set
-// that differs from the call used on the air (special event, club call).
-function showOperator() {
-  const el = $<HTMLButtonElement>("btn-operator");
+// Station badge in the header: the call used on the air, the operator
+// (when set and different, e.g. club or special event call) and the profile.
+function showStationId() {
+  const call = station.callsign.toUpperCase() || "–";
   const op = (station.operator ?? "").trim().toUpperCase();
-  el.hidden = !op || op === station.callsign.toUpperCase();
-  el.textContent = `${station.callsign.toUpperCase()} · OP ${op}`;
+  $("hdr-call").textContent = call;
+  $("hdr-op").textContent = op && op !== call ? `OP ${op}` : "";
+  $("hdr-profile").textContent = `${t("profile.label")}: ${profName("", profileLabel)}`;
+  $("hdr-station").title = `${t("prof.chipTip")}\n${profileDir}`;
 }
 
 // Marks the TX slice panel and the CQ button of the slice calling CQ.
@@ -2845,7 +2854,7 @@ async function init() {
     applyTheme((cfg.display as any).theme);
     alarms = (cfg as any).alarms as Alarms;
     station = cfg.station;
-    showOperator();
+    showStationId();
     inTXLevel.value = String(cfg.tx.levelPct || 90);
     selRule.value = (cfg.tx as any).answerRule || "first";
     chkMulti.checked = !!(cfg.tx as any).multiAnswer;

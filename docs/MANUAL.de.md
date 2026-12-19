@@ -302,7 +302,7 @@ Jedes fertige QSO wird gespeichert:
 - bei **Rufzeichen** das gesendete Rufzeichen ein (z. B. `DL26WWA`) und
 - bei **Operator-Rufzeichen** dein eigenes (z. B. `DF1QR`).
 
-Jedes QSO bekommt dann im ADIF `STATION_CALLSIGN` = gesendetes Rufzeichen und `OPERATOR` = dein Rufzeichen – in Wavelog, im eigenen Log und per UDP (bei N1MM+ als Operator). So lässt sich später jeder Operator zuordnen. Die Statusleiste zeigt dann „DL26WWA · OP DF1QR“; ein Klick öffnet die Station-Einstellungen, z. B. beim Operatorwechsel.
+Jedes QSO bekommt dann im ADIF `STATION_CALLSIGN` = gesendetes Rufzeichen und `OPERATOR` = dein Rufzeichen – in Wavelog, im eigenen Log und per UDP (bei N1MM+ als Operator). So lässt sich später jeder Operator zuordnen. Oben rechts in der Menüzeile steht dann „DL26WWA OP DF1QR“, darunter das Profil.
 - Für das Sonderrufzeichen in Wavelog am besten einen **eigenen Stationsstandort** anlegen und dessen ID unter Einstellungen → Logger eintragen.
 - Funkst du unter deinem eigenen Rufzeichen, bleibt das Operator-Feld leer.
 
@@ -407,16 +407,19 @@ Wichtige Dateien:
 
 Ein **Profil** hat eigene Einstellungen (Rufzeichen, Locator, Radio, Wavelog-Station), ein eigenes Log, eigene Dekodier-Logs und eigene WAV-Aufnahmen. So trennst du zum Beispiel dein eigenes Rufzeichen von einem Club- oder Contest-Rufzeichen. Ein Fenster arbeitet mit genau einem FLEX. Für zwei Radios an einem Rechner öffnest du zwei Profile in eigenen Fenstern.
 
-Die Profile verwaltest du über **Einstellungen ▾ → Profile** oder mit einem Klick auf das Profil in der Statusleiste:
+Die Profile verwaltest du über **Einstellungen ▾ → Profile** oder mit einem Klick auf das Rufzeichen oben rechts in der Menüzeile. Dort stehen immer das gesendete Rufzeichen, der Operator (wenn gesetzt und abweichend) und das aktive Profil:
+
+![Rufzeichen und Profil in der Menüzeile](img/de-station-id.png)
+
 
 ![Profile](img/de-profiles.png)
 
 - **Neues Profil:** Namen eingeben und **Neues Profil** klicken. Das neue Profil übernimmt die aktuellen Einstellungen, das Log startet leer. Danach meist nur noch Rufzeichen, Locator und Wavelog-Station ändern.
 - **Wechseln:** OctoDeck startet mit dem gewählten Profil neu, dieses Fenster schließt.
 - **Neues Fenster:** öffnet das Profil zusätzlich in einem eigenen Fenster, z. B. für das zweite Radio.
-- **Umbenennen** und **Löschen** (zweimal klicken; das Log wird mitgelöscht) gehen nur bei Profilen, die gerade nicht offen sind. Das Standardprofil lässt sich nicht umbenennen oder löschen.
+- **Umbenennen** und **Löschen** (zweimal klicken; das Log wird mitgelöscht) gehen nur bei Profilen, die gerade nicht offen sind. Das Standardprofil lässt sich auch im eigenen Fenster umbenennen (nur der angezeigte Name, sein Ordner bleibt), aber nicht löschen.
 - Ein Profil läuft immer nur in einem Fenster. Startest du es ein zweites Mal, kann dieses Fenster nichts ändern und sich nicht mit dem Radio verbinden. Es bietet nur den Wechsel zu einem anderen Profil an.
-- Der Profilname darf Buchstaben, Ziffern, `-` und `_` enthalten (bis 32 Zeichen). Das Fenster heißt dann „OctoDeck – name“, die Statusleiste zeigt das Profil, ihr Tooltip den Ordner.
+- Der Profilname darf Buchstaben, Ziffern, `-` und `_` enthalten (bis 32 Zeichen). Das Fenster heißt dann „OctoDeck – name“. Der Tooltip des Rufzeichens oben rechts nennt den Ordner.
 - Ein Profil lässt sich auch direkt starten, etwa über eine eigene Verknüpfung: `octodeck --profile name` (Windows: im Feld **Ziel** der Verknüpfung hinter den Programmpfad ` --profile name` anhängen).
 - Ordner der Profile: `%AppData%\octodeck\profiles\<name>` (macOS: `~/Library/Application Support/octodeck/profiles/<name>`, Linux: `~/.config/octodeck/profiles/<name>`). Das Standardprofil liegt direkt in `%AppData%\octodeck`.
 

@@ -6,6 +6,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/hberkenfeld/octodeck/internal/config"
 )
@@ -20,6 +22,33 @@ func SetProfile(s *Service, name string, busy bool) {
 	s.mu.Lock()
 	s.profile, s.profileBusy = name, busy
 	s.mu.Unlock()
+}
+
+// SetTitleFunc sets the function that changes the window title; not a
+// binding.
+func SetTitleFunc(s *Service, f func(string)) {
+	s.mu.Lock()
+	s.setTitle = f
+	s.mu.Unlock()
+}
+
+// WindowTitle is the window title for the profile.
+func WindowTitle(label string) string {
+	if label == "" {
+		return "OctoDeck"
+	}
+	return "OctoDeck – " + label
+}
+
+// ProfileLabel returns the display name of this window's profile: the
+// folder name, or for the default profile its display name ("" if unset).
+func (s *Service) ProfileLabel() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.profile != "" {
+		return s.profile
+	}
+	return s.cfg.ProfileName
 }
 
 // SetQuit sets the function that ends the program; not a binding.
@@ -52,7 +81,8 @@ func (s *Service) DataFolder() string {
 
 // ProfileInfo describes a profile for the profile menu.
 type ProfileInfo struct {
-	Name     string `json:"name"` // "" = default profile
+	Name     string `json:"name"`  // "" = default profile
+	Label    string `json:"label"` // display name (default profile: its name or "")
 	Callsign string `json:"callsign"`
 	Radio    string `json:"radio"`
 	Current  bool   `json:"current"` // this window
@@ -73,7 +103,15 @@ func (s *Service) Profiles() ([]ProfileInfo, error) {
 		if path, err := config.ProfilePath(n); err == nil {
 			if c, err := config.Load(path); err == nil {
 				p.Callsign, p.Radio = c.Station.Callsign, c.Radio.Host
+				if n == "" {
+					p.Label = c.ProfileName
+				}
 			}
+		}
+		if n != "" {
+			p.Label = n
+		} else if p.Current {
+			p.Label = s.ProfileLabel()
 		}
 		if !p.Current || busy {
 			p.Open = config.ProfileInUse(n)
@@ -89,8 +127,30 @@ func (s *Service) CreateProfile(name string) error {
 	return config.CreateProfile(name, s.GetConfig())
 }
 
-// RenameProfile renames a profile that is not open.
+// RenameProfile renames a profile that is not open. The default profile
+// ("") keeps its folder and gets a display name; it can also be renamed in
+// its own window.
 func (s *Service) RenameProfile(from, to string) error {
+	if from == "" && s.Profile() == "" {
+		if s.ProfileBusy() {
+			return errProfileBusy
+		}
+		to = strings.TrimSpace(to)
+		if utf8.RuneCountInString(to) > config.MaxProfileName {
+			return fmt.Errorf("profile name longer than %d characters", config.MaxProfileName)
+		}
+		s.updateConfig(func(c *config.Config) { c.ProfileName = to })
+		s.mu.Lock()
+		set := s.setTitle
+		s.mu.Unlock()
+		if set != nil {
+			set(WindowTitle(to))
+		}
+		return nil
+	}
+	if from == "" {
+		return config.RenameDefaultProfile(to)
+	}
 	if from == s.Profile() {
 		return errors.New("the profile of this window cannot be renamed")
 	}

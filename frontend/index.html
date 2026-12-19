@@ -48,6 +48,10 @@
   </nav>
 
   <div class="status">
+    <button id="hdr-station" class="station-id">
+      <span class="st-line"><span id="hdr-call" class="st-call mono">–</span><span id="hdr-op" class="st-op mono"></span></span>
+      <span id="hdr-profile" class="st-profile"></span>
+    </button>
     <span id="utc" class="chip mono">--:--:--</span>
     <button id="btn-theme" class="icon" data-i18n-title="tip.theme">☀</button>
     <span id="radio" class="chip off" data-i18n="radio.disconnected"></span>
@@ -61,8 +65,6 @@
   <span id="clock" class="chip" data-i18n="clock.unknown"></span>
   <span id="dtcorr" class="chip slot-off" data-i18n-title="tip.dtcorr"></span>
   <span id="worked" class="chip off"></span>
-  <button id="profile" class="chip"></button>
-  <button id="btn-operator" class="chip" hidden data-i18n-title="tip.operatorChip"></button>
   <span class="statusbar-spacer"></span>
   <button id="btn-update" class="chip update slot-off"></button>
 </footer>
