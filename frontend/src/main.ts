@@ -1596,8 +1596,18 @@ async function renderProfiles() {
       return b;
     };
     if (!p.current && !p.open) {
-      btn("prof.switch", "prof.switchTip", () => profAction(() => Service.OpenProfile(p.name, true)));
-      btn("prof.window", "prof.windowTip", () => profAction(() => Service.OpenProfile(p.name, false)));
+      btn("prof.switch", "prof.switchTip", () =>
+        profAction(async () => {
+          await Service.OpenProfile(p.name, true);
+          profMsg(t("prof.starting"));
+        }),
+      );
+      btn("prof.window", "prof.windowTip", () =>
+        profAction(async () => {
+          await Service.OpenProfile(p.name, false);
+          profMsg(t("prof.starting"));
+        }),
+      );
     }
     // The default profile can be renamed in its own window too (display name).
     if ((p.name === "" && !p.open) || (!p.current && !p.open)) {

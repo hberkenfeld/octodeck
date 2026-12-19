@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/hberkenfeld/octodeck/internal/config"
@@ -186,16 +187,24 @@ func (s *Service) OpenProfile(name string, switchTo bool) error {
 		args = []string{"--profile", name}
 	}
 	cmd := exec.Command(exe, args...)
+	cmd.Dir = filepath.Dir(exe)
 	if err := cmd.Start(); err != nil {
+		s.logf("open profile %q: %v", name, err)
 		return err
 	}
+	s.logf("profile %q started (%s, pid %d)", name, exe, cmd.Process.Pid)
 	go func() { _ = cmd.Wait() }()
 	if switchTo {
 		s.mu.Lock()
 		quit := s.quit
 		s.mu.Unlock()
 		if quit != nil {
-			quit()
+			// Quit after this call has returned to the UI: quitting inside a
+			// bound call stops the transport that still has to answer it.
+			go func() {
+				time.Sleep(500 * time.Millisecond)
+				quit()
+			}()
 		}
 	}
 	return nil
