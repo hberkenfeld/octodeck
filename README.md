@@ -2,7 +2,7 @@
 
 # OctoDeck
 
-**FT8/FT4 for FlexRadio 6000/8000 – runs with or without SmartSDR: multi-slice decoding, radio control (slices, antennas, power, Tune/ATU, LED meters), Power Genius XL, direct Wavelog logging. No DAX, no virtual audio cables. Windows & Linux.**
+**FT8/FT4 for FlexRadio 6000/8000/Aurora – runs with or without SmartSDR: multi-slice decoding, radio control (slices, antennas, power, Tune/ATU, LED meters), Power Genius XL, direct Wavelog logging. No DAX, no virtual audio cables. Windows & Linux.**
 
 📖 **User manual:** [Deutsch](docs/MANUAL.de.md) · [English](docs/MANUAL.en.md)
 
@@ -31,7 +31,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Open and close slices from OctoDeck (`+ Slice`: band + FT8/FT4, DIGU, own panadapter so each slice can use its own RX antenna, decoding starts at once; ✕ closes) | ✅ |
 | Special event / club calls: separate operator call, logged as ADIF `OPERATOR` next to `STATION_CALLSIGN` (Wavelog, own log, UDP) | ✅ |
 | MSHV-style special messages (FT8): `K1ABC RR73; W9XYZ <ME> -12` ends a QSO and starts the next queued caller in one transmission (default on) | ✅ |
-| Several radios: one window per radio with `--profile NAME` (own settings, log and caches per profile; see the manual, chapter 16) | ✅ |
+| Profiles: several callsigns or radios, managed in the program (own settings, log and caches per profile; one window per radio; see the manual, chapter 16) | ✅ |
 | FT8, FT4 decoding | ✅ ft8_lib + own multi-pass signal subtraction: 82 % of WSJT-X decodes on a busy band (ft8_lib alone: 64 %) |
 | Transmit (TX audio via DAX TX stream, PTT via API), manual messages; warns when the radio transmits another program's DAX TX stream | ✅ |
 | Auto-sequence (answer on double-click, auto-CQ: CQ with automatic replies and back to CQ after each QSO), QSOs logged to Wavelog | ✅ |
@@ -165,7 +165,7 @@ TX status also shows the TX antenna of the TX slice.
 
 ## Requirements
 
-- FlexRadio 6000/8000 series with SmartSDR
+- FlexRadio FLEX-6000, FLEX-8000 or Aurora (AU-510/520, tested with an AU-510), with or without SmartSDR
 - Wavelog instance with an API key (read/write) and a station profile
 - Accurate system time (NTP)
 

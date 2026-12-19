@@ -6,6 +6,7 @@ package main
 
 import (
 	"embed"
+	"errors"
 	"log"
 	"os"
 
@@ -46,11 +47,21 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// One window per profile: a second window of the same profile only
+	// offers switching to another profile.
+	busy := false
+	if release, err := config.LockProfile(profile); err == nil {
+		defer release()
+	} else if errors.Is(err, config.ErrProfileInUse) {
+		busy = true
+	} else {
+		log.Printf("profile lock: %v", err)
+	}
 	svc, err := app.New(cfgPath, nil)
 	if err != nil {
 		log.Fatal(err)
 	}
-	app.SetProfile(svc, profile)
+	app.SetProfile(svc, profile, busy)
 	title := "OctoDeck"
 	if profile != "" {
 		title += " – " + profile
@@ -74,12 +85,15 @@ func main() {
 		wapp.Event.Emit(name, data)
 	})
 	app.SetFileDialogs(svc, wailsDialogs{wapp})
-	app.StartCtyUpdate(svc)
-	app.StartLoTWUpdate(svc)
-	app.StartPSKReporter(svc)
-	app.StartDXpedSpots(svc)
-	app.StartWorkedSync(svc)
-	app.StartDXpedUpdate(svc)
+	app.SetQuit(svc, wapp.Quit)
+	if !busy {
+		app.StartCtyUpdate(svc)
+		app.StartLoTWUpdate(svc)
+		app.StartPSKReporter(svc)
+		app.StartDXpedSpots(svc)
+		app.StartWorkedSync(svc)
+		app.StartDXpedUpdate(svc)
+	}
 
 	wapp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            title,

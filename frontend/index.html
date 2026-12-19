@@ -38,6 +38,7 @@
         <button data-open-sec="alarms" data-i18n="set.alarms"></button>
         <button data-open-sec="blocklist" data-i18n="set.blocklist"></button>
         <button data-open-sec="display" data-i18n="set.display"></button>
+        <button id="menu-profiles" data-i18n="prof.title"></button>
         <button id="menu-wizard" data-i18n="wiz.title"></button>
         <button id="menu-manual" data-i18n="menu.manual"></button>
         <button id="menu-about" data-i18n="splash.about"></button>
@@ -60,7 +61,7 @@
   <span id="clock" class="chip" data-i18n="clock.unknown"></span>
   <span id="dtcorr" class="chip slot-off" data-i18n-title="tip.dtcorr"></span>
   <span id="worked" class="chip off"></span>
-  <span id="profile" class="chip" hidden></span>
+  <button id="profile" class="chip"></button>
   <button id="btn-operator" class="chip" hidden data-i18n-title="tip.operatorChip"></button>
   <span class="statusbar-spacer"></span>
   <button id="btn-update" class="chip update slot-off"></button>
@@ -479,6 +480,26 @@
     <div class="actions">
       <button type="button" id="btn-settings-cancel" data-i18n="settings.cancel"></button>
       <button type="submit" class="primary" data-i18n="settings.save" data-i18n-title="tip.save"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="profiles" class="profiles">
+  <form method="dialog">
+    <h2 data-i18n="prof.title"></h2>
+    <p id="prof-busy" class="msg warn" hidden data-i18n="prof.busy"></p>
+    <p class="hint" data-i18n="prof.hint"></p>
+    <table class="prof-table">
+      <thead><tr><th data-i18n="prof.name"></th><th data-i18n="prof.call"></th><th data-i18n="prof.radio"></th><th></th><th></th></tr></thead>
+      <tbody id="prof-list"></tbody>
+    </table>
+    <div class="prof-new">
+      <input id="prof-new-name" maxlength="32" autocomplete="off" spellcheck="false" data-i18n-placeholder="prof.newName"/>
+      <button type="button" id="btn-prof-new" data-i18n="prof.new" data-i18n-title="prof.newTip"></button>
+    </div>
+    <p id="prof-msg" class="msg reserve"></p>
+    <div class="actions">
+      <button type="button" id="btn-prof-close" class="primary" data-i18n="prof.close"></button>
     </div>
   </form>
 </dialog>

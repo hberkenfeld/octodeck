@@ -1548,13 +1548,131 @@ $("btn-wiz-next").addEventListener("click", async () => {
 $("btn-wiz-back").addEventListener("click", () => wizShow(wizStep - 1));
 $("btn-wiz-skip").addEventListener("click", () => dlgWizard.close());
 $("menu-wizard").addEventListener("click", () => openWizard());
-// Profile (--profile): shown in the status bar, the folder as tooltip.
-Promise.all([Service.Profile(), Service.DataFolder()]).then(([p, dir]: [string, string]) => {
+// ---- Profiles: shown in the status bar; the chip opens the profile dialog.
+type ProfileInfo = { name: string; callsign: string; radio: string; current: boolean; open: boolean };
+const dlgProfiles = $<HTMLDialogElement>("profiles");
+const profName = (n: string) => n || t("prof.default");
+function profMsg(text: string) {
+  $("prof-msg").textContent = text;
+}
+async function profAction(f: () => Promise<unknown>) {
+  profMsg("");
+  try {
+    await f();
+    await renderProfiles();
+  } catch (err) {
+    profMsg(`${t("error")}: ${err}`);
+  }
+}
+async function renderProfiles() {
+  const list: ProfileInfo[] = (await Service.Profiles()) ?? [];
+  const tbody = $("prof-list");
+  tbody.replaceChildren();
+  for (const p of list) {
+    const tr = document.createElement("tr");
+    if (p.current) tr.classList.add("current");
+    const name = document.createElement("td");
+    name.textContent = profName(p.name);
+    const call = document.createElement("td");
+    call.textContent = p.callsign || "–";
+    call.className = "mono";
+    const radio = document.createElement("td");
+    radio.textContent = p.radio || "–";
+    radio.className = "mono";
+    const state = document.createElement("td");
+    state.className = "muted";
+    state.textContent = p.current ? t("prof.thisWindow") : p.open ? t("prof.open") : "";
+    const acts = document.createElement("td");
+    acts.className = "prof-acts";
+    const btn = (label: Key, tip: Key, on: (b: HTMLButtonElement) => void) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = t(label);
+      b.title = t(tip);
+      b.addEventListener("click", () => on(b));
+      acts.appendChild(b);
+      return b;
+    };
+    if (!p.current && !p.open) {
+      btn("prof.switch", "prof.switchTip", () => profAction(() => Service.OpenProfile(p.name, true)));
+      btn("prof.window", "prof.windowTip", () => profAction(() => Service.OpenProfile(p.name, false)));
+    }
+    if (p.name && !p.current && !p.open) {
+      btn("prof.rename", "prof.renameTip", () => {
+        const input = document.createElement("input");
+        input.value = p.name;
+        input.maxLength = 32;
+        name.replaceChildren(input);
+        input.focus();
+        input.select();
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            profAction(() => Service.RenameProfile(p.name, input.value.trim()));
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            renderProfiles();
+          }
+        });
+      });
+      // Two clicks within 3 s, as for closing a slice.
+      btn("prof.delete", "prof.deleteTip", (b) => {
+        if (b.classList.contains("armed")) {
+          profAction(() => Service.DeleteProfile(p.name));
+          return;
+        }
+        b.classList.add("armed");
+        window.setTimeout(() => b.classList.remove("armed"), 3000);
+      });
+    }
+    tr.append(name, call, radio, state, acts);
+    tbody.appendChild(tr);
+  }
+}
+async function openProfiles() {
+  profMsg("");
+  $<HTMLInputElement>("prof-new-name").value = "";
+  try {
+    $("prof-busy").hidden = !(await Service.ProfileBusy());
+    await renderProfiles();
+  } catch (err) {
+    profMsg(`${t("error")}: ${err}`);
+  }
+  if (!dlgProfiles.open) dlgProfiles.showModal();
+}
+$("profile").addEventListener("click", () => openProfiles());
+$("menu-profiles").addEventListener("click", () => openProfiles());
+$("btn-prof-close").addEventListener("click", () => dlgProfiles.close());
+$("btn-prof-new").addEventListener("click", () => {
+  const n = $<HTMLInputElement>("prof-new-name").value.trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(n)) {
+    profMsg(t("prof.badName"));
+    return;
+  }
+  profAction(async () => {
+    await Service.CreateProfile(n);
+    $<HTMLInputElement>("prof-new-name").value = "";
+  });
+});
+Promise.all([Service.Profile(), Service.DataFolder(), Service.ProfileBusy()]).then(([p, dir, busy]: [string, string, boolean]) => {
   const el = $("profile");
-  if (!p) return;
-  el.textContent = `${t("profile.label")}: ${p}`;
-  el.title = dir;
-  el.hidden = false;
+  const label = document.createElement("span");
+  label.dataset.i18n = "profile.label";
+  label.textContent = t("profile.label");
+  const nm = document.createElement("span");
+  if (p) nm.textContent = p;
+  else {
+    nm.dataset.i18n = "prof.default";
+    nm.textContent = t("prof.default");
+  }
+  el.replaceChildren(label, ": ", nm);
+  el.title = `${t("prof.chipTip")}\n${dir}`;
+  if (busy) {
+    // Another window has this profile: only the profile switch is offered.
+    hideSplash();
+    openProfiles();
+  }
 }).catch(() => {});
 $("btn-operator").addEventListener("click", () => openSettings("station"));
 $("wiz-privacy-link").addEventListener("click", (e) => {
