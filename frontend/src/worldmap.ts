@@ -6,6 +6,19 @@
 
 export type MapPoint = { lat: number; lon: number; label: string; snr?: number; key: string };
 
+// A filled area (e.g. a DXCC entity): rings as flat [lon, lat, …] lists.
+// Areas without rings, or too small to see, are drawn as a dot at lat/lon.
+// fill null = not filled (land colour).
+export type MapArea = { key: string; label: string; rings: number[][]; lat: number; lon: number; fill: string | null };
+
+export type MapOptions = { night?: boolean; sun?: boolean; cities?: boolean };
+
+// A prepared area: its path in degrees and whether it needs a dot.
+type PreparedArea = MapArea & { path: Path2D | null; dot: boolean };
+
+// Areas smaller than this (degrees of extent) also get a dot.
+const DOT_BELOW = 1.2;
+
 const LAT_TOP = 84;
 const LAT_BOTTOM = -62;
 
@@ -102,10 +115,14 @@ export class WorldMap {
   private cy = 0.5;
   private drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
   private frame = 0;
+  private opts: Required<MapOptions>;
+  private areas: PreparedArea[] = [];
+  private hitCtx: CanvasRenderingContext2D | null = null;
   onPick?: (key: string) => void;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, opts: MapOptions = {}) {
     this.canvas = canvas;
+    this.opts = { night: true, sun: true, cities: true, ...opts };
     const wrap = canvas.parentElement!;
     this.tip = document.createElement("div");
     this.tip.className = "map-tip";
@@ -174,6 +191,26 @@ export class WorldMap {
     this.points = points;
     this.me = me;
     this.draw();
+  }
+
+  // Sets the filled areas. Paths are built once per area key; later calls
+  // with the same keys only change the fills.
+  setAreas(areas: MapArea[]) {
+    const old = new Map(this.areas.map((a) => [a.key, a]));
+    this.areas = areas.map((a) => {
+      const o = old.get(a.key);
+      if (o && o.rings === a.rings) return { ...o, fill: a.fill, label: a.label };
+      let minX = 999, maxX = -999, minY = 999, maxY = -999;
+      for (const r of a.rings) {
+        for (let i = 0; i < r.length; i += 2) {
+          minX = Math.min(minX, r[i]); maxX = Math.max(maxX, r[i]);
+          minY = Math.min(minY, r[i + 1]); maxY = Math.max(maxY, r[i + 1]);
+        }
+      }
+      const small = !a.rings.length || (maxX - minX < DOT_BELOW && maxY - minY < DOT_BELOW);
+      return { ...a, path: a.rings.length ? degPath(a.rings, true) : null, dot: small };
+    });
+    this.schedule();
   }
 
   setHighlight(key: string) {
@@ -258,6 +295,15 @@ export class WorldMap {
     g.fillStyle = cv("--map-land");
     g.fill(landPath, "evenodd");
 
+    // Filled areas on the land.
+    for (const a of this.areas) {
+      if (!a.path || !a.fill) continue;
+      const p = new Path2D();
+      p.addPath(a.path, m);
+      g.fillStyle = a.fill;
+      g.fill(p, "evenodd");
+    }
+
     // Grid, finer when zoomed in.
     const step = this.zoom >= 8 ? 5 : this.zoom >= 3 ? 10 : 30;
     g.strokeStyle = cv("--map-grid");
@@ -273,6 +319,35 @@ export class WorldMap {
       g.beginPath(); g.moveTo(0, Math.round(y) + 0.5); g.lineTo(w, Math.round(y) + 0.5); g.stroke();
     }
 
+    if (this.opts.night) this.drawNight(g, w, h, v, light);
+
+    // Borders and coastlines on top of the shading.
+    g.strokeStyle = cv("--map-border");
+    g.lineWidth = this.zoom >= 4 ? 0.9 : 0.6;
+    g.setLineDash([3, 2]);
+    g.stroke(borderPath);
+    g.setLineDash([]);
+    g.strokeStyle = cv("--map-coast");
+    g.lineWidth = this.zoom >= 4 ? 1 : 0.7;
+    g.stroke(landPath);
+
+    // Dots for small areas and areas without outline.
+    for (const a of this.areas) {
+      if (!a.dot) continue;
+      const [x, y] = this.xy(a.lat, a.lon, w, h);
+      if (x < -6 || y < -6 || x > w + 6 || y > h + 6) continue;
+      g.fillStyle = a.fill ?? cv("--map-land");
+      g.strokeStyle = cv("--map-coast");
+      g.lineWidth = 1;
+      g.beginPath(); g.arc(x, y, this.zoom >= 4 ? 5 : 3.5, 0, 2 * Math.PI); g.fill(); g.stroke();
+    }
+
+    if (this.opts.cities) this.drawCities(g, w, h, v, md, cv);
+    if (this.opts.sun) this.drawSun(g, w, h);
+    this.drawPoints(g, w, h, light, cv);
+  }
+
+  private drawNight(g: CanvasRenderingContext2D, w: number, h: number, v: ReturnType<WorldMap["view"]>, light: boolean) {
     // Night and twilight from the sun's elevation, computed on a coarse grid
     // over the visible part and scaled up smoothly; the greyline (sunrise/
     // sunset, 0…-6°) gets a warm tint.
@@ -309,17 +384,9 @@ export class WorldMap {
     og.putImageData(img, 0, 0);
     g.imageSmoothingEnabled = true;
     g.drawImage(off, 0, 0, w, h);
+  }
 
-    // Borders and coastlines on top of the shading.
-    g.strokeStyle = cv("--map-border");
-    g.lineWidth = this.zoom >= 4 ? 0.9 : 0.6;
-    g.setLineDash([3, 2]);
-    g.stroke(borderPath);
-    g.setLineDash([]);
-    g.strokeStyle = cv("--map-coast");
-    g.lineWidth = this.zoom >= 4 ? 1 : 0.7;
-    g.stroke(landPath);
-
+  private drawCities(g: CanvasRenderingContext2D, w: number, h: number, v: ReturnType<WorldMap["view"]>, md: MapData, cv: (n: string) => string) {
     // Cities by Natural Earth's min_zoom (web map zoom level); none on the
     // whole-world view. Labels that would overlap are left out.
     const webZoom = Math.log2(v.W / 256);
@@ -351,7 +418,10 @@ export class WorldMap {
       }
     }
 
-    // Sun.
+  }
+
+  private drawSun(g: CanvasRenderingContext2D, w: number, h: number) {
+    const sun = subsolar(new Date());
     const [sx, sy] = this.xy(sun.lat, sun.lon, w, h);
     g.fillStyle = "#ffd43b";
     g.strokeStyle = "rgba(255,212,59,.6)";
@@ -365,6 +435,9 @@ export class WorldMap {
       g.stroke();
     }
 
+  }
+
+  private drawPoints(g: CanvasRenderingContext2D, w: number, h: number, light: boolean, cv: (n: string) => string) {
     // Paths and stations.
     if (this.me) {
       g.lineWidth = 1;
@@ -414,17 +487,42 @@ export class WorldMap {
     return best;
   }
 
+  // The area under the mouse: a dot within reach first, then an outline.
+  private areaAt(e: MouseEvent): PreparedArea | null {
+    if (!this.areas.length) return null;
+    const r = this.canvas.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    let best: PreparedArea | null = null, bd = 64;
+    for (const a of this.areas) {
+      if (!a.dot) continue;
+      const [x, y] = this.xy(a.lat, a.lon, r.width, r.height);
+      const d = (x - mx) ** 2 + (y - my) ** 2;
+      if (d < bd) { bd = d; best = a; }
+    }
+    if (best) return best;
+    const v = this.view(r.width, r.height);
+    const dx = (mx - v.ox) / v.sx, dy = (my - v.oy) / v.sy; // degree path coordinates
+    this.hitCtx ??= document.createElement("canvas").getContext("2d");
+    const hc = this.hitCtx;
+    if (!hc) return null;
+    for (const a of this.areas) {
+      if (a.path && hc.isPointInPath(a.path, dx, dy, "evenodd")) return a;
+    }
+    return null;
+  }
+
   private hover(e: MouseEvent) {
     if (this.drag?.moved) return;
     const p = this.nearest(e);
-    if (!p) {
+    const area = p ? null : this.areaAt(e);
+    if (!p && !area) {
       this.tip.hidden = true;
       this.canvas.style.cursor = this.zoom > 1 ? "grab" : "default";
       return;
     }
-    this.canvas.style.cursor = "pointer";
+    this.canvas.style.cursor = p ? "pointer" : this.zoom > 1 ? "grab" : "default";
     const r = this.canvas.getBoundingClientRect();
-    this.tip.textContent = p.label;
+    this.tip.textContent = p ? p.label : area!.label;
     this.tip.style.left = `${e.clientX - r.left + 12}px`;
     this.tip.style.top = `${e.clientY - r.top + 12}px`;
     this.tip.hidden = false;

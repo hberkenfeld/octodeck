@@ -4,6 +4,11 @@ https://github.com/topojson/world-atlas), converted to plain coordinate lines
 (rounded to 0.05°) by scripts/make-map-data.mjs. The data comes from Natural
 Earth (public domain).
 
+frontend/src/dxcc-areas.json: DXCC entity areas built by scripts/make-dxcc-map.py
+from Natural Earth 50m admin-0 countries and 10m admin-1 states/provinces
+(https://github.com/nvkelso/natural-earth-vector, public domain), assigned to
+the entities of the embedded cty.dat (country file by AD1C, www.country-files.com).
+
 frontend/src/world-cities.json: Natural Earth 10m populated places (simple),
 https://github.com/nvkelso/natural-earth-vector, public domain.
 

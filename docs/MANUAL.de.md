@@ -343,6 +343,20 @@ PSK Reporter bittet, höchstens alle 5 Minuten abzufragen. Dazwischen zeigt Octo
 
 ![PSK Reporter](img/de-psk.png)
 
+### DXCC-Karte
+
+Der Menüpunkt **DXCC** zeigt eine Weltkarte mit allen DXCC-Gebieten:
+- **Ursprungsfarbe:** noch nicht gearbeitet.
+- **Hellgrün:** gearbeitet, aber nicht bestätigt.
+- **Kräftig grün:** bestätigt (LoTW oder Papier-QSL).
+- **Filter:** Band (oder alle Bänder), Mode (alle, Digi, FT8, FT4, CW, Phone; Digi umfasst FT8, FT4 und andere Datenmodes) und Jahr (oder gesamt). Daneben stehen die Zahl der gearbeiteten und bestätigten Gebiete.
+- **Tooltip:** Rufzeichenpräfix, Name und die Bänder, auf denen das Gebiet gearbeitet und bestätigt ist (für den gewählten Mode und das Jahr).
+- **Grundlage:** dein OctoDeck-Log, importierte Logs und Wavelog. Jedes neue QSO und jede Wavelog-Synchronisation ändert die Karte sofort.
+- **Gebiete, die keine eigenen Länder sind** (Alaska, Hawaii, Kanaren, Korsika, Sardinien, die Landesteile des Vereinigten Königreichs, europäisches und asiatisches Russland usw.), haben eigene Flächen. Kleine Inseln und Gebiete sind als Punkt an ihrer Position eingezeichnet.
+- Zoomen und Verschieben wie bei der PSK-Reporter-Karte. Die Karte funktioniert ohne Internet.
+
+![DXCC-Karte](img/de-dxcc.png)
+
 ## 12. Zeit und DT-Korrektur
 
 FT8 braucht eine genaue Uhr, etwa ±1 Sekunde. Die PC-Zeit prüfst du unter Einstellungen → Radio & Zeit → *Uhr prüfen* gegen einen NTP-Server. Die Abweichung steht dann unten in der Statusleiste.

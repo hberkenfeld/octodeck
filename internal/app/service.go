@@ -103,6 +103,7 @@ type Service struct {
 	workedMu   sync.Mutex
 	wd         workedData                 // QSOs for worked-before, sync state
 	wlog       atomic.Pointer[worked.Log] // worked-before sets
+	dxcc       atomic.Pointer[dxccMarks]  // DXCC map marks
 	workedKick chan struct{}
 	hunt       huntCtl
 	lateMu     sync.Mutex
