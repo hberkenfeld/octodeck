@@ -21,6 +21,18 @@ func normMsg(m string) string {
 	return strings.NewReplacer("<", "", ">", "").Replace(m)
 }
 
+// unresolved shows hashed calls as WSJT-X does when it cannot resolve
+// them: "<OR18OSB> DL8RCH JN68" → "<...> DL8RCH JN68".
+func unresolved(m string) string {
+	f := strings.Fields(m)
+	for i, w := range f {
+		if strings.HasPrefix(w, "<") && strings.HasSuffix(w, ">") {
+			f[i] = "<...>"
+		}
+	}
+	return strings.Join(f, " ")
+}
+
 // readReference parses a WSJT-X reference file ("HHMMSS snr dt freq ~ msg").
 func readReference(t testing.TB, path string) map[string]bool {
 	data, err := os.ReadFile(path)
@@ -84,9 +96,15 @@ func runBench(t testing.TB, dir string, d *Decoder) BenchResult {
 				continue
 			}
 			seen[m] = true
-			if ref[m] {
+			switch {
+			case ref[m]:
 				r.Found++
-			} else {
+			case ref[unresolved(x.Message)] && !seen[unresolved(x.Message)]:
+				// WSJT-X could not resolve the hashed call ("<...>"), we
+				// could: the same message.
+				seen[unresolved(x.Message)] = true
+				r.Found++
+			default:
 				r.Extra++
 			}
 		}
