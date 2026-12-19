@@ -302,7 +302,7 @@ button.hunt.hunt-on { background: #8a1f1f; border-color: var(--err); color: #fff
 .psk-table tr { cursor: pointer; }
 .psk-table tr.sel td { background: rgba(77,171,247,.15); }
 .map-tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
-  padding: .2rem .45rem; font-size: .75rem; white-space: nowrap; z-index: 5; }
+  padding: .2rem .45rem; font-size: .75rem; white-space: pre; z-index: 5; }
 
 /* Start screen / About */
 .splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(5, 10, 20, .72); backdrop-filter: blur(3px); }
@@ -477,3 +477,13 @@ dialog.profiles { width: min(760px, 94vw); }
 .station-id .st-call { font-size: 1.05rem; font-weight: 700; color: var(--accent); letter-spacing: .03em; }
 .station-id .st-op { font-size: .78rem; color: var(--fg); }
 .station-id .st-profile { font-size: .68rem; color: var(--muted); max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* DXCC map */
+.dxcc-map { display: block; width: 100%; aspect-ratio: 360 / 146; border: 1px solid var(--border); border-radius: 8px; }
+.dxcc-legend { display: inline-flex; gap: .8rem; align-items: center; font-size: .8rem; color: var(--muted); }
+.dxcc-legend .lg { display: inline-flex; gap: .3rem; align-items: center; }
+.dxcc-legend .sw { display: inline-block; width: 14px; height: 10px; border: 1px solid var(--map-coast); border-radius: 2px; }
+.dxcc-legend .sw.none { background: var(--map-land); }
+.dxcc-legend .sw.worked { background: #9ad8a0; }
+.dxcc-legend .sw.confirmed { background: #2e9e48; }
+#dxcc-count { min-width: 22rem; }

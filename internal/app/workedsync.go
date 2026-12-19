@@ -207,6 +207,7 @@ func (s *Service) rebuildWorked() {
 	}
 
 	l := &worked.Log{ConfirmedOnly: confirmedOnly}
+	marks := newDXCCMarks()
 	add := func(q logQSO) {
 		w := worked.QSO{Call: q.Call, Band: q.Band, Mode: q.Mode, Year: q.Year, Zone: q.CQZ, Confirmed: q.Confirmed}
 		if e, ok := entityOf[q.DXCC]; ok && q.DXCC > 0 {
@@ -223,6 +224,7 @@ func (s *Service) rebuildWorked() {
 			}
 		}
 		l.Add(w)
+		marks.add(w)
 	}
 	for _, q := range wl {
 		add(q)
@@ -234,6 +236,7 @@ func (s *Service) rebuildWorked() {
 		add(q)
 	}
 	s.wlog.Store(l)
+	s.dxcc.Store(marks)
 	s.workedMu.Lock()
 	s.wd.state.QSOs = l.Len()
 	s.wd.state.WavelogQSOs = len(wl)
@@ -274,6 +277,9 @@ func (s *Service) addWorked(call, band, mode string) {
 			}
 		}
 		l.Add(w)
+		if d := s.dxcc.Load(); d != nil {
+			d.add(w)
+		}
 	}
 	s.workedMu.Lock()
 	s.wd.state.LocalQSOs = len(s.wd.local)

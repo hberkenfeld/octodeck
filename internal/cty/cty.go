@@ -37,10 +37,17 @@ type DB struct {
 	maxLen  int
 	Version string // "VER20260803" style version entry, if present
 	count   int
+	list    []Entity
 }
 
 // Entities returns the number of entities in the database.
 func (db *DB) Entities() int { return db.count }
+
+// List returns all entities as in the file headers (without per-alias
+// overrides), in file order.
+func (db *DB) List() []Entity {
+	return append([]Entity(nil), db.list...)
+}
 
 // Options controls parsing.
 type Options struct {
@@ -100,6 +107,7 @@ func Parse(r io.Reader, opt Options) (*DB, error) {
 			cur, skip = e, wae && !opt.WAE
 			if !skip {
 				db.count++
+				db.list = append(db.list, *e)
 			}
 			continue
 		}

@@ -368,6 +368,20 @@ PSK Reporter asks programs to query at most once every 5 minutes. Between querie
 
 ![PSK Reporter](img/en-psk.png)
 
+### DXCC map
+
+The **DXCC** menu shows a world map of all DXCC entities:
+- **Original colour:** not worked yet.
+- **Light green:** worked, not confirmed.
+- **Strong green:** confirmed (LoTW or paper QSL).
+- **Filters:** band (or all bands), mode (all, Digi, FT8, FT4, CW, Phone; Digi covers FT8, FT4 and other data modes) and year (or all time). Next to them, the number of worked and confirmed entities.
+- **Tooltip:** prefix, name and the bands on which the entity is worked and confirmed (for the chosen mode and year).
+- **Based on** your OctoDeck log, imported logs and Wavelog. Each new QSO and each Wavelog sync changes the map at once.
+- **Entities that are not countries of their own** (Alaska, Hawaii, Canary Islands, Corsica, Sardinia, the parts of the United Kingdom, European and Asiatic Russia etc.) have areas of their own. Small islands and entities are drawn as a dot at their position.
+- Zoom and move as on the PSK Reporter map. The map works without internet.
+
+![DXCC map](img/en-dxcc.png)
+
 ## 12. Time and DT correction
 
 FT8 needs an accurate clock, within about ±1 s. To check the PC clock against an NTP server, go to Settings → Radio & time and click *Check clock*. The status bar then shows the offset.

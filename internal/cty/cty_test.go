@@ -111,3 +111,21 @@ func TestDownload(t *testing.T) {
 		t.Errorf("good file replaced by bad download: %v", err)
 	}
 }
+
+func TestList(t *testing.T) {
+	db := Embedded(Options{})
+	l := db.List()
+	if len(l) != db.Entities() {
+		t.Fatalf("List %d, Entities %d", len(l), db.Entities())
+	}
+	seen := map[string]bool{}
+	for _, e := range l {
+		if e.WAE || e.Prefix == "" || seen[e.Prefix] {
+			t.Fatalf("entity %+v", e)
+		}
+		seen[e.Prefix] = true
+	}
+	if !seen["DL"] || !seen["KL7"] && !seen["KL"] {
+		t.Fatal("DL/KL missing")
+	}
+}
