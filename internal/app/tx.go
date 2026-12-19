@@ -647,7 +647,9 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 	// DAX audio level, so 100 % gives the power set in SmartSDR. With two
 	// streams each gets half the amplitude (-6 dB), so the peak stays the
 	// same.
-	level := float32(s.GetConfig().TX.LevelPct) / 100
+	// The TX level is applied per packet (txLevel), so moving the slider
+	// acts during the transmission; the timeline carries only the split.
+	level := float32(1)
 	if s.multiActive() {
 		level /= 2
 	}
@@ -713,10 +715,11 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 				}
 			}
 		}
+		lv := s.txLevel()
 		for i := range chunk {
 			chunk[i] = 0
 			if idx := k*per + i; idx < len(tl[0]) {
-				chunk[i] = tl[0][idx] + tl[1][idx]
+				chunk[i] = (tl[0][idx] + tl[1][idx]) * lv
 			}
 		}
 		if !checked && s.clock().Sub(keyAt) >= daxTXCheckAfter {
@@ -778,8 +781,20 @@ func sleepUntil(ctx context.Context, clock func() time.Time, t time.Time) bool {
 	}
 }
 
+// txLevel is the TX audio level from the settings (0.01–1), read for each
+// packet so that a change acts at once.
+func (s *Service) txLevel() float32 {
+	s.mu.Lock()
+	pct := s.cfg.TX.LevelPct
+	s.mu.Unlock()
+	if pct <= 0 || pct > 100 {
+		pct = 100
+	}
+	return float32(pct) / 100
+}
+
 // SetTXLevel sets the TX audio level in percent (1–100) and saves it. It
-// applies from the next transmission on.
+// acts at once, also during a transmission.
 func (s *Service) SetTXLevel(pct int) error {
 	if pct < 1 || pct > 100 {
 		return fmt.Errorf("TX level %d %% outside 1–100", pct)
