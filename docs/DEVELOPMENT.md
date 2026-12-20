@@ -72,6 +72,8 @@ UI strings live in `frontend/src/i18n.ts`. Every key must exist in German and En
 
 The page https://hberkenfeld.github.io/octodeck/ is built by `scripts/build-site.mjs` from `site/content.mjs` (texts EN/DE), `site/style.css`, the manuals `docs/MANUAL.*.md`, the screenshots in `docs/img` and the latest release (download links). The workflow `.github/workflows/pages.yml` publishes it on changes to these files, after each release and by hand. One-time setup: Settings → Pages → Source: "GitHub Actions".
 
+Search engines: every page has a description, canonical link, hreflang alternates (EN/DE), Open Graph/Twitter preview with absolute image URLs and, on the start pages, JSON-LD (`SoftwareApplication`). `sitemap.xml` lists all pages. The public address is `siteURL` in `site/content.mjs`; a Google Search Console verification tag goes into `googleVerification` there. A `robots.txt` below `/octodeck/` would be ignored (crawlers read it only at the host root), so the sitemap is submitted in the Search Console.
+
 Local preview:
 
 ```

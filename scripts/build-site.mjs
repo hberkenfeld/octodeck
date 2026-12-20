@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { marked } from "marked";
 import { gfmHeadingId } from "marked-gfm-heading-id";
-import { content } from "../site/content.mjs";
+import { content, siteURL, googleVerification } from "../site/content.mjs";
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const out = path.join(root, "_site");
@@ -50,7 +50,13 @@ function kindOf(name) {
   return "";
 }
 
-function page({ c, title, description, body, base }) {
+// Paths of the pages per language (relative to siteURL).
+const paths = { start: { en: "", de: "de/" }, manual: { en: "manual/en.html", de: "manual/de.html" } };
+
+function page({ c, title, description, body, base, kind, jsonld }) {
+  const self = siteURL + paths[kind][c.lang];
+  const alt = (l) => siteURL + paths[kind][l];
+  const image = `${siteURL}img/${c.lang}-main.png`;
   return `<!DOCTYPE html>
 <html lang="${c.lang}">
 <head>
@@ -58,12 +64,27 @@ function page({ c, title, description, body, base }) {
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}"/>
+<meta name="keywords" content="${esc(c.keywords)}"/>
+<meta name="author" content="Holger Berkenfeld, DF1QR"/>
+<link rel="canonical" href="${self}"/>
+<link rel="alternate" hreflang="en" href="${alt("en")}"/>
+<link rel="alternate" hreflang="de" href="${alt("de")}"/>
+<link rel="alternate" hreflang="x-default" href="${alt("en")}"/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="OctoDeck"/>
+<meta property="og:locale" content="${c.locale}"/>
+<meta property="og:url" content="${self}"/>
 <meta property="og:title" content="${esc(title)}"/>
 <meta property="og:description" content="${esc(description)}"/>
-<meta property="og:image" content="${base}img/${c.lang}-main.png"/>
-<link rel="icon" href="${base}appicon.svg" type="image/svg+xml"/>
+<meta property="og:image" content="${image}"/>
+<meta property="og:image:alt" content="${esc(c.heroAlt)}"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="${esc(title)}"/>
+<meta name="twitter:description" content="${esc(description)}"/>
+<meta name="twitter:image" content="${image}"/>
+${googleVerification ? `<meta name="google-site-verification" content="${esc(googleVerification)}"/>\n` : ""}<link rel="icon" href="${base}appicon.svg" type="image/svg+xml"/>
 <link rel="stylesheet" href="${base}style.css"/>
-</head>
+${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>\n` : ""}</head>
 <body>
 <header class="top"><div class="wrap">
   <a class="brand" href="${base}${c.lang === "de" ? "de/" : ""}"><img src="${base}appicon.svg" alt=""/>OctoDeck</a>
@@ -123,7 +144,7 @@ function startPage(c, rel) {
     <a class="btn" href="${base}manual/${c.lang}.html">${esc(c.manual)}</a>
     <a class="btn" href="${repoURL}">GitHub</a>
   </div>
-  <img class="shot" src="${base}img/${c.lang}-main.png" alt=""/>
+  <img class="shot" src="${base}img/${c.lang}-main.png" alt="${esc(c.heroAlt)}" width="1400" height="800"/>
 </div></div>
 <section id="download"><div class="wrap">
   <h2>${esc(c.download)}</h2>
@@ -148,7 +169,25 @@ function startPage(c, rel) {
   <p>${esc(c.contact)} <a href="${repoURL}/issues">${repoURL.replace("https://", "")}/issues</a></p>
 </div></section>
 </main>`;
-  return page({ c, title: c.title, description: c.description, body, base });
+  const jsonld = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "OctoDeck",
+    description: c.description,
+    url: siteURL + paths.start[c.lang],
+    image: `${siteURL}img/${c.lang}-main.png`,
+    screenshot: `${siteURL}img/${c.lang}-main.png`,
+    applicationCategory: "CommunicationApplication",
+    operatingSystem: "Windows, Linux, macOS",
+    inLanguage: ["en", "de"],
+    isAccessibleForFree: true,
+    license: "https://www.gnu.org/licenses/gpl-3.0.html",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+    author: { "@type": "Person", name: "Holger Berkenfeld", alternateName: "DF1QR" },
+    sameAs: [repoURL],
+    ...(rel ? { softwareVersion: rel.tag.replace(/^v/, ""), datePublished: rel.date, downloadUrl: rel.url } : {}),
+  };
+  return page({ c, title: c.title, description: c.description, body, base, kind: "start", jsonld });
 }
 
 // Manual: links to the other manual, images and repo files are rewritten.
@@ -161,8 +200,7 @@ function manualPage(c) {
     .replace(/(src|href)="img\//g, '$1="../img/')
     .replace(/href="\.\.\/([^"#]+)"/g, (_, p) => `href="${repoURL}/blob/main/${p}"`)
     .replace(/href="(?!https?:|#|mailto:|\.\.\/img\/|(?:de|en)\.html)([^"]+)"/g, (_, p) => `href="${repoURL}/blob/main/docs/${p}"`);
-  const title = (md.match(/^# (.+)$/m)?.[1] ?? c.manual).trim();
-  return page({ c, title, description: c.description, body: `<main class="manual"><div class="wrap">${html}</div></main>`, base: "../" });
+  return page({ c, title: c.manualTitle, description: c.manualDescription, body: `<main class="manual"><div class="wrap">${html}</div></main>`, base: "../", kind: "manual" });
 }
 
 const rel = await latestRelease();
@@ -176,4 +214,26 @@ fs.writeFileSync(path.join(out, "index.html"), startPage(content.en, rel));
 fs.writeFileSync(path.join(out, "de", "index.html"), startPage(content.de, rel));
 for (const c of [content.en, content.de]) fs.writeFileSync(path.join(out, "manual", `${c.lang}.html`), manualPage(c));
 fs.writeFileSync(path.join(out, ".nojekyll"), "");
+
+// Sitemap with the language alternates.
+const today = new Date().toISOString().slice(0, 10);
+const urls = Object.values(paths).flatMap((p) =>
+  ["en", "de"].map((l) => `  <url>
+    <loc>${siteURL}${p[l]}</loc>
+    <lastmod>${today}</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="${siteURL}${p.en}"/>
+    <xhtml:link rel="alternate" hreflang="de" href="${siteURL}${p.de}"/>
+  </url>`),
+);
+fs.writeFileSync(
+  path.join(out, "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls.join("\n")}
+</urlset>
+`,
+);
+// No robots.txt: crawlers read it only at the host root
+// (hberkenfeld.github.io/robots.txt), not below /octodeck/. Submit the
+// sitemap in the Google Search Console instead.
 console.log(`site built in ${out}${rel ? ` (release ${rel.tag})` : ""}`);

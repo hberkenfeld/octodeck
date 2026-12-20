@@ -1,11 +1,26 @@
 // Texts of the project page, English and German. Edited by hand; the build
 // (scripts/build-site.mjs) fills in the release, the screenshots and the
 // manual.
+
+// Public address of the page (with trailing slash): canonical links,
+// hreflang, sitemap and preview images are built from it.
+export const siteURL = "https://hberkenfeld.github.io/octodeck/";
+
+// Google Search Console: the content of the verification meta tag
+// (google-site-verification), empty = none.
+export const googleVerification = "";
+
 export const content = {
   en: {
     lang: "en",
     other: { lang: "de", label: "Deutsch", href: "../de/" },
     title: "OctoDeck – FT8/FT4 for FlexRadio",
+    locale: "en_US",
+    heroAlt: "OctoDeck main window with several slices, decodes and the needed list",
+    manualTitle: "OctoDeck user manual – FT8/FT4 for FlexRadio",
+    manualDescription:
+      "User manual of OctoDeck: installation, connecting the FlexRadio, slices, transmitting, hunting mode, Wavelog and ADIF logging, PSK Reporter and DXCC map, profiles and settings.",
+    keywords: "FT8, FT4, FlexRadio, FLEX-6000, FLEX-8000, Aurora, SmartSDR, Wavelog, ham radio, amateur radio, digital modes, DXCC",
     description:
       "FT8 and FT4 for FlexRadio FLEX-6000, FLEX-8000 and Aurora: multi-slice decoding, radio control, direct Wavelog logging, no DAX and no virtual audio cables.",
     tagline: "FT8 and FT4 for FlexRadio – straight from the radio to the log.",
@@ -70,6 +85,12 @@ export const content = {
     lang: "de",
     other: { lang: "en", label: "English", href: "../" },
     title: "OctoDeck – FT8/FT4 für FlexRadio",
+    locale: "de_DE",
+    heroAlt: "OctoDeck-Hauptfenster mit mehreren Slices, Dekodierungen und Needed-Liste",
+    manualTitle: "OctoDeck Bedienungsanleitung – FT8/FT4 für FlexRadio",
+    manualDescription:
+      "Bedienungsanleitung von OctoDeck: Installation, Verbindung zum FlexRadio, Slices, Senden, Jagdmodus, Loggen in Wavelog und ADIF, PSK-Reporter- und DXCC-Karte, Profile und Einstellungen.",
+    keywords: "FT8, FT4, FlexRadio, FLEX-6000, FLEX-8000, Aurora, SmartSDR, Wavelog, Amateurfunk, Digimodes, DXCC",
     description:
       "FT8 und FT4 für FlexRadio FLEX-6000, FLEX-8000 und Aurora: mehrere Slices gleichzeitig dekodieren, Radiosteuerung, direkt in Wavelog loggen, ohne DAX und ohne virtuelle Audiokabel.",
     tagline: "FT8 und FT4 für FlexRadio – direkt vom Radio ins Log.",
