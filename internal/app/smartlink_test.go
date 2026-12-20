@@ -40,6 +40,15 @@ func TestSmartLinkLoginAndRadios(t *testing.T) {
 	defer auth.Close()
 	oldAuth, oldAddr, oldTLS := smartLinkAuth, smartLinkServerAddr, smartLinkServerTLS
 	defer func() { smartLinkAuth, smartLinkServerAddr, smartLinkServerTLS = oldAuth, oldAddr, oldTLS }()
+	oldAvail := smartLinkAvailable
+	defer func() { smartLinkAvailable = oldAvail }()
+	smartLinkAvailable = func() bool { return false }
+	if s0, err := New(filepath.Join(t.TempDir(), "c.json"), func(string, any) {}); err == nil {
+		if s0.SmartLinkAvailable() || s0.SmartLinkLogin("a@b.c", "pw") == nil {
+			t.Fatal("SmartLink usable in a release build")
+		}
+	}
+	smartLinkAvailable = func() bool { return true }
 	smartLinkAuth = func() *smartlink.Auth {
 		return &smartlink.Auth{BaseURL: auth.URL, ClientID: "C", HTTP: auth.Client()}
 	}

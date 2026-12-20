@@ -77,6 +77,8 @@ To run the wizard again, choose **Settings ▾ → Setup wizard**.
 
 ### Over the internet: SmartLink
 
+> **Test builds only for now** (`…-dev.…`): SmartLink will be enabled in releases once FlexRadio has assigned OctoDeck its own client ID. Release builds do not show the SmartLink settings.
+
 Instead of the local network or a VPN, OctoDeck can reach the radio over **FlexRadio SmartLink**. Settings → Radio:
 
 1. **Connection:** choose "SmartLink (over the internet)".

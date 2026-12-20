@@ -56,7 +56,6 @@ export const content = {
       ["DXCC and CQ zone map", "Worked and confirmed entities and zones per band, mode and year, with live greyline and missing DXpeditions in red."],
       ["PSK Reporter map", "Where am I heard: reception reports on a world map with greyline, live via MQTT."],
       ["Profiles", "Several callsigns or radios, each with its own settings and log, side by side in their own windows."],
-      ["SmartLink", "Reach your radio over the internet with your SmartLink account – no VPN needed (port forwarding or UPnP on the radio)."],
     ],
     shotsTitle: "Screenshots",
     shots: [
@@ -127,7 +126,6 @@ export const content = {
       ["DXCC- und CQ-Zonen-Karte", "Gearbeitete und bestätigte Gebiete und Zonen je Band, Mode und Jahr, mit Live-Greyline und fehlenden DXpeditionen in Rot."],
       ["PSK-Reporter-Karte", "Wo werde ich gehört: Empfangsberichte auf einer Weltkarte mit Greyline, live per MQTT."],
       ["Profile", "Mehrere Rufzeichen oder Radios, jedes mit eigenen Einstellungen und eigenem Log, nebeneinander in eigenen Fenstern."],
-      ["SmartLink", "Das Radio übers Internet mit dem eigenen SmartLink-Konto erreichen – ohne VPN (Portfreigabe oder UPnP am Radio)."],
     ],
     shotsTitle: "Bilder",
     shots: [

@@ -1950,7 +1950,7 @@ async function openSettings(sec = "station") {
   f.grid.value = c.station.grid;
   f.continent.value = c.station.continent ?? "";
   f.radioHost.value = c.radio.host;
-  f.radioMode.value = c.radio.mode === "smartlink" ? "smartlink" : "lan";
+  f.radioMode.value = c.radio.mode === "smartlink" && slAvailable ? "smartlink" : "lan";
   slRadioSaved = { serial: c.radio.smartLink?.serial ?? "", name: c.radio.smartLink?.name ?? "" };
   fillSLAccounts(c.radio.smartLink?.account ?? "");
   fillSLRadios([]);
@@ -2647,6 +2647,14 @@ $("btn-log-clear").addEventListener("click", () => (elLog.textContent = ""));
 // ---- SmartLink settings (Settings → Radio) ----
 type SLRadio = { serial: string; name: string; model: string; status: string; tlsPort: number; udpPort: number; holePunch: boolean; guiClients?: string[] };
 let slRadioSaved = { serial: "", name: "" };
+// SmartLink only in test builds until FlexRadio gives OctoDeck its own
+// client ID: in releases the controls are not shown.
+let slAvailable = false;
+Service.SmartLinkAvailable().then((ok: boolean) => {
+  slAvailable = !!ok;
+  $("sl-mode-row").hidden = !slAvailable;
+  $("sl-box").hidden = !slAvailable;
+}).catch(() => {});
 function slForm() {
   return $<HTMLFormElement>("settings-form").elements as any;
 }
