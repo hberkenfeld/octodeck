@@ -23,9 +23,10 @@ const (
 
 // WWAState is the World Wide Award state for the UI.
 type WWAState struct {
-	// Active: the WWA Needed list can be used (January, or a test build).
+	// Active: the WWA Needed list can be used (January or the July week,
+	// or a test build).
 	Active  bool      `json:"active"`
-	Window  bool      `json:"window"` // it is January (UTC)
+	Window  bool      `json:"window"` // a WWA event runs (UTC)
 	Teams   int       `json:"teams"`
 	Updated time.Time `json:"updated"`
 	Error   string    `json:"error,omitempty"`

@@ -61,6 +61,20 @@ func TestWorkedAndWindow(t *testing.T) {
 	if !InWindow(d) || InWindow(time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)) || !InWindow(time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)) {
 		t.Fatal("window")
 	}
+	for _, c := range []struct {
+		t    time.Time
+		want bool
+	}{
+		{time.Date(2027, 6, 27, 23, 59, 59, 0, time.UTC), false},
+		{time.Date(2027, 6, 28, 0, 0, 0, 0, time.UTC), true},
+		{time.Date(2027, 7, 4, 23, 59, 59, 0, time.UTC), true},
+		{time.Date(2027, 7, 5, 0, 0, 0, 0, time.UTC), false},
+		{time.Date(2027, 6, 28, 1, 0, 0, 0, time.FixedZone("CEST", 2*3600)), false}, // 27.6. 23:00 UTC
+	} {
+		if InWindow(c.t) != c.want {
+			t.Errorf("%v: %v", c.t, !c.want)
+		}
+	}
 	s := NewSet([]string{"DA0WWA"})
 	if !s.Has("da0wwa/p") || s.Has("DL1ABC") {
 		t.Fatal("set")

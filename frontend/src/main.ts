@@ -3534,7 +3534,7 @@ setInterval(() => {
 }, 2000);
 
 
-// ---- World Wide Award: Needed list only in January (or test builds) ----
+// ---- World Wide Award: Needed list only during the event (or test builds) ----
 
 function showWWA(w: WWAState) {
   const cb = document.querySelector<HTMLInputElement>('#needed input[data-cat="wwa"]')!;
@@ -3549,7 +3549,8 @@ function showWWA(w: WWAState) {
 
 Events.On("wwa:state", (ev) => showWWA(ev.data as WWAState));
 Service.WWAState().then((w: any) => showWWA(w as WWAState)).catch(() => { /* older backend */ });
-// The window opens at 00:00 UTC on January 1 and closes on February 1.
+// The window opens at 00:00 UTC (January 1, June 28) and closes after
+// January 31 and July 4.
 setInterval(() => Service.WWAState().then((w: any) => showWWA(w as WWAState)).catch(() => {}), 60_000);
 
 $("btn-wwa-reload").addEventListener("click", async () => {
