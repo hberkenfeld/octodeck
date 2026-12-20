@@ -28,12 +28,13 @@ type DXCCMark struct {
 	Band   string `json:"b"`
 	Mode   string `json:"m"` // FT8, FT4, CW, PHONE, DIGI (other data modes)
 	Year   int    `json:"y"`
-	Q      bool   `json:"q"` // confirmed (LoTW or paper QSL)
+	Zone   int    `json:"z,omitempty"` // CQ zone, 0 if unknown
+	Q      bool   `json:"q"`           // confirmed (LoTW or paper QSL)
 }
 
 type dxccKey struct {
 	e, b, m string
-	y       int
+	y, z    int
 }
 
 // dxccMarks collects the marks from the worked-before QSOs.
@@ -45,10 +46,10 @@ type dxccMarks struct {
 func newDXCCMarks() *dxccMarks { return &dxccMarks{m: map[dxccKey]bool{}} }
 
 func (d *dxccMarks) add(q worked.QSO) {
-	if q.Entity == "" {
+	if q.Entity == "" && q.Zone <= 0 {
 		return
 	}
-	k := dxccKey{q.Entity, strings.ToLower(q.Band), modeClass(q.Mode), q.Year}
+	k := dxccKey{q.Entity, strings.ToLower(q.Band), modeClass(q.Mode), q.Year, q.Zone}
 	d.mu.Lock()
 	d.m[k] = d.m[k] || q.Confirmed
 	d.mu.Unlock()
@@ -58,7 +59,7 @@ func (d *dxccMarks) list() []DXCCMark {
 	d.mu.Lock()
 	out := make([]DXCCMark, 0, len(d.m))
 	for k, q := range d.m {
-		out = append(out, DXCCMark{Entity: k.e, Band: k.b, Mode: k.m, Year: k.y, Q: q})
+		out = append(out, DXCCMark{Entity: k.e, Band: k.b, Mode: k.m, Year: k.y, Zone: k.z, Q: q})
 	}
 	d.mu.Unlock()
 	sort.Slice(out, func(i, j int) bool {
@@ -72,7 +73,10 @@ func (d *dxccMarks) list() []DXCCMark {
 		if a.Mode != b.Mode {
 			return a.Mode < b.Mode
 		}
-		return a.Year < b.Year
+		if a.Year != b.Year {
+			return a.Year < b.Year
+		}
+		return a.Zone < b.Zone
 	})
 	return out
 }
@@ -113,4 +117,31 @@ func (s *Service) DXCCMap() []DXCCMark {
 		return nil
 	}
 	return d.list()
+}
+
+// DXCCDXped is a DXpedition active today, resolved to its entity and zone
+// for the map.
+type DXCCDXped struct {
+	Call   string `json:"call"`
+	Entity string `json:"e"`
+	Zone   int    `json:"z"`
+	To     string `json:"to"`
+}
+
+// DXCCDXpeds returns today's DXpeditions with their entity and CQ zone.
+func (s *Service) DXCCDXpeds() []DXCCDXped {
+	db := s.cty.Load()
+	var out []DXCCDXped
+	for _, d := range s.DXpeditions() {
+		x := DXCCDXped{Call: d.Call, To: d.To}
+		if db != nil {
+			if e, ok := db.Lookup(d.Call); ok {
+				x.Entity, x.Zone = e.Prefix, e.CQZone
+			}
+		}
+		if x.Entity != "" {
+			out = append(out, x)
+		}
+	}
+	return out
 }

@@ -486,4 +486,8 @@ dialog.profiles { width: min(760px, 94vw); }
 .dxcc-legend .sw.none { background: var(--map-land); }
 .dxcc-legend .sw.worked { background: #9ad8a0; }
 .dxcc-legend .sw.confirmed { background: #2e9e48; }
-#dxcc-count { min-width: 22rem; }
+
+.dxcc-legend .sw.dxped { background: rgba(230, 45, 45, 0.72); border-color: #ff3b3b; }
+.dxcc-bar2 { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; margin-bottom: .5rem; font-size: .85rem; }
+.dxcc-bar2 label.check { display: inline-flex; gap: .35rem; align-items: center; }
+.dxcc-bar2 #dxcc-count { margin-left: auto; min-width: 0; }
