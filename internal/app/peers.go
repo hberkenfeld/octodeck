@@ -328,6 +328,15 @@ func (s *Service) publishPeerQSO(l qso.Logged, q wavelog.QSO, band string) {
 		FreqHz: q.FreqHz, Grid: l.Grid, MyGrid: l.MyGrid, RSTSent: l.RSTSent, RSTRcvd: l.RSTRcvd,
 		Contest: q.ContestID,
 	}
+	if pq.Contest == "" {
+		// Events without a log (WWA) set no ADIF CONTEST_ID; the other
+		// instances still need to know the contest for their dupes.
+		s.contestMu.Lock()
+		if s.contest != nil {
+			pq.Contest = s.contest.def.Cabrillo
+		}
+		s.contestMu.Unlock()
+	}
 	if n == nil {
 		// Not connected: keep it, so it is offered when the group starts.
 		s.peerMu.Lock()
@@ -353,6 +362,7 @@ func (s *Service) onPeerQSO(q peer.QSO) {
 		return
 	}
 	s.addWorkedFrom(peerLogQSO(q), true)
+	s.wwaWorked.Add(q.Call, q.Band, time.Unix(q.Time, 0))
 	s.contestPeerQSO(q)
 	s.emitPeers()
 }

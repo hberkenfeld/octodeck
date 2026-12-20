@@ -24,6 +24,7 @@ import (
 	"github.com/hberkenfeld/octodeck/internal/wavelog"
 	"github.com/hberkenfeld/octodeck/internal/wavrec"
 	"github.com/hberkenfeld/octodeck/internal/worked"
+	"github.com/hberkenfeld/octodeck/internal/wwa"
 )
 
 // Event names sent to the UI.
@@ -110,6 +111,10 @@ type Service struct {
 	peerStore *peer.Store   // QSOs shared in the group
 	txBandFn  func() string // test hook for the TX band
 
+	wwaMu     sync.Mutex
+	wwa       wwaData
+	wwaWorked wwa.Worked // stations worked per UTC day and band
+
 	adifMu    sync.Mutex           // local ADIF log, recentLog
 	recentLog map[string]time.Time // last log time per call|band|mode
 
@@ -163,6 +168,7 @@ func New(configPath string, emit Emitter) (*Service, error) {
 	s.loadCty()
 	s.loadPeers()
 	s.loadWorked()
+	s.loadWWA()
 	s.loadDXpeds()
 	s.loadContest()
 	return s, nil

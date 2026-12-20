@@ -217,6 +217,7 @@ Choose a contest in the **Contest** tab. While one is selected, OctoDeck works i
 | WW Digi DX Contest | `CQ WW` | 4-character grid | 1 + 1 per full 3000 km | grid fields (2 characters) per band |
 | ARRL International Digital Contest | `CQ TEST` | 4-character grid | 1 + 1 per started 500 km (at least 1) | none |
 | RSGB FT4 Series | plain CQ | signal report | 1 per QSO | DXCC entities per band |
+| World Wide Award (WWA) | plain CQ | signal report | hunter: 2 per team station; activator: 1 per QSO | none |
 
 - **Grid sequence** (WW Digi, ARRL Digi): `CQ TEST DA2E JO31` → `DA2E K1ABC FN42` → `K1ABC DA2E R JO31` → `DA2E K1ABC RR73` → `K1ABC DA2E 73`. When you call a station: grid → R + grid → RR73. No signal report is sent. The distance counts between the centres of the 4-character grids.
 - **RSGB FT4:** normal FT4 sequence with reports and a plain CQ. The rules leave open whether a DXCC entity counts per band or once; OctoDeck counts it per band.
@@ -228,6 +229,11 @@ Choose a contest in the **Contest** tab. While one is selected, OctoDeck works i
 - **Logging:** each contest QSO goes to Wavelog, the own ADIF log and UDP as usual. OctoDeck also sets `CONTEST_ID` (e.g. `WW-DIGI`) and, in grid contests, `STX_STRING`/`SRX_STRING` with the grids.
 - **Cabrillo:** fill in the header on the right (operator, assisted, band, power, location, operators etc.), save, then **Export Cabrillo**. Upload the file (`.log`) to the sponsor. For WW Digi, **Location** is the ARRL/RAC section (USA and Canada), otherwise `DX`.
 - **New contest log:** starts an empty log (click twice). The old one is kept as `contest-<id>-<date>.json` in the settings folder.
+
+**World Wide Award (WWA, January):** no log is sent in; OctoDeck only shows your own score, there is no Cabrillo. Your role follows from your station callsign:
+- **Hunter:** only QSOs with team stations count, each once per day (UTC) and band. FT8 and FT4 count together (DIGI, 2 points). The decode lists show points or DUPE, hunting calls only team stations missing today on the band.
+- **Activator** (your station callsign is in the team list, e.g. DA0WWA): every QSO counts, dupes apply per day and band. Calls use a plain CQ.
+- **Reload team list** in the tab reads the list again at once.
 
 Rules and dates are published by the sponsor (link **Rules** in the tab). OctoDeck does not check times, categories or special rules (e.g. 24 hours of operating time for single-op in the ARRL Digi).
 
@@ -255,6 +261,7 @@ The **Needed** area collects the stations that are new for you, across all bands
 - **DXped:** active DXpeditions.
 - **Band/Mode:** new on this band or in this mode.
 - **New calls:** calls you have never worked.
+- **WWA** (selectable in January only, from Jan 1, 00:00 UTC): World Wide Award team stations you have not worked today (UTC) on this band. FT8 and FT4 count as one mode (DIGI). A team station shows up again every day, even if you worked it on the band before. OctoDeck reads the team list at every start (and every 6 hours) from [hamaward.cloud/wwa/teams](https://hamaward.cloud/wwa/teams) and keeps a copy for starts without internet. OctoDeck knows "worked today" from its own log, imported logs and the network, not from other loggers.
 
 The tables follow the window width. If there is not enough room for all of them, the remaining filters share the last table (e.g. "Band/Mode + New calls"). A station can appear in several tables if it falls under several filters. The number in the heading counts the entries.
 

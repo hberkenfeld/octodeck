@@ -134,3 +134,45 @@ func TestCabrillo(t *testing.T) {
 		t.Errorf("RSGB line:\n%s", b.String())
 	}
 }
+
+func TestWWADailyDupesAndTeams(t *testing.T) {
+	d, ok := ByID("wwa")
+	if !ok || !d.Daily || !d.NoLog || d.HasMults() || d.BandAllowed("30m") || !d.BandAllowed("15m") {
+		t.Fatalf("def %+v", d)
+	}
+	l := NewLog(d)
+	teams := map[string]bool{"DA0WWA": true, "II1WWA": true}
+	l.Counts = func(c string) bool { return teams[c] }
+	day1 := time.Date(2027, 1, 5, 23, 50, 0, 0, time.UTC)
+	now := day1
+	l.Now = func() time.Time { return now }
+	if !l.Add(QSO{Time: day1.Unix(), Band: "20m", Mode: "FT8", Call: "DA0WWA"}) {
+		t.Fatal("first")
+	}
+	if l.Add(QSO{Time: day1.Add(5 * time.Minute).Unix(), Band: "20m", Mode: "FT4", Call: "DA0WWA"}) {
+		t.Fatal("FT4 same day and band must be a dupe (both DIGI)")
+	}
+	if !l.IsDupe("DA0WWA", "20m") || l.IsDupe("DA0WWA", "40m") {
+		t.Fatal("IsDupe today")
+	}
+	now = day1.Add(20 * time.Minute) // next UTC day
+	if l.IsDupe("DA0WWA", "20m") {
+		t.Fatal("new day: not a dupe")
+	}
+	if p, _ := l.Value(QSO{Call: "DA0WWA", Band: "20m"}); p != 2 {
+		t.Fatalf("value %d", p)
+	}
+	if p, _ := l.Value(QSO{Call: "K1ABC", Band: "20m"}); p != 0 {
+		t.Fatal("non-team station counts for a hunter")
+	}
+	l.Add(QSO{Time: now.Unix(), Band: "20m", Mode: "FT8", Call: "DA0WWA"})
+	l.Add(QSO{Time: now.Unix(), Band: "20m", Mode: "FT8", Call: "K1ABC"})
+	if s := l.Score(); s.QSOs != 2 || s.Points != 4 || s.Total != 4 || s.Mults != 0 {
+		t.Fatalf("hunter score %+v", s)
+	}
+	// Activator: every QSO counts, 1 each.
+	l.Counts, l.PerQSO = nil, func() int { return 1 }
+	if s := l.Score(); s.QSOs != 3 || s.Total != 3 {
+		t.Fatalf("activator score %+v", s)
+	}
+}

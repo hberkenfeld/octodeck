@@ -28,6 +28,8 @@ type ContestInfo struct {
 	Bands    []string `json:"bands"`
 	Modes    []string `json:"modes"`
 	Rules    string   `json:"rules"`
+	Daily    bool     `json:"daily"` // dupes per UTC day
+	NoLog    bool     `json:"noLog"` // no log to send in (no Cabrillo)
 }
 
 // ContestQSO is a contact of the contest log for the UI.
@@ -43,6 +45,7 @@ type ContestView struct {
 	Info   ContestInfo   `json:"info"`
 	Score  contest.Score `json:"score"`
 	Recent []ContestQSO  `json:"recent"` // newest first, at most 50
+	WWA    *WWAState     `json:"wwa,omitempty"`
 }
 
 // contestState is the running contest. Guarded by Service.contestMu.
@@ -57,7 +60,7 @@ func contestInfo(d contest.Def) ContestInfo {
 		ex = "report"
 	}
 	return ContestInfo{ID: d.ID, Name: d.Name, Cabrillo: d.Cabrillo, CQ: d.CQ, Exchange: ex,
-		Mults: d.HasMults(), Bands: d.Bands, Modes: d.Modes, Rules: d.Rules}
+		Mults: d.HasMults(), Bands: d.Bands, Modes: d.Modes, Rules: d.Rules, Daily: d.Daily, NoLog: d.NoLog}
 }
 
 // Contests lists the supported contests.
@@ -87,6 +90,7 @@ func (s *Service) loadContest() {
 				}
 			}
 		}
+		s.setupWWALog(l)
 		st = &contestState{def: d, log: l}
 	}
 	s.contestMu.Lock()
@@ -130,15 +134,20 @@ func (s *Service) contestViewLocked() ContestView {
 	v := ContestView{Active: true, Info: contestInfo(st.def), Score: st.log.Score()}
 	// Replay the log to mark which contact brought a new multiplier.
 	replay := contest.NewLog(st.def)
+	replay.Counts, replay.PerQSO, replay.Now = st.log.Counts, st.log.PerQSO, st.log.Now
 	all := make([]ContestQSO, 0, len(st.log.QSOs))
 	for _, q := range st.log.QSOs {
 		_, nm := replay.Value(q)
 		replay.Add(q)
-		all = append(all, ContestQSO{QSO: q, Points: st.def.Points(q), Mult: nm})
+		all = append(all, ContestQSO{QSO: q, Points: st.log.Points(q), Mult: nm})
 	}
 	v.Recent = make([]ContestQSO, 0, 50)
 	for i := len(all) - 1; i >= 0 && len(v.Recent) < 50; i-- {
 		v.Recent = append(v.Recent, all[i])
+	}
+	if st.def.ID == "wwa" {
+		w := s.WWAState()
+		v.WWA = &w
 	}
 	return v
 }
@@ -237,7 +246,9 @@ func (s *Service) ContestNewLog() (ContestView, error) {
 			return ContestView{}, err
 		}
 	}
-	s.contest = &contestState{def: st.def, log: contest.NewLog(st.def)}
+	nl := contest.NewLog(st.def)
+	s.setupWWALog(nl)
+	s.contest = &contestState{def: st.def, log: nl}
 	err := s.saveContestLocked()
 	s.contestMu.Unlock()
 	s.emitContest()
@@ -254,6 +265,7 @@ func (s *Service) ContestDeleteQSO(call, band string, t int64) (ContestView, err
 		return ContestView{}, errors.New("no contest selected")
 	}
 	l := contest.NewLog(st.def)
+	s.setupWWALog(l)
 	found := false
 	for _, q := range st.log.QSOs {
 		if !found && strings.EqualFold(q.Call, call) && q.Band == strings.ToLower(band) && q.Time == t {
@@ -288,6 +300,9 @@ func (s *Service) ExportCabrillo() (ExportResult, error) {
 	s.contestMu.Unlock()
 	if st == nil {
 		return ExportResult{}, errors.New("no contest selected")
+	}
+	if st.def.NoLog {
+		return ExportResult{}, errors.New("no log is sent in for this event")
 	}
 	if err != nil {
 		return ExportResult{}, err
@@ -392,7 +407,9 @@ func (s *Service) contestLogged(l qso.Logged, q *wavelog.QSO) bool {
 		return false
 	}
 	c := s.contestQSO(l, q.FreqHz)
-	q.ContestID = st.def.Cabrillo
+	if !st.def.NoLog {
+		q.ContestID = st.def.Cabrillo
+	}
 	if st.def.Exchange == contest.ExchGrid {
 		q.STXString, q.SRXString = c.SentGrid, c.RcvdGrid
 	}
@@ -473,4 +490,21 @@ func (s *Service) contestActive() bool {
 	s.contestMu.Lock()
 	defer s.contestMu.Unlock()
 	return s.contest != nil
+}
+
+// setupWWALog makes a WWA log count hunter or activator QSOs: as a hunter
+// (our call is no team station) only team stations count, 2 points each;
+// as an activator every QSO counts 1.
+func (s *Service) setupWWALog(l *contest.Log) {
+	if l.Def.ID != "wwa" {
+		return
+	}
+	l.Now = s.clock
+	l.Counts = func(call string) bool { return s.wwaActivator() || s.wwaTeam(call) }
+	l.PerQSO = func() int {
+		if s.wwaActivator() {
+			return 1
+		}
+		return 0
+	}
 }
