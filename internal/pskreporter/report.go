@@ -63,6 +63,7 @@ type Reporter struct {
 	seq      uint32
 	domain   uint32
 	lastTmpl time.Time
+	tmplLeft int // packets that still carry the templates after the start
 	conn     net.Conn
 	addr     string // host:port
 	sent     int    // spots sent (status)
@@ -78,6 +79,11 @@ func New(addr string) *Reporter {
 		pending:  map[string]Spot{},
 		reported: map[string]time.Time{},
 		domain:   rand.Uint32(),
+		// pskdev.html: the record format descriptors go into the first
+		// three packets after the start, then about once an hour. Without
+		// them (a lost first datagram) the service cannot read the
+		// records, the decoding software included.
+		tmplLeft: 3,
 		addr:     addr,
 	}
 }
@@ -170,7 +176,7 @@ func (r *Reporter) Flush(now time.Time) {
 	for len(spots) > 0 {
 		n := min(len(spots), maxRecords)
 		r.mu.Lock()
-		withTmpl := now.Sub(r.lastTmpl) >= templateEvery
+		withTmpl := r.tmplLeft > 0 || now.Sub(r.lastTmpl) >= templateEvery
 		pkt := buildPacket(rcv, spots[:n], r.seq, r.domain, now, withTmpl)
 		r.seq += uint32(n)
 		r.mu.Unlock()
@@ -181,6 +187,9 @@ func (r *Reporter) Flush(now time.Time) {
 			r.sent += n
 			if withTmpl {
 				r.lastTmpl = now
+				if r.tmplLeft > 0 {
+					r.tmplLeft--
+				}
 			}
 		}
 		r.mu.Unlock()
