@@ -32,6 +32,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Special event / club calls: separate operator call, logged as ADIF `OPERATOR` next to `STATION_CALLSIGN` (Wavelog, own log, UDP) | ✅ |
 | MSHV-style special messages (FT8): `K1ABC RR73; W9XYZ <ME> -12` ends a QSO and starts the next queued caller in one transmission (default on) | ✅ |
 | Profiles: several callsigns or radios, managed in the program (own settings, log and caches per profile; one window per radio; see the manual, chapter 16) | ✅ |
+| **SmartLink**: connect over the internet with your SmartLink account (port forwarding or UPnP needed; no hole punching yet), several accounts, certificate pinning | 🧪 first version |
 | FT8, FT4 decoding | ✅ ft8_lib + own multi-pass signal subtraction: 82 % of WSJT-X decodes on a busy band (ft8_lib alone: 64 %) |
 | Transmit (TX audio via DAX TX stream, PTT via API), manual messages; warns when the radio transmits another program's DAX TX stream | ✅ |
 | Auto-sequence (answer on double-click, auto-CQ: CQ with automatic replies and back to CQ after each QSO), QSOs logged to Wavelog | ✅ |

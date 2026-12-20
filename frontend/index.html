@@ -393,7 +393,32 @@
     </section>
     <section class="set-sec" data-sec="radio">
       <h3 data-i18n="set.radio"></h3>
+      <label><span data-i18n="sl.mode"></span>
+        <select name="radioMode">
+          <option value="lan" data-i18n="sl.modeLan"></option>
+          <option value="smartlink" data-i18n="sl.modeSmartLink"></option>
+        </select>
+      </label>
       <label><span data-i18n="settings.radioHost"></span><input name="radioHost" placeholder="192.168.1.50" autocomplete="off"/></label>
+      <fieldset class="sl-box" id="sl-box">
+        <legend>SmartLink</legend>
+        <label><span data-i18n="sl.account"></span>
+          <span class="sl-row"><select name="slAccount"><option value="" data-i18n="sl.noAccount"></option></select>
+          <button type="button" id="btn-sl-logout" data-i18n="sl.logout"></button></span>
+        </label>
+        <label><span data-i18n="sl.login"></span>
+          <span class="sl-row"><input name="slEmail" type="email" autocomplete="username" data-i18n-placeholder="sl.email"/>
+          <input name="slPassword" type="password" autocomplete="current-password" data-i18n-placeholder="sl.password"/>
+          <button type="button" id="btn-sl-login" data-i18n="sl.loginBtn"></button></span>
+        </label>
+        <label><span data-i18n="sl.radio"></span>
+          <span class="sl-row"><select name="slRadio"><option value="" data-i18n="sl.noRadio"></option></select>
+          <button type="button" id="btn-sl-radios" data-i18n="sl.loadRadios"></button></span>
+        </label>
+        <p id="sl-msg" class="msg reserve"></p>
+        <p class="hint" data-i18n="sl.hint"></p>
+        <div class="actions"><button type="button" id="btn-sl-cert" data-i18n="sl.resetCert" data-i18n-title="sl.resetCertTip"></button></div>
+      </fieldset>
       <label><span data-i18n="settings.ntp"></span><input name="ntpServer" autocomplete="off"/></label>
       <label class="check"><input name="autoDT" type="checkbox"/><span data-i18n="settings.autoDT"></span></label>
       <div class="actions">

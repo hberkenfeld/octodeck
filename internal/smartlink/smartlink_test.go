@@ -196,3 +196,38 @@ func TestServerRegistrationInvalid(t *testing.T) {
 		t.Fatalf("invalid %v closed %v", invalid, closed)
 	}
 }
+
+func TestStore(t *testing.T) {
+	s := NewStore(t.TempDir() + "/smartlink.json")
+	if tok, err := s.Token("x@example.org"); err != nil || tok != "" {
+		t.Fatalf("empty store: %q %v", tok, err)
+	}
+	if err := s.SetToken(" DF1QR@Example.org ", "R1"); err != nil {
+		t.Fatal(err)
+	}
+	if tok, _ := s.Token("df1qr@example.org"); tok != "R1" {
+		t.Fatalf("token %q", tok)
+	}
+	if acc, _ := s.Accounts(); len(acc) != 1 || acc[0] != "df1qr@example.org" {
+		t.Fatalf("accounts %v", acc)
+	}
+	pinned, set, err := s.Pin("1234")
+	if err != nil || pinned != "" {
+		t.Fatalf("pin %q %v", pinned, err)
+	}
+	if err := set("abc"); err != nil {
+		t.Fatal(err)
+	}
+	if pinned, _, _ := s.Pin("1234"); pinned != "abc" {
+		t.Fatalf("pinned %q", pinned)
+	}
+	if err := s.Remove("df1qr@example.org"); err != nil {
+		t.Fatal(err)
+	}
+	if acc, _ := s.Accounts(); len(acc) != 0 {
+		t.Fatalf("after remove %v", acc)
+	}
+	if pinned, _, _ := s.Pin("1234"); pinned != "abc" {
+		t.Fatal("pin lost on logout")
+	}
+}
