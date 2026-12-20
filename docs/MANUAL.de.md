@@ -7,6 +7,7 @@ OctoDeck ist ein FT8/FT4-Programm für FlexRadio-Transceiver (FLEX-6000, FLEX-80
 - **Bis zu acht Slices gleichzeitig dekodieren** – ohne weitere Zusatzprogramme. Wie viele Slices es sind, hängt vom Radio ab (FLEX-6700: acht). Jede Slice hat ihren eigenen Mode: FT8 und FT4 lassen sich mischen, ebenso normales FT8 auf einer Slice und Fox/Hound für eine DXpedition auf einer anderen.
 - **Mit oder ohne SmartSDR:** Läuft kein SmartSDR oder Maestro, steuert OctoDeck das Radio selbst. Es öffnet Slices und stellt Antennen, AGC, Vorverstärker, Leistung, Tune und ATU ein. Leistung, SWR und ALC zeigt es als LED-Balken an, siehe [Kapitel 2](#2-erster-start-und-einrichtungsassistent) und [Kapitel 3](#3-das-hauptfenster).
 - **Power Genius XL:** Meldet das Radio eine PGXL, zeigt OctoDeck sie mit Operate/Standby und eigenen Messwerten an.
+- **Contest-Betrieb** für WW Digi, ARRL Digi und RSGB FT4: Contest-CQ, Austausch, Dupes, Multiplikatoren, Punktestand, Jagd nach Contest-Wert und Cabrillo-Export, siehe [Kapitel 4](#4-betrieb-anrufen-cq-automatische-abwicklung).
 - **Loggen** primär direkt in **Wavelog**. Daneben schreibt OctoDeck immer ein eigenes ADIF-Log und kann jedes QSO per **UDP** an andere Logger senden (N1MM+, DXLog, WSJT-X-Format, ADIF), siehe [Kapitel 10](#10-logbuch-wavelog-und-adif).
 
 ![Hauptfenster](img/de-main.png)
@@ -188,6 +189,31 @@ Jede Slice des Radios hat ein eigenes Feld:
   - Ein Anrufer verfällt nach 3 Minuten ohne Signal (einstellbar) oder wenn er mit jemand anderem arbeitet.
 - **Wiederholungen:** Antwortet die Gegenstation nicht, wiederholt OctoDeck den letzten Durchgang einige Male und gibt dann auf. Meldet sich die Station innerhalb von 3 Minuten doch noch, geht das QSO automatisch weiter, sofern kein anderes läuft.
 - **Gerichtete CQs:** `CQ DX` aus dem eigenen Kontinent und `CQ NA/SA/AS/OC/AF` für andere Kontinente erscheinen grau. OctoDeck beantwortet sie nie.
+
+### Contest-Betrieb
+
+Im Reiter **Contest** wählst du einen Contest. Solange einer gewählt ist, arbeitet OctoDeck im Contest-Modus; „Aus“ schaltet zurück auf normalen Betrieb.
+
+![Contest-Reiter](img/de-contest.png)
+
+| Contest | CQ | Austausch | Punkte | Multiplikatoren |
+|---|---|---|---|---|
+| WW Digi DX Contest | `CQ WW` | 4-stelliger Locator | 1 + 1 je volle 3000 km | Großfelder (2 Zeichen) je Band |
+| ARRL International Digital Contest | `CQ TEST` | 4-stelliger Locator | 1 + 1 je angefangene 500 km (mind. 1) | keine |
+| RSGB FT4 Series | normaler CQ | Rapport | 1 je QSO | DXCC-Gebiete je Band |
+
+- **Ablauf mit Locator** (WW Digi, ARRL Digi): `CQ TEST DA2E JO31` → `DA2E K1ABC FN42` → `K1ABC DA2E R JO31` → `DA2E K1ABC RR73` → `K1ABC DA2E 73`. Beim Anrufen einer Station: Locator → R + Locator → RR73. OctoDeck schickt dabei keinen Rapport. Die Entfernung zählt zwischen den Mittelpunkten der 4-stelligen Locator.
+- **RSGB FT4:** normaler FT4-Ablauf mit Rapporten und normalem CQ. Ob ein DXCC-Gebiet je Band oder nur einmal zählt, lassen die Regeln offen; OctoDeck zählt es je Band.
+- **Dupes:** Jede Station zählt einmal je Band, egal ob FT8 oder FT4. Ein `/P` oder `/QRP` hinten macht keine neue Station.
+- **Markierungen in den Dekodierlisten:** **M** = neuer Multiplikator, Zahl = Punkte für dieses QSO, **DUPE** = auf diesem Band schon gearbeitet (Zeile abgeblendet). `CQ TEST` bzw. `CQ WW` gilt im Contest als Ruf an alle; außerhalb des Contest-Modus bleibt es grau.
+- **Run (CQ rufen):** Der CQ-Knopf ruft mit dem Contest-CQ. Anrufer werden wie gewohnt automatisch abgearbeitet, auch über die Warteschlange. Dupes beantwortet OctoDeck nicht, außer du schaltest **Dupes beim CQ-Rufen beantworten** ein. Gerichtete CQs (CQ DX usw.) und Spezialnachrichten sind im Locator-Contest aus.
+- **Search & Pounce (Jagen):** Der Knopf **Jagen** ruft im Contest Stationen nach Contest-Wert: neue Multiplikatoren zuerst, dann die meisten Punkte, bei Gleichstand das stärkste Signal. Dupes und Bänder außerhalb des Contests werden übersprungen. Die Needed-Filter spielen dabei keine Rolle.
+- **Punktestand:** Der Reiter zeigt QSOs, Punkte, Multiplikatoren und Ergebnis gesamt und je Band, dazu die letzten 50 Contest-QSOs. In der Statusleiste steht der Punktestand ständig; ein Klick öffnet den Reiter. Mit ✕ entfernst du ein QSO aus dem Contest-Log; das Stationslog bleibt unverändert.
+- **Loggen:** Jedes Contest-QSO geht wie gewohnt nach Wavelog, ins eigene ADIF-Log und per UDP. Zusätzlich setzt OctoDeck `CONTEST_ID` (z. B. `WW-DIGI`) und bei Locator-Contests `STX_STRING`/`SRX_STRING` mit den Locatoren.
+- **Cabrillo:** Kopfdaten (Betreiber, Assisted, Band, Leistung, Location, Operatoren usw.) rechts eintragen und speichern, dann **Cabrillo exportieren**. Die Datei (`.log`) lädst du beim Veranstalter hoch. Bei WW Digi gehört in **Location** die ARRL/RAC-Section (USA und Kanada), sonst `DX`.
+- **Neues Contest-Log:** beginnt ein leeres Log (zweimal klicken). Das alte bleibt als `contest-<id>-<Datum>.json` im Einstellungsordner.
+
+Regeln und Termine stehen beim Veranstalter (Link **Regeln** im Reiter). Zeiten, Kategorien und Sonderregeln (z. B. 24 Stunden Betriebszeit für Single-Op im ARRL Digi) prüft OctoDeck nicht.
 
 ## 5. Sendefrequenz, Hold und Fake-Split
 

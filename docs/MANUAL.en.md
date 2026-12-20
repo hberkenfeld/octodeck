@@ -7,6 +7,7 @@ OctoDeck is an FT8/FT4 program for FlexRadio transceivers (FLEX-6000, FLEX-8000 
 - **Decodes up to eight slices at the same time**, with no extra programs. The number of slices depends on the radio (FLEX-6700: eight). Each slice has its own mode: you can mix FT8 and FT4, or run normal FT8 on one slice and Fox/Hound for a DXpedition on another.
 - **With or without SmartSDR:** if no SmartSDR or Maestro is running, OctoDeck controls the radio itself. It opens slices and sets antennas, AGC, preamp, power, Tune and ATU. It shows power, SWR and ALC as LED bars, see [chapter 2](#2-first-start-and-setup-wizard) and [chapter 3](#3-the-main-window).
 - **Power Genius XL:** if the radio reports a PGXL, OctoDeck shows it with Operate/Standby and its own meters.
+- **Contest operation** for WW Digi, ARRL Digi and RSGB FT4: contest CQ, exchange, dupes, multipliers, score, hunting by contest value and Cabrillo export, see [chapter 4](#4-operating-calling-cq-auto-sequence).
 - **Logging** goes primarily straight to **Wavelog**. OctoDeck also always writes its own ADIF log and can send each QSO via **UDP** to other loggers (N1MM+, DXLog, WSJT-X format, ADIF), see [chapter 10](#10-logbook-wavelog-and-adif).
 
 ![Main window](img/en-main.png)
@@ -204,6 +205,31 @@ Each slice of the radio has its own panel:
 
 - `CQ DX` from your own continent
 - `CQ NA`, `CQ SA`, `CQ AS`, `CQ OC` and `CQ AF` when you are on another continent
+
+### Contest operation
+
+Choose a contest in the **Contest** tab. While one is selected, OctoDeck works in contest mode; "Off" returns to normal operation.
+
+![Contest tab](img/en-contest.png)
+
+| Contest | CQ | Exchange | Points | Multipliers |
+|---|---|---|---|---|
+| WW Digi DX Contest | `CQ WW` | 4-character grid | 1 + 1 per full 3000 km | grid fields (2 characters) per band |
+| ARRL International Digital Contest | `CQ TEST` | 4-character grid | 1 + 1 per started 500 km (at least 1) | none |
+| RSGB FT4 Series | plain CQ | signal report | 1 per QSO | DXCC entities per band |
+
+- **Grid sequence** (WW Digi, ARRL Digi): `CQ TEST DA2E JO31` → `DA2E K1ABC FN42` → `K1ABC DA2E R JO31` → `DA2E K1ABC RR73` → `K1ABC DA2E 73`. When you call a station: grid → R + grid → RR73. No signal report is sent. The distance counts between the centres of the 4-character grids.
+- **RSGB FT4:** normal FT4 sequence with reports and a plain CQ. The rules leave open whether a DXCC entity counts per band or once; OctoDeck counts it per band.
+- **Dupes:** each station counts once per band, FT8 or FT4. A trailing `/P` or `/QRP` does not make a new station.
+- **Marks in the decode lists:** **M** = new multiplier, number = points for this QSO, **DUPE** = already worked on this band (row dimmed). In contest mode `CQ TEST` or `CQ WW` counts as a call to everyone; outside contest mode it stays grey.
+- **Run (calling CQ):** the CQ button calls the contest CQ. Callers are worked automatically as usual, also from the queue. OctoDeck does not answer dupes unless you switch on **Answer dupes when calling CQ**. Directed CQs (CQ DX etc.) and special messages are off in grid contests.
+- **Search & pounce (hunting):** in a contest the **Hunt** button calls stations by contest value: new multipliers first, then the most points, then the strongest signal. Dupes and bands outside the contest are skipped. The Needed filters do not matter here.
+- **Score:** the tab shows QSOs, points, multipliers and the score in total and per band, and the last 50 contest QSOs. The status bar always shows the score; a click opens the tab. ✕ removes a QSO from the contest log; the station log is not changed.
+- **Logging:** each contest QSO goes to Wavelog, the own ADIF log and UDP as usual. OctoDeck also sets `CONTEST_ID` (e.g. `WW-DIGI`) and, in grid contests, `STX_STRING`/`SRX_STRING` with the grids.
+- **Cabrillo:** fill in the header on the right (operator, assisted, band, power, location, operators etc.), save, then **Export Cabrillo**. Upload the file (`.log`) to the sponsor. For WW Digi, **Location** is the ARRL/RAC section (USA and Canada), otherwise `DX`.
+- **New contest log:** starts an empty log (click twice). The old one is kept as `contest-<id>-<date>.json` in the settings folder.
+
+Rules and dates are published by the sponsor (link **Rules** in the tab). OctoDeck does not check times, categories or special rules (e.g. 24 hours of operating time for single-op in the ARRL Digi).
 
 ## 5. TX frequency, Hold and fake split
 

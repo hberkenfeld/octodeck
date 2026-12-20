@@ -11,7 +11,7 @@ import (
 type Header struct {
 	Callsign    string
 	Operators   string // CATEGORY-OPERATOR SINGLE-OP: own call; multi: list
-	Location    string // WW Digi: state/province or "DX"
+	Location    string // WW Digi: ARRL/RAC section (US/VE) or "DX"
 	CatOperator string // SINGLE-OP, MULTI-OP, CHECKLOG
 	CatAssisted string // ASSISTED, NON-ASSISTED
 	CatBand     string // ALL or band
@@ -72,8 +72,12 @@ func (l *Log) Cabrillo(w io.Writer, h Header, software string) error {
 		} else {
 			sent, rcvd = q.SentRST, q.RcvdRST
 		}
-		fmt.Fprintf(&b, "QSO: %5d DG %s %s %-13s %-6s %-13s %s\n",
+		line := fmt.Sprintf("QSO: %5d DG %s %s %-13s %-8s %-13s %-8s",
 			q.FreqHz/1000, t.Format("2006-01-02"), t.Format("1504"), my, sent, q.Call, rcvd)
+		if l.Def.ID == "ww-digi" {
+			line += " 0" // transmitter ID (ww-digi.com/cabrillo.htm); one transmitter
+		}
+		b.WriteString(strings.TrimRight(line, " ") + "\n")
 	}
 	b.WriteString("END-OF-LOG:\n")
 	_, err := io.WriteString(w, b.String())

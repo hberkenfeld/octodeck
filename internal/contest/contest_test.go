@@ -119,7 +119,7 @@ func TestCabrillo(t *testing.T) {
 	for _, want := range []string{
 		"START-OF-LOG: 3.0\n", "CONTEST: WW-DIGI\n", "CALLSIGN: DA2E\n", "LOCATION: DX\n", "CATEGORY-MODE: DIGI\n",
 		"CLAIMED-SCORE: 2\n", "GRID-LOCATOR: JO31\n", "OPERATORS: DF1QR\n", "CREATED-BY: OctoDeck 0.4.0\n",
-		"QSO: 14074 DG 2026-08-29 1203 DA2E          JO31   K1ABC         FN42\n", "END-OF-LOG:\n",
+		"QSO: 14074 DG 2026-08-29 1203 DA2E          JO31     K1ABC         FN42     0\n", "END-OF-LOG:\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in\n%s", want, out)
@@ -130,7 +130,7 @@ func TestCabrillo(t *testing.T) {
 	l2.Add(QSO{Time: time.Date(2026, 9, 21, 19, 37, 0, 0, time.UTC).Unix(), FreqHz: 3576000, Band: "80m", Call: "KZ4KX", SentRST: "-16", RcvdRST: "-02", DXCC: "K"})
 	b.Reset()
 	_ = l2.Cabrillo(&b, Header{Callsign: "2W0ABC"}, "OctoDeck")
-	if !strings.Contains(b.String(), "QSO:  3576 DG 2026-09-21 1937 2W0ABC        -16    KZ4KX         -02\n") {
+	if !strings.Contains(b.String(), "QSO:  3576 DG 2026-09-21 1937 2W0ABC        -16      KZ4KX         -02\n") {
 		t.Errorf("RSGB line:\n%s", b.String())
 	}
 }
