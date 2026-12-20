@@ -66,6 +66,7 @@ func (s *Service) newSeq(mode decoder.Mode) (*qso.Seq, error) {
 	}
 	q := &qso.Seq{MyCall: strings.ToUpper(st.Callsign), MyGrid: st.Grid, Mode: mode}
 	s.configureQueue(q)
+	s.applyContest(q)
 	return q, nil
 }
 
@@ -78,7 +79,13 @@ func (s *Service) configureQueue(q *qso.Seq) {
 		q.QueueMax = 3
 	}
 	q.QueueExpiry = time.Duration(cfg.TX.QueueExpiryMin) * time.Minute
-	q.Blocked = s.isBlocked
+	q.Blocked = func(call string) bool {
+		if s.isBlocked(call) {
+			return true
+		}
+		// Contest: callers already worked on this band count no points.
+		return !s.GetConfig().Contest.AnswerDupes && s.contestIsDupe(call, s.txBand())
+	}
 	q.Special = cfg.TX.SpecialMessages
 	s.mu.Lock()
 	q.CQTarget = s.cqTarget
@@ -467,6 +474,7 @@ func (s *Service) logCompleted(sq *seqState, freqHz float64, l qso.Logged) {
 	}
 	// Every QSO is also kept in a local ADIF file, so none is lost if
 	// Wavelog is unreachable or rejects it.
+	s.contestLogged(l, &q)
 	if err := s.appendADIF(q); err != nil {
 		emit(EventRadioStatus, "local ADIF log: "+err.Error())
 	}

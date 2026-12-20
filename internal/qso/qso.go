@@ -55,6 +55,7 @@ type Logged struct {
 	TimeOff time.Time
 	RSTSent string
 	RSTRcvd string
+	MyGrid  string // 4-character grid we sent
 }
 
 // Action tells the caller what to do after an event.
@@ -126,6 +127,21 @@ type Seq struct {
 	// message carries that RR73.
 	rr73To  string
 	rr73Now bool
+
+	// CQWord replaces the CQ target in contests ("TEST", "WW"):
+	// "CQ TEST DA2E JO31".
+	CQWord string
+	// GridExchange runs the contest exchange with grids instead of
+	// reports (NA VHF style, used by the ARRL Digi and WW Digi contests):
+	//
+	//	me:       CQ TEST ME GRID
+	//	DX → me:  ME DX GRID
+	//	me → DX:  DX ME R GRID
+	//	DX → me:  ME DX RR73   (or RRR)
+	//	me → DX:  DX ME 73
+	//
+	// and when answering: DX ME GRID → ME DX R GRID → DX ME RR73.
+	GridExchange bool
 }
 
 func (q *Seq) grid4() string {
@@ -151,6 +167,9 @@ func (q *Seq) msg(parts ...string) string {
 }
 
 func (q *Seq) cqMessage() string {
+	if q.CQWord != "" {
+		return q.msg("CQ", q.CQWord, q.MyCall, q.grid4())
+	}
 	if q.CQTarget != "" {
 		return q.msg("CQ", q.CQTarget, q.MyCall, q.grid4())
 	}
@@ -262,6 +281,9 @@ func parseOne(text string) (Parsed, bool) {
 	if len(tok) >= 3 {
 		p.Extra = tok[2]
 	}
+	if len(tok) == 4 && tok[2] == "R" && isGrid(tok[3]) {
+		p.Extra = "R " + tok[3] // contest exchange "K1ABC W9XYZ R EN37"
+	}
 	return p, true
 }
 
@@ -278,6 +300,9 @@ func isReport(x string) bool {
 }
 
 func isRReport(x string) bool { return len(x) > 1 && x[0] == 'R' && isReport(x[1:]) }
+
+// isRGrid is the contest exchange acknowledgement "R FN42".
+func isRGrid(x string) bool { return len(x) == 6 && x[:2] == "R " && isGrid(x[2:]) }
 
 // Answer starts a QSO from a double-clicked decode. For a CQ or any message
 // from a station it calls that station; if the decode is already addressed
@@ -501,6 +526,10 @@ func (q *Seq) onReply(p Parsed, d decoder.Decode, now time.Time) (Action, bool) 
 				q.timeOn = now
 			}
 			q.setState(SentReport)
+			if q.GridExchange {
+				// Contest: acknowledge their grid with ours.
+				return Action{Message: q.msg(dx, q.MyCall, "R", q.grid4())}, true
+			}
 			if q.rr73To != "" && q.rr73Now {
 				// The special message for this caller is not sent yet (the
 				// same slot is decoded twice: quick pass, then full pass):
@@ -537,6 +566,14 @@ func (q *Seq) onReply(p Parsed, d decoder.Decode, now time.Time) (Action, bool) 
 		}
 		q.setState(SentRR73)
 		return Action{Message: q.msg(dx, q.MyCall, "RR73"), Log: logged}, true
+	case isRGrid(x):
+		// Contest exchange: they acknowledged our grid with theirs.
+		q.DXGrid = x[2:]
+		if q.timeOn.IsZero() {
+			q.timeOn = now
+		}
+		q.setState(SentRR73)
+		return Action{Message: q.msg(dx, q.MyCall, "RR73"), Log: q.logOnce(now)}, true
 	case x == "RR73" || x == "RRR":
 		if q.Hound {
 			// Fox/Hound: the QSO is complete with the Fox's RR73.
@@ -579,6 +616,7 @@ func (q *Seq) logOnce(now time.Time) *Logged {
 		Call: q.DXCall, Grid: q.DXGrid, Mode: q.Mode,
 		TimeOn: on, TimeOff: now,
 		RSTSent: report(q.myRpt), RSTRcvd: q.rcvdRpt,
+		MyGrid: q.grid4(),
 	}
 }
 

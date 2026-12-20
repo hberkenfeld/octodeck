@@ -24,6 +24,7 @@ type Config struct {
 	Display  Display `json:"display"`
 	TX       TX      `json:"tx"`
 	Hunt     Hunt    `json:"hunt"`
+	Contest  Contest `json:"contest"`
 	Alarms   Alarms  `json:"alarms"`
 	PSK      PSK     `json:"pskReporter"`
 	// UDPLog lists receivers for logged QSOs, one "host:port format" per
@@ -48,6 +49,30 @@ type Hunt struct {
 	// Prefer decides between candidates with the same reason: "snr"
 	// (strongest signal, default) or "distance" (farthest station).
 	Prefer string `json:"prefer,omitempty"`
+}
+
+// Contest selects the running contest and holds the Cabrillo header.
+type Contest struct {
+	// ID of the contest ("ww-digi", "arrl-digi", "rsgb-ft4"); "" = off.
+	ID string `json:"id,omitempty"`
+	// AnswerDupes also answers stations already worked on the band when
+	// calling CQ (they count no points). Off: dupes are not answered.
+	AnswerDupes bool `json:"answerDupes,omitempty"`
+
+	// Cabrillo header.
+	Location    string `json:"location,omitempty"`
+	CatOperator string `json:"catOperator,omitempty"`
+	CatAssisted string `json:"catAssisted,omitempty"`
+	CatBand     string `json:"catBand,omitempty"`
+	CatPower    string `json:"catPower,omitempty"`
+	CatStation  string `json:"catStation,omitempty"`
+	CatTX       string `json:"catTX,omitempty"`
+	Operators   string `json:"operators,omitempty"`
+	Club        string `json:"club,omitempty"`
+	Name        string `json:"name,omitempty"`
+	Email       string `json:"email,omitempty"`
+	Address     string `json:"address,omitempty"`
+	Soapbox     string `json:"soapbox,omitempty"`
 }
 
 type TX struct {

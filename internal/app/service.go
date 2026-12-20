@@ -101,6 +101,9 @@ type Service struct {
 	seqMu sync.Mutex
 	seq   *seqState // auto-sequence, nil when off
 
+	contestMu sync.Mutex
+	contest   *contestState // running contest, nil when off
+
 	adifMu    sync.Mutex           // local ADIF log, recentLog
 	recentLog map[string]time.Time // last log time per call|band|mode
 
@@ -154,6 +157,7 @@ func New(configPath string, emit Emitter) (*Service, error) {
 	s.loadCty()
 	s.loadWorked()
 	s.loadDXpeds()
+	s.loadContest()
 	return s, nil
 }
 

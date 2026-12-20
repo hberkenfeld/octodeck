@@ -9,6 +9,7 @@ import (
 	"errors"
 	"log"
 	"os"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -121,8 +122,11 @@ func (d wailsDialogs) OpenFile(title string) (string, error) {
 }
 
 func (d wailsDialogs) SaveFile(title, filename string) (string, error) {
-	return d.app.Dialog.SaveFile().
-		SetFilename(filename).
-		AddFilter("ADIF", "*.adi").
-		PromptForSingleSelection()
+	dlg := d.app.Dialog.SaveFile().SetFilename(filename)
+	if strings.HasSuffix(filename, ".log") {
+		dlg = dlg.AddFilter("Cabrillo", "*.log;*.cbr")
+	} else {
+		dlg = dlg.AddFilter("ADIF", "*.adi")
+	}
+	return dlg.PromptForSingleSelection()
 }

@@ -64,6 +64,11 @@ type Decode struct {
 	NotForMe bool `json:"notForMe,omitempty"`
 	// LoTW: the sender uploaded to LoTW recently.
 	LoTW bool `json:"lotw,omitempty"`
+	// Contest marks (set by the app while a contest runs): Dupe = worked
+	// on this band in the contest; Pts = QSO points; Mult = new multiplier.
+	Dupe bool `json:"dupe,omitempty"`
+	Pts  int  `json:"pts,omitempty"`
+	Mult bool `json:"mult,omitempty"`
 	// Blocked: the sender is on the block list.
 	Blocked bool `json:"blocked,omitempty"`
 	// Spotters: receivers in our DXCC entity that reported this station to
