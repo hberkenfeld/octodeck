@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -17,6 +18,18 @@ import (
 // SmartLink: login per account (refresh token in smartlink.json next to the
 // profiles, shared by all of them), radio list, and the connection over
 // the internet. The profile keeps the account and the radio's serial.
+
+// SmartLinkAvailable reports whether SmartLink can be used. Until FlexRadio
+// has given OctoDeck its own client ID it is only offered in test builds
+// ("…-dev.<commit>") or with the environment variable OCTODECK_SMARTLINK=1.
+func (s *Service) SmartLinkAvailable() bool { return smartLinkAvailable() }
+
+var smartLinkAvailable = func() bool {
+	return strings.Contains(Version, "-dev") || os.Getenv("OCTODECK_SMARTLINK") == "1"
+}
+
+// errSmartLinkUnavailable: SmartLink chosen in a release build.
+var errSmartLinkUnavailable = errors.New("SmartLink is only available in test builds for now – choose \"Local network\" in Settings → Radio")
 
 // smartLinkAuth and smartLinkServer can be replaced in tests.
 var (
@@ -41,6 +54,9 @@ func (s *Service) SmartLinkAccounts() ([]string, error) {
 // SmartLinkLogin logs in with the SmartLink account's e-mail and password
 // and keeps the refresh token (never the password).
 func (s *Service) SmartLinkLogin(email, password string) error {
+	if !smartLinkAvailable() {
+		return errSmartLinkUnavailable
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	t, err := smartLinkAuth().Login(ctx, email, password)
@@ -108,6 +124,9 @@ func waitRadios(ctx context.Context, srv *smartlink.Server) ([]smartlink.Radio, 
 
 // SmartLinkRadios returns the radios of an account.
 func (s *Service) SmartLinkRadios(email string) ([]smartlink.Radio, error) {
+	if !smartLinkAvailable() {
+		return nil, errSmartLinkUnavailable
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	srv, err := s.slSession(ctx, email)
@@ -132,6 +151,9 @@ func (s *Service) SmartLinkResetCertificate(serial string) error {
 // client, the server session (kept open while connected) and a label for
 // the radio.
 func (s *Service) dialSmartLink(ctx context.Context, sl config.SmartLink) (*flex.Client, *smartlink.Server, string, error) {
+	if !smartLinkAvailable() {
+		return nil, nil, "", errSmartLinkUnavailable
+	}
 	if sl.Account == "" || sl.Serial == "" {
 		return nil, nil, "", errors.New("SmartLink: no account or radio chosen (Settings → Radio)")
 	}

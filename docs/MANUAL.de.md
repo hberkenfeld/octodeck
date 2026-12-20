@@ -74,6 +74,8 @@ Den Assistenten startest du jederzeit wieder über **Einstellungen ▾ → Einri
 
 ### Über das Internet: SmartLink
 
+> **Derzeit nur in Testversionen** (`…-dev.…`): SmartLink wird in den Release-Versionen freigeschaltet, sobald FlexRadio OctoDeck eine eigene Client-ID zugeteilt hat. In Release-Versionen fehlen die SmartLink-Einstellungen.
+
 Statt über das lokale Netz oder ein VPN kann OctoDeck das Radio über **FlexRadio SmartLink** erreichen. Einstellungen → Radio:
 
 1. **Verbindung:** „SmartLink (über das Internet)“ wählen.
