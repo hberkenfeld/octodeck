@@ -17,6 +17,16 @@ func (c *Client) StartUDP(ctx context.Context, handle func(p VitaPacket)) error 
 	if err != nil {
 		return fmt.Errorf("flex: UDP listen: %w", err)
 	}
+	if c.wanUDP != nil {
+		// SmartLink: no "client udpport"; the radio learns our address from
+		// the udp_register datagrams.
+		c.mu.Lock()
+		c.udp, c.udpDest = conn, c.wanUDP
+		c.mu.Unlock()
+		c.startWANUDP(ctx, conn)
+		c.receiveUDP(ctx, conn, handle)
+		return nil
+	}
 	port := conn.LocalAddr().(*net.UDPAddr).Port
 	host, _, _ := net.SplitHostPort(c.conn.RemoteAddr().String())
 	dest, err := net.ResolveUDPAddr("udp", net.JoinHostPort(host, fmt.Sprint(VitaPort)))
@@ -67,6 +77,12 @@ func (c *Client) StartUDP(ctx context.Context, handle func(p VitaPacket)) error 
 		}
 	}()
 
+	c.receiveUDP(ctx, conn, handle)
+	return nil
+}
+
+// receiveUDP reads VITA packets until ctx ends or the connection closes.
+func (c *Client) receiveUDP(ctx context.Context, conn *net.UDPConn, handle func(p VitaPacket)) {
 	go func() {
 		select {
 		case <-ctx.Done():
@@ -87,7 +103,6 @@ func (c *Client) StartUDP(ctx context.Context, handle func(p VitaPacket)) error 
 			}
 		}
 	}()
-	return nil
 }
 
 // VitaPort is the radio's UDP port for VITA-49 streams.

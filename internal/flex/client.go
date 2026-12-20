@@ -45,6 +45,10 @@ type Client struct {
 	udp     *net.UDPConn // set by StartUDP, guarded by mu
 	udpDest *net.UDPAddr
 	udpRx   atomic.Uint64 // VITA packets received
+
+	// SmartLink (WAN): the radio's public UDP address. StartUDP then
+	// registers with "client udp_register" instead of "client udpport".
+	wanUDP *net.UDPAddr
 }
 
 // Dial connects to the radio at addr ("host" or "host:port") and waits for
@@ -58,12 +62,21 @@ func Dial(ctx context.Context, addr string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Client{
+	return handshake(ctx, newClient(conn))
+}
+
+func newClient(conn net.Conn) *Client {
+	return &Client{
 		conn:    conn,
 		pending: make(map[uint32]chan Response),
 		status:  make(chan Line, 256),
 		done:    make(chan struct{}),
 	}
+}
+
+// handshake waits for the version and handle lines and starts reading.
+func handshake(ctx context.Context, c *Client) (*Client, error) {
+	conn := c.conn
 	sc := bufio.NewScanner(conn)
 	sc.Buffer(make([]byte, 64*1024), 1024*1024)
 
