@@ -499,3 +499,29 @@ dialog.profiles { width: min(760px, 94vw); }
 .sl-row { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
 .sl-row input, .sl-row select { flex: 1; min-width: 10rem; }
 #sl-msg.err { color: var(--err); }
+
+/* Contest */
+.contest-grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .contest-grid { grid-template-columns: 1fr; } }
+.contest-score { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: .6rem; }
+.contest-score .cs { border: 1px solid var(--border); border-radius: 8px; padding: .4rem .8rem; min-width: 6rem; display: flex; flex-direction: column; }
+.contest-score .cs.total { border-color: var(--ok); }
+.contest-score .cs-lbl { font-size: .7rem; color: var(--muted); }
+.contest-score .cs-val { font-size: 1.4rem; }
+.contest-bands { max-width: 24rem; margin-bottom: .6rem; }
+.contest-header { display: flex; flex-direction: column; gap: .35rem; border: 1px solid var(--border); border-radius: 8px; padding: .6rem .8rem; }
+.contest-header h3 { margin: 0 0 .2rem; }
+.contest-header label:not(.check) { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .4rem; align-items: center; font-size: .85rem; }
+.contest-header input:not([type=checkbox]), .contest-header select, .contest-header textarea { min-width: 0; width: 100%; box-sizing: border-box; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: .2rem .4rem; font: inherit; }
+.contest-info { min-height: 1.2em; }
+.contest-rules { font-size: .85rem; }
+.contest-chip { cursor: pointer; background: transparent; color: var(--ok); border-color: var(--ok); }
+.decodes td.msg .c-tag { margin-left: .5em; padding: 0 .3em; border-radius: 3px; font-size: .7rem; display: inline-block; }
+.decodes td.msg .c-mult { background: var(--ok); color: #fff; }
+.decodes td.msg .c-pts { border: 1px solid var(--ok); color: var(--ok); }
+.decodes td.msg .c-dupe { border: 1px solid var(--muted); color: var(--muted); }
+.decodes tr.dupe td { opacity: .5; }
+.contest-del { padding: 0 .4rem; font-size: .75rem; }
+.logbook-bar .spacer { flex: 1; }
+.msg.ok { color: var(--ok); }
+.msg.err { color: var(--err); }

@@ -42,6 +42,7 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Worked-before from Wavelog + OctoDeck's own log: badges for new DXCC, new CQ zone, new DXCC / zone in a selectable year (DX Marathon), DXCC new on band / in mode; worked call greyed out | ✅ |
 | "Needed" view across all bands (new DXCC / zone / year / band / mode), double-click calls the station on its slice | ✅ |
 | Hunting mode (Jagdmodus): calls needed stations automatically when no QSO is running; switched on and off only by hand | ✅ first version |
+| **Contest mode** (tab *Contest*): WW Digi DX Contest, ARRL International Digital Contest, RSGB FT4 Series – contest CQ (`CQ WW` / `CQ TEST`), grid exchange (`R FN42`) or reports, dupes per band, live points and multipliers, marks in the decode lists (M / points / DUPE), run with automatic replies (dupes skipped), hunting by contest value, ADIF `CONTEST_ID`/`STX_STRING`/`SRX_STRING`, Cabrillo export | ✅ first version |
 | A station that answers after the calls were given up is worked on automatically (within 3 min, if no other QSO runs) | ✅ |
 | Directed CQs (`CQ DX` from your own continent, `CQ NA`/`SA`/`OC`/`AS`/… elsewhere) are greyed out and never answered – not by double-click, auto-hunt or the auto-sequence | ✅ |
 | Band selection per slice (160 m – 2 m) with the usual FT8/FT4 frequencies (WSJT-X list, IARU R1); FT8 ↔ FT4 moves to the other mode's frequency and restarts decoding | ✅ |
@@ -81,7 +82,8 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | MVP | FLEX connection, one slice, FT8 decoding, manual QSO, Wavelog logging |
 | 1 | Multi-slice, FT4, auto-sequencing |
 | 2 | Multi-answer ✓, filters ✓, worked-before ✓, packages for all platforms ✓ |
-| Later | Contest modes, SuperFox |
+| 3 | Contest mode ✓ (WW Digi, ARRL Digi, RSGB FT4) |
+| Later | SuperFox, more contests |
 
 ## Tech stack
 
