@@ -25,6 +25,7 @@ type Config struct {
 	TX       TX      `json:"tx"`
 	Hunt     Hunt    `json:"hunt"`
 	Contest  Contest `json:"contest"`
+	Peers    Peers   `json:"peers"`
 	Alarms   Alarms  `json:"alarms"`
 	PSK      PSK     `json:"pskReporter"`
 	// UDPLog lists receivers for logged QSOs, one "host:port format" per
@@ -49,6 +50,20 @@ type Hunt struct {
 	// Prefer decides between candidates with the same reason: "snr"
 	// (strongest signal, default) or "distance" (farthest station).
 	Prefer string `json:"prefer,omitempty"`
+}
+
+// Peers connects several OctoDeck instances to a station group: QSOs are
+// shared at once (worked-before, contest dupes) and only one instance
+// transmits per band.
+type Peers struct {
+	Enabled bool   `json:"enabled"`
+	Group   string `json:"group"`             // group name, the same in all instances
+	Key     string `json:"key,omitempty"`     // shared secret
+	Port    int    `json:"port,omitempty"`    // UDP port, 0 = 52088
+	NoMcast bool   `json:"noMcast,omitempty"` // no LAN multicast, partners only
+	// Partners: instances reached by address (VPN, other networks), one
+	// "host" or "host:port" per line.
+	Partners string `json:"partners,omitempty"`
 }
 
 // Contest selects the running contest and holds the Cabrillo header.

@@ -481,6 +481,10 @@ func (s *Service) startTX(message string, freqHz float64, parity string) error {
 	if err != nil {
 		return err
 	}
+	// Station group: only one instance transmits per band.
+	if p, band, blocked := s.peerBandBlock(); blocked {
+		return errPeerBand(p, band)
+	}
 	message = strings.ToUpper(strings.TrimSpace(message))
 	tones, err := ftx.Encode(mode, message)
 	if err != nil {
@@ -660,6 +664,13 @@ func (s *Service) runTX(ctx context.Context, c *flex.Client, upd func(func(*TXSt
 	// of keying blind.
 	if err := s.checkRXAlive(); err != nil {
 		upd(func(st *TXState) { st.Error = err.Error() })
+		s.stopSeq()
+		return false, sent
+	}
+	// Another instance of the station group took this band first (e.g.
+	// both started at once, or the network between them came back).
+	if p, band, blocked := s.peerBandBlock(); blocked {
+		upd(func(st *TXState) { st.Error = errPeerBand(p, band).Error() })
 		s.stopSeq()
 		return false, sent
 	}
