@@ -112,3 +112,33 @@ func TestHeard(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+// The first three packets carry the templates (receiver template with the
+// decoding software), later ones not until an hour has passed.
+func TestTemplatesInFirstThreePackets(t *testing.T) {
+	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pc.Close()
+	r := New(pc.LocalAddr().String())
+	r.SetReceiver(Receiver{Call: "DA2E", Locator: "JO31", Software: "OctoDeck 0.4.0"})
+	tmpl := receiverTemplate(false)
+	now := time.Now()
+	buf := make([]byte, 4000)
+	for i, call := range []string{"K1ABC", "K2ABC", "K3ABC", "K4ABC"} {
+		r.Add(Spot{Call: call, FreqHz: 14075000, Mode: "FT8", Time: now})
+		r.Flush(now.Add(time.Duration(i) * 5 * time.Minute))
+		_ = pc.SetReadDeadline(time.Now().Add(2 * time.Second))
+		n, _, err := pc.ReadFrom(buf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Contains(buf[:n], []byte("OctoDeck 0.4.0")) {
+			t.Fatalf("packet %d without software", i+1)
+		}
+		if has := bytes.Contains(buf[:n], tmpl); has != (i < 3) {
+			t.Fatalf("packet %d: template %v", i+1, has)
+		}
+	}
+}
