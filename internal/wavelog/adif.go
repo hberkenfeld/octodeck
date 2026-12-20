@@ -25,6 +25,11 @@ type QSO struct {
 	MyGridsquare    string
 	TxPower         string
 	Comment         string
+	// Contest fields: CONTEST_ID and the exchange sent/received
+	// (STX_STRING / SRX_STRING), e.g. the grid in WW Digi.
+	ContestID string
+	STXString string
+	SRXString string
 }
 
 // adifMode maps an OctoDeck mode to ADIF MODE / SUBMODE.
@@ -115,6 +120,9 @@ func (q QSO) ADIF() string {
 	field(&sb, "my_gridsquare", q.MyGridsquare)
 	field(&sb, "tx_pwr", q.TxPower)
 	field(&sb, "comment", q.Comment)
+	field(&sb, "contest_id", q.ContestID)
+	field(&sb, "stx_string", q.STXString)
+	field(&sb, "srx_string", q.SRXString)
 	sb.WriteString("<eor>")
 	return sb.String()
 }

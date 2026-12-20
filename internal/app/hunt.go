@@ -30,11 +30,20 @@ const huntDecideDelay = 300 * time.Millisecond // wait for the other slices' dec
 
 // huntRank orders the reasons; lower is more important.
 var huntRank = map[string]int{
+	// Contest (only while a contest runs): new multiplier, then points.
+	huntContestMult: -2, huntContestPts: -1,
 	worked.NewDXCC: 0, worked.NewZone: 1, worked.NewDXCCYear: 2, worked.NewZoneYear: 3,
 	worked.NewDXCCBand: 4, worked.NewDXCCMode: 5, worked.AnyCQ: 9,
 }
 
+// Hunt reasons while a contest runs (they replace the DXCC reasons).
+const (
+	huntContestMult = "contestMult"
+	huntContestPts  = "contestPts"
+)
+
 type huntCand struct {
+	pts    int // contest points
 	d      decoder.Decode
 	reason string
 	rank   int
@@ -125,6 +134,7 @@ func (s *Service) emitHunt(st HuntState) {
 func (s *Service) huntOnDecodes(res []decoder.Decode, slot time.Time) {
 	myCont := s.myContinent() // before h.mu: it takes s.mu
 	myLat, myLon, myOK := qso.GridLatLon(s.GetConfig().Station.Grid)
+	inContest := s.contestActive()
 	h := &s.hunt
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -135,6 +145,20 @@ func (s *Service) huntOnDecodes(res []decoder.Decode, slot time.Time) {
 		h.slot, h.cands = slot, nil
 	}
 	for _, d := range res {
+		if inContest {
+			// Contest: every station that is no dupe on this band counts;
+			// new multipliers first, then the most points.
+			if d.Dupe || d.Pts == 0 || d.NotForMe || !huntable(d) {
+				continue // NotForMe: markContest clears it for "CQ TEST"/"CQ WW"
+			}
+			p, _ := qso.Parse(d.Message)
+			c := huntCand{d: d, reason: huntContestPts, rank: huntRank[huntContestPts], pts: d.Pts, distKm: s.huntDistance(p, myLat, myLon, myOK)}
+			if d.Mult {
+				c.reason, c.rank = huntContestMult, huntRank[huntContestMult]
+			}
+			h.cands = append(h.cands, c)
+			continue
+		}
 		if d.Worked || !huntable(d) {
 			continue
 		}
@@ -332,6 +356,9 @@ func sortHuntCands(cands []huntCand, prefer string) {
 		a, b := cands[i], cands[j]
 		if a.rank != b.rank {
 			return a.rank < b.rank
+		}
+		if a.pts != b.pts {
+			return a.pts > b.pts
 		}
 		if byDist && a.distKm != b.distKm {
 			return a.distKm > b.distKm
