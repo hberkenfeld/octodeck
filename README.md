@@ -6,12 +6,12 @@
 
 📖 **User manual:** [Deutsch](docs/MANUAL.de.md) · [English](docs/MANUAL.en.md)
 
-> ⚠️ **Status:** Beta (0.2) – in use on air at DA2E, expect rough edges. Feedback only as [GitHub issues](https://github.com/hberkenfeld/octodeck/issues).
+> ⚠️ **Status:** Beta (0.4) – in use on air at DA2E, expect rough edges. Feedback only as [GitHub issues](https://github.com/hberkenfeld/octodeck/issues).
 
 ---
 
 
-**Code signing policy:** [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) (Free code signing provided by SignPath.io, certificate by SignPath Foundation) · **Privacy:** [PRIVACY.md](PRIVACY.md)
+**Code signing policy:** [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) (packages not signed yet) · **Privacy:** [PRIVACY.md](PRIVACY.md)
 
 ## Why OctoDeck?
 
@@ -25,8 +25,8 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | Audio via network streams (VITA-49), no DAX driver | ✅ RX |
 | Multi-slice decoding (up to 8 slices on a FLEX-6700) | ✅ |
 | Standalone: without SmartSDR/Maestro OctoDeck registers as the radio's GUI client, reopens its last slices and decodes them (SmartSDR v3+; first time: 20 m FT8). Goes standalone when SmartSDR is closed | ✅ first version |
-| Tuner Genius XL (via the radio): Operate/Standby, Bypass, Autotune, state, LED bars for power and SWR, relay settings; shown only when present | ✅ first version, untested with a real TGXL |
-| Power Genius XL (via the radio): Operate/Standby, state, LED bars for output power and SWR, drive, temperature, current; shown only when present | ✅ first version, untested with a real PGXL |
+| Tuner Genius XL (via the radio): Operate/Standby, Bypass, Autotune, state, LED bars for power and SWR, relay settings; shown only when present | ✅ tested by users with a TGXL |
+| Power Genius XL (via the radio): Operate/Standby, state, LED bars for output power and SWR, drive, temperature, current; shown only when present | ✅ tested by users with a PGXL |
 | Radio controls for FT8/FT4: TX slice (menu or click on the slice letter), TX power, tune power, Tune (auto-off), ATU, RX/TX antenna, AGC, preamp; LED bar meters (power, SWR, ALC) and PA temperature, TX interlock state; SWR stop | ✅ first version |
 | Open and close slices from OctoDeck (`+ Slice`: band + FT8/FT4, DIGU, own panadapter so each slice can use its own RX antenna, decoding starts at once; ✕ closes) | ✅ |
 | Special event / club calls: separate operator call, logged as ADIF `OPERATOR` next to `STATION_CALLSIGN` (Wavelog, own log, UDP) | ✅ |
@@ -188,7 +188,7 @@ Download the package for your system from the
 - compare its SHA-256 with `SHA256SUMS.txt` on the release page (Windows: `Get-FileHash <file>`), or
 - check the build provenance: `gh attestation verify <file> --repo hberkenfeld/octodeck`.
 
-**Code signing.** Windows releases are to be signed through the SignPath Foundation (application submitted): Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Details: [Code signing policy](CODE_SIGNING_POLICY.md).
+**Code signing.** The packages are not code-signed yet; the SignPath Foundation did not accept the application for now. Check downloads with the SHA-256 sums and the build provenance in each release. Details: [Code signing policy](CODE_SIGNING_POLICY.md).
 
 Settings, the local ADIF log and the decode logs are kept in the user
 config directory (Windows `%AppData%\octodeck`, macOS

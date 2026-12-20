@@ -215,7 +215,7 @@ jobs:
           > **Beta.** OctoDeck 0.x is being tested. Please report bugs and ideas only as GitHub issues: https://github.com/$GITHUB_REPOSITORY/issues
           > *OctoDeck 0.x ist in der Erprobung. Rückmeldungen bitte ausschließlich als Issue.*
 
-          **Windows:** installer (\`…-setup.exe\`) or portable ZIP (\`…-portable.zip\`, unpack and start \`octodeck.exe\`). **Linux:** AppImage.
+          **Windows:** installer (\`…-setup.exe\`) or portable ZIP (\`…-portable.zip\`, unpack and start \`octodeck.exe\`). **Linux:** AppImage. **macOS** (only some releases): universal \`.dmg\`, unsigned – first start via right-click → Open.
 
           The files are not code-signed yet, so some virus scanners may report them (false positive). Check that a file is genuine:
 
@@ -227,7 +227,7 @@ jobs:
 
           Build provenance: \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`
 
-          **Code signing:** Windows releases are to be signed through the SignPath Foundation (application submitted). Free code signing provided by SignPath.io, certificate by SignPath Foundation.
+          **Code signing:** the packages are not code-signed yet.
 
           Code signing policy: https://github.com/$GITHUB_REPOSITORY/blob/main/CODE_SIGNING_POLICY.md · Privacy: https://github.com/$GITHUB_REPOSITORY/blob/main/PRIVACY.md
           EOF
