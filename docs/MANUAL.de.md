@@ -345,7 +345,7 @@ PSK Reporter bittet, höchstens alle 5 Minuten abzufragen. Dazwischen zeigt Octo
 
 ### DXCC-Karte
 
-Der Menüpunkt **DXCC** zeigt eine Weltkarte mit allen DXCC-Gebieten:
+Der Menüpunkt **DXCC** zeigt eine Weltkarte mit allen DXCC-Gebieten oder, umschaltbar unter **Karte**, mit den 40 **CQ-Zonen** (z. B. für den DX Marathon, bei dem DXCC und Zonen je Kalenderjahr zählen: Jahr wählen, Band „Alle“):
 - **Ursprungsfarbe:** noch nicht gearbeitet.
 - **Hellgrün:** gearbeitet, aber nicht bestätigt.
 - **Kräftig grün:** bestätigt (LoTW oder Papier-QSL).
@@ -353,9 +353,15 @@ Der Menüpunkt **DXCC** zeigt eine Weltkarte mit allen DXCC-Gebieten:
 - **Tooltip:** Rufzeichenpräfix, Name und die Bänder, auf denen das Gebiet gearbeitet und bestätigt ist (für den gewählten Mode und das Jahr).
 - **Grundlage:** dein OctoDeck-Log, importierte Logs und Wavelog. Jedes neue QSO und jede Wavelog-Synchronisation ändert die Karte sofort.
 - **Gebiete, die keine eigenen Länder sind** (Alaska, Hawaii, Kanaren, Korsika, Sardinien, die Landesteile des Vereinigten Königreichs, europäisches und asiatisches Russland usw.), haben eigene Flächen. Kleine Inseln und Gebiete sind als Punkt an ihrer Position eingezeichnet.
+- **CQ-Zonen:** halbtransparent über Land und Meer, mit Grenzen und Zonennummer. Die Zone eines QSOs kommt aus dem Log (CQZ) oder aus der Länderdatei.
+- **Greyline:** blendet Tag und Nacht, die Greyline und den Sonnenstand live ein (jede Minute neu).
+- **DXpeditionen:** Heute aktive DXpeditionen (aus der DXpeditionsliste) werden rot markiert, wenn ihr Gebiet bzw. ihre Zone für die gewählten Filter fehlt: rote Fläche = noch nicht gearbeitet, roter Rand = gearbeitet, aber nicht bestätigt. Der Tooltip nennt Rufzeichen und Enddatum.
+- Die Auswahl von Karte, Greyline und DXpeditionen bleibt erhalten.
 - Zoomen und Verschieben wie bei der PSK-Reporter-Karte. Die Karte funktioniert ohne Internet.
 
 ![DXCC-Karte](img/de-dxcc.png)
+
+![CQ-Zonen mit Greyline](img/de-dxcc-zones.png)
 
 ## 12. Zeit und DT-Korrektur
 

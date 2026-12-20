@@ -370,7 +370,7 @@ PSK Reporter asks programs to query at most once every 5 minutes. Between querie
 
 ### DXCC map
 
-The **DXCC** menu shows a world map of all DXCC entities:
+The **DXCC** menu shows a world map of all DXCC entities or, switched under **Map**, of the 40 **CQ zones** (e.g. for the DX Marathon, where entities and zones count per calendar year: choose the year, band "All"):
 - **Original colour:** not worked yet.
 - **Light green:** worked, not confirmed.
 - **Strong green:** confirmed (LoTW or paper QSL).
@@ -378,6 +378,10 @@ The **DXCC** menu shows a world map of all DXCC entities:
 - **Tooltip:** prefix, name and the bands on which the entity is worked and confirmed (for the chosen mode and year).
 - **Based on** your OctoDeck log, imported logs and Wavelog. Each new QSO and each Wavelog sync changes the map at once.
 - **Entities that are not countries of their own** (Alaska, Hawaii, Canary Islands, Corsica, Sardinia, the parts of the United Kingdom, European and Asiatic Russia etc.) have areas of their own. Small islands and entities are drawn as a dot at their position.
+- **CQ zones:** translucent over land and sea, with borders and zone numbers. A QSO's zone comes from the log (CQZ) or from the country file.
+- **Greyline:** shows day and night, the greyline and the sun position live (redrawn every minute).
+- **DXpeditions:** today's DXpeditions (from the DXpedition list) are marked red where their entity or zone is missing for the chosen filters: red area = not worked yet, red outline = worked but not confirmed. The tooltip gives the call and end date.
+- The choice of map, greyline and DXpeditions is kept.
 - Zoom and move as on the PSK Reporter map. The map works without internet.
 
 ![DXCC map](img/en-dxcc.png)

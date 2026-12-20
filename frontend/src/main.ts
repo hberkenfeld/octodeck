@@ -2630,30 +2630,51 @@ document.addEventListener("keydown", (e) => {
 });
 $("btn-log-clear").addEventListener("click", () => (elLog.textContent = ""));
 
-// ---- DXCC map: worked and confirmed entities ----
+// ---- DXCC map: worked and confirmed entities and CQ zones ----
 type DXCCEntity = { p: string; n: string; c: string; lat: number; lon: number };
-type DXCCMark = { e: string; b: string; m: string; y: number; q?: boolean };
+type DXCCMark = { e: string; b: string; m: string; y: number; z?: number; q?: boolean };
+type DXCCDXped = { call: string; e: string; z: number; to: string };
+type CQZone = { n: string; lat: number; lon: number; r: number[][] };
 const dxccMap = new WorldMap($<HTMLCanvasElement>("dxcc-map"), { night: false, sun: false, cities: false });
+const selDXCCKind = $<HTMLSelectElement>("dxcc-kind");
 const selDXCCBand = $<HTMLSelectElement>("dxcc-band");
 const selDXCCMode = $<HTMLSelectElement>("dxcc-mode");
 const selDXCCYear = $<HTMLSelectElement>("dxcc-year");
+const chkDXCCGrey = $<HTMLInputElement>("dxcc-greyline");
+const chkDXCCDXped = $<HTMLInputElement>("dxcc-dxped");
 let dxccEntities: DXCCEntity[] = [];
 let dxccAreas: Record<string, number[][]> | null = null;
+let cqZones: Record<string, CQZone> | null = null;
 let dxccMarks: DXCCMark[] = [];
+let dxccDXpeds: DXCCDXped[] = [];
 let dxccDirty = true;
 const DXCC_WORKED = "#9ad8a0";
 const DXCC_CONFIRMED = "#2e9e48";
+// Zones cover land and sea: translucent, so the map stays readable.
+const ZONE_WORKED = "rgba(154, 216, 160, 0.45)";
+const ZONE_CONFIRMED = "rgba(46, 158, 72, 0.6)";
+const ZONE_LINE = "rgba(255, 255, 255, 0.45)";
+
+// Remembered choices (per browser profile of the window).
+try {
+  selDXCCKind.value = localStorage.getItem("octodeck.dxcc.kind") || "dxcc";
+  chkDXCCGrey.checked = localStorage.getItem("octodeck.dxcc.greyline") === "1";
+  chkDXCCDXped.checked = localStorage.getItem("octodeck.dxcc.dxped") !== "0";
+} catch { /* no storage */ }
+dxccMap.setOptions({ night: chkDXCCGrey.checked, sun: chkDXCCGrey.checked });
 
 // Loads the outlines once and the marks when they changed, then paints.
 async function refreshDXCC() {
   try {
     if (!dxccAreas) dxccAreas = (await import("./dxcc-areas.json")).default as unknown as Record<string, number[][]>;
+    if (!cqZones) cqZones = (await import("./cq-zones.json")).default as unknown as Record<string, CQZone>;
     if (!dxccEntities.length) dxccEntities = ((await Service.DXCCEntities()) ?? []) as DXCCEntity[];
     if (dxccDirty) {
       dxccMarks = ((await Service.DXCCMap()) ?? []) as DXCCMark[];
       dxccDirty = false;
       fillDXCCFilters();
     }
+    dxccDXpeds = ((await Service.DXCCDXpeds()) ?? []) as DXCCDXped[];
   } catch (err) {
     appendLog(`${t("error")} (DXCC): ${err}`);
   }
@@ -2683,44 +2704,84 @@ function dxccModeMatch(m: string, want: string): boolean {
 }
 
 function paintDXCC() {
-  if (!dxccAreas) return;
+  if (!dxccAreas || !cqZones) return;
+  const zones = selDXCCKind.value === "zones";
   const band = selDXCCBand.value, mode = selDXCCMode.value, year = Number(selDXCCYear.value) || 0;
-  // Per entity: status for the band filter (0/1/2) and the bands for the tip.
+  // Per entity or zone: status for the band filter (0/1/2) and the bands
+  // worked/confirmed (all bands) for the tooltip.
   const st = new Map<string, number>();
   const wb = new Map<string, Set<string>>(), cb = new Map<string, Set<string>>();
   for (const k of dxccMarks) {
     if (!dxccModeMatch(k.m, mode) || (year && k.y !== year)) continue;
+    const key = zones ? (k.z ? String(k.z) : "") : k.e;
+    if (!key) continue;
     const add = (mp: Map<string, Set<string>>) => {
-      if (!mp.has(k.e)) mp.set(k.e, new Set());
-      if (k.b) mp.get(k.e)!.add(k.b);
+      if (!mp.has(key)) mp.set(key, new Set());
+      if (k.b) mp.get(key)!.add(k.b);
     };
     add(wb);
     if (k.q) add(cb);
     if (band && k.b !== band) continue;
-    st.set(k.e, Math.max(st.get(k.e) ?? 0, k.q ? 2 : 1));
+    st.set(key, Math.max(st.get(key) ?? 0, k.q ? 2 : 1));
+  }
+  const peds = new Map<string, DXCCDXped[]>();
+  if (chkDXCCDXped.checked) {
+    for (const d of dxccDXpeds) {
+      const key = zones ? (d.z ? String(d.z) : "") : d.e;
+      if (!key) continue;
+      if (!peds.has(key)) peds.set(key, []);
+      peds.get(key)!.push(d);
+    }
   }
   const order = bandPlan.map((b) => b.band.toLowerCase());
   const sortBands = (s?: Set<string>) =>
     Array.from(s ?? []).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)).join(" ");
   let w = 0, c = 0;
-  const areas: MapArea[] = dxccEntities.map((e) => {
-    const s = st.get(e.p) ?? 0;
+  const item = (key: string, title: string, rings: number[][], lat: number, lon: number, zone: boolean): MapArea => {
+    const s = st.get(key) ?? 0;
     if (s >= 1) w++;
     if (s === 2) c++;
-    const lines = [`${e.p} – ${e.n}`];
-    if (wb.has(e.p)) {
-      lines.push(`${t("dxcc.tipWorked")}: ${sortBands(wb.get(e.p))}`);
-      if (cb.has(e.p)) lines.push(`${t("dxcc.tipConfirmed")}: ${sortBands(cb.get(e.p))}`);
+    const lines = [title];
+    if (wb.has(key)) {
+      lines.push(`${t("dxcc.tipWorked")}: ${sortBands(wb.get(key))}`);
+      if (cb.has(key)) lines.push(`${t("dxcc.tipConfirmed")}: ${sortBands(cb.get(key))}`);
     } else lines.push(t("dxcc.tipNone"));
-    return {
-      key: e.p, label: lines.join("\n"), rings: dxccAreas![e.p] ?? [], lat: e.lat, lon: e.lon,
-      fill: s === 2 ? DXCC_CONFIRMED : s === 1 ? DXCC_WORKED : null,
-    };
-  });
+    const ped = peds.get(key);
+    for (const d of ped ?? []) lines.push(`${t("dxcc.dxpedTip")}: ${d.call} (${t("dxcc.until")} ${d.to})`);
+    const mark = ped && s < 2 ? (s === 0 ? "fill" : "ring") : undefined;
+    const fill = zone
+      ? s === 2 ? ZONE_CONFIRMED : s === 1 ? ZONE_WORKED : null
+      : s === 2 ? DXCC_CONFIRMED : s === 1 ? DXCC_WORKED : null;
+    return { key, label: lines.join("\n"), rings, lat, lon, fill, mark, stroke: zone ? ZONE_LINE : undefined, tag: zone ? key : undefined };
+  };
+  let areas: MapArea[];
+  let n: number;
+  if (zones) {
+    areas = Object.entries(cqZones).map(([z, d]) => item(z, `${t("dxcc.zone")} ${z} – ${d.n}`, d.r, d.lat, d.lon, true));
+    n = areas.length;
+  } else {
+    areas = dxccEntities.map((e) => item(e.p, `${e.p} – ${e.n}`, dxccAreas![e.p] ?? [], e.lat, e.lon, false));
+    n = dxccEntities.length;
+  }
   dxccMap.setAreas(areas);
-  $("dxcc-count").textContent = t("dxcc.count").replace("{w}", String(w)).replace("{c}", String(c)).replace("{n}", String(dxccEntities.length));
+  $("dxcc-count").textContent = t("dxcc.count").replace("{w}", String(w)).replace("{c}", String(c)).replace("{n}", String(n));
 }
-for (const sel of [selDXCCBand, selDXCCMode, selDXCCYear]) sel.addEventListener("change", paintDXCC);
+for (const sel of [selDXCCKind, selDXCCBand, selDXCCMode, selDXCCYear]) sel.addEventListener("change", paintDXCC);
+selDXCCKind.addEventListener("change", () => {
+  try { localStorage.setItem("octodeck.dxcc.kind", selDXCCKind.value); } catch { /* no storage */ }
+});
+chkDXCCDXped.addEventListener("change", () => {
+  try { localStorage.setItem("octodeck.dxcc.dxped", chkDXCCDXped.checked ? "1" : "0"); } catch { /* no storage */ }
+  paintDXCC();
+});
+chkDXCCGrey.addEventListener("change", () => {
+  try { localStorage.setItem("octodeck.dxcc.greyline", chkDXCCGrey.checked ? "1" : "0"); } catch { /* no storage */ }
+  dxccMap.setOptions({ night: chkDXCCGrey.checked, sun: chkDXCCGrey.checked });
+});
+// Greyline live: redraw once a minute while it is shown.
+window.setInterval(() => {
+  if (currentView === "dxcc" && chkDXCCGrey.checked) dxccMap.setOptions({});
+}, 60_000);
 // Live: each change of the worked-before data (new QSO, sync, import).
 let dxccTimer = 0;
 Events.On("worked:state", () => {

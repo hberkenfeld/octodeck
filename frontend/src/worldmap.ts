@@ -9,7 +9,15 @@ export type MapPoint = { lat: number; lon: number; label: string; snr?: number; 
 // A filled area (e.g. a DXCC entity): rings as flat [lon, lat, …] lists.
 // Areas without rings, or too small to see, are drawn as a dot at lat/lon.
 // fill null = not filled (land colour).
-export type MapArea = { key: string; label: string; rings: number[][]; lat: number; lon: number; fill: string | null };
+// stroke draws the outline (e.g. CQ zones), mark adds a red overlay (fill)
+// or a red outline (ring), tag is a text at lat/lon (e.g. the zone number).
+export type MapArea = {
+  key: string; label: string; rings: number[][]; lat: number; lon: number; fill: string | null;
+  stroke?: string; mark?: "fill" | "ring"; tag?: string;
+};
+
+const MARK_RED = "rgba(230, 45, 45, 0.72)";
+const MARK_RED_LINE = "#ff3b3b";
 
 export type MapOptions = { night?: boolean; sun?: boolean; cities?: boolean };
 
@@ -199,7 +207,7 @@ export class WorldMap {
     const old = new Map(this.areas.map((a) => [a.key, a]));
     this.areas = areas.map((a) => {
       const o = old.get(a.key);
-      if (o && o.rings === a.rings) return { ...o, fill: a.fill, label: a.label };
+      if (o && o.rings === a.rings) return { ...o, fill: a.fill, label: a.label, stroke: a.stroke, mark: a.mark, tag: a.tag };
       let minX = 999, maxX = -999, minY = 999, maxY = -999;
       for (const r of a.rings) {
         for (let i = 0; i < r.length; i += 2) {
@@ -210,6 +218,12 @@ export class WorldMap {
       const small = !a.rings.length || (maxX - minX < DOT_BELOW && maxY - minY < DOT_BELOW);
       return { ...a, path: a.rings.length ? degPath(a.rings, true) : null, dot: small };
     });
+    this.schedule();
+  }
+
+  // Changes options (e.g. day/night shading) and redraws.
+  setOptions(o: MapOptions) {
+    this.opts = { ...this.opts, ...o };
     this.schedule();
   }
 
@@ -295,13 +309,21 @@ export class WorldMap {
     g.fillStyle = cv("--map-land");
     g.fill(landPath, "evenodd");
 
-    // Filled areas on the land.
+    // Filled areas, red marks and outlines.
+    const areaPaths = new Map<string, Path2D>();
+    const areaPath = (a: PreparedArea) => {
+      let p = areaPaths.get(a.key);
+      if (!p) {
+        p = new Path2D();
+        p.addPath(a.path!, m);
+        areaPaths.set(a.key, p);
+      }
+      return p;
+    };
     for (const a of this.areas) {
       if (!a.path || !a.fill) continue;
-      const p = new Path2D();
-      p.addPath(a.path, m);
       g.fillStyle = a.fill;
-      g.fill(p, "evenodd");
+      g.fill(areaPath(a), "evenodd");
     }
 
     // Grid, finer when zoomed in.
@@ -331,16 +353,53 @@ export class WorldMap {
     g.lineWidth = this.zoom >= 4 ? 1 : 0.7;
     g.stroke(landPath);
 
+    // Red marks above the night shading.
+    for (const a of this.areas) {
+      if (!a.path || a.mark !== "fill") continue;
+      g.fillStyle = MARK_RED;
+      g.fill(areaPath(a), "evenodd");
+    }
+    for (const a of this.areas) {
+      if (!a.path || (!a.stroke && a.mark !== "ring")) continue;
+      if (a.stroke) {
+        g.strokeStyle = a.stroke;
+        g.lineWidth = 1;
+        g.stroke(areaPath(a));
+      }
+      if (a.mark === "ring") {
+        g.strokeStyle = MARK_RED_LINE;
+        g.lineWidth = 2;
+        g.stroke(areaPath(a));
+      }
+    }
+
     // Dots for small areas and areas without outline.
     for (const a of this.areas) {
       if (!a.dot) continue;
       const [x, y] = this.xy(a.lat, a.lon, w, h);
-      if (x < -6 || y < -6 || x > w + 6 || y > h + 6) continue;
-      g.fillStyle = a.fill ?? cv("--map-land");
-      g.strokeStyle = cv("--map-coast");
-      g.lineWidth = 1;
-      g.beginPath(); g.arc(x, y, this.zoom >= 4 ? 5 : 3.5, 0, 2 * Math.PI); g.fill(); g.stroke();
+      if (x < -8 || y < -8 || x > w + 8 || y > h + 8) continue;
+      const r = (this.zoom >= 4 ? 5 : 3.5) + (a.mark ? 1.5 : 0);
+      g.fillStyle = a.mark === "fill" ? MARK_RED_LINE : a.fill ?? cv("--map-land");
+      g.strokeStyle = a.mark ? MARK_RED_LINE : cv("--map-coast");
+      g.lineWidth = a.mark === "ring" ? 2 : 1;
+      g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); g.stroke();
     }
+
+    // Tags (e.g. zone numbers).
+    g.font = `${this.zoom >= 3 ? 14 : 12}px system-ui, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    for (const a of this.areas) {
+      if (!a.tag) continue;
+      const [x, y] = this.xy(a.lat, a.lon, w, h);
+      if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
+      g.lineWidth = 3;
+      g.strokeStyle = cv("--map-ocean");
+      g.strokeText(a.tag, x, y);
+      g.fillStyle = light ? "#10202f" : "#ffffff";
+      g.fillText(a.tag, x, y);
+    }
+    g.textAlign = "start";
 
     if (this.opts.cities) this.drawCities(g, w, h, v, md, cv);
     if (this.opts.sun) this.drawSun(g, w, h);

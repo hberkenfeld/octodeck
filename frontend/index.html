@@ -491,6 +491,12 @@
   <section>
     <h2 data-i18n="dxcc.title"></h2>
     <div class="logbook-bar">
+      <label><span data-i18n="dxcc.kind"></span>
+        <select id="dxcc-kind">
+          <option value="dxcc" data-i18n="dxcc.kindDxcc"></option>
+          <option value="zones" data-i18n="dxcc.kindZones"></option>
+        </select>
+      </label>
       <label><span data-i18n="psk.band"></span>
         <select id="dxcc-band"><option value="" data-i18n="psk.allBands"></option></select>
       </label>
@@ -505,11 +511,16 @@
       <label><span data-i18n="dxcc.year"></span>
         <select id="dxcc-year"><option value="" data-i18n="dxcc.allYears"></option></select>
       </label>
+    </div>
+    <div class="dxcc-bar2">
       <span class="dxcc-legend">
         <span class="lg"><i class="sw none"></i><span data-i18n="dxcc.notWorked"></span></span>
         <span class="lg"><i class="sw worked"></i><span data-i18n="dxcc.worked"></span></span>
         <span class="lg"><i class="sw confirmed"></i><span data-i18n="dxcc.confirmed"></span></span>
+        <span class="lg"><i class="sw dxped"></i><span data-i18n="dxcc.dxpedLegend"></span></span>
       </span>
+      <label class="check" data-i18n-title="tip.dxccGreyline"><input id="dxcc-greyline" type="checkbox"/><span data-i18n="dxcc.greyline"></span></label>
+      <label class="check" data-i18n-title="tip.dxccDxped"><input id="dxcc-dxped" type="checkbox" checked/><span data-i18n="dxcc.dxped"></span></label>
       <span id="dxcc-count" class="hint mono"></span>
     </div>
     <div class="psk-map-wrap">
