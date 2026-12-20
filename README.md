@@ -2,9 +2,9 @@
 
 # OctoDeck
 
-**FT8/FT4 for FlexRadio 6000/8000/Aurora – runs with or without SmartSDR: multi-slice decoding, radio control (slices, antennas, power, Tune/ATU, LED meters), Power Genius XL, direct Wavelog logging. No DAX, no virtual audio cables. Windows & Linux.**
+**FT8/FT4 for FlexRadio 6000/8000/Aurora – runs with or without SmartSDR: multi-slice decoding, radio control (slices, antennas, power, Tune/ATU, LED meters), Power Genius XL, direct Wavelog logging. No DAX, no virtual audio cables. Windows, Linux & macOS.**
 
-📖 **User manual:** [Deutsch](docs/MANUAL.de.md) · [English](docs/MANUAL.en.md)
+🌐 **Project page:** https://hberkenfeld.github.io/octodeck/ · 📖 **User manual:** [Deutsch](docs/MANUAL.de.md) · [English](docs/MANUAL.en.md)
 
 > ⚠️ **Status:** Beta (0.4) – in use on air at DA2E, expect rough edges. Feedback only as [GitHub issues](https://github.com/hberkenfeld/octodeck/issues).
 
