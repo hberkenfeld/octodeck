@@ -39,6 +39,7 @@
         <button data-open-sec="safety" data-i18n="set.safety"></button>
         <button data-open-sec="alarms" data-i18n="set.alarms"></button>
         <button data-open-sec="blocklist" data-i18n="set.blocklist"></button>
+        <button data-open-sec="peers" data-i18n="set.peers"></button>
         <button data-open-sec="display" data-i18n="set.display"></button>
         <button id="menu-profiles" data-i18n="prof.title"></button>
         <button id="menu-wizard" data-i18n="wiz.title"></button>
@@ -68,6 +69,7 @@
   <span id="dtcorr" class="chip slot-off" data-i18n-title="tip.dtcorr"></span>
   <span id="worked" class="chip off"></span>
   <button id="contest-chip" class="chip contest-chip slot-off" data-i18n-title="tip.contestChip"></button>
+  <button id="peer-chip" class="chip peer-chip slot-off" data-i18n-title="tip.peerChip"></button>
   <span class="statusbar-spacer"></span>
   <button id="btn-update" class="chip update slot-off"></button>
 </footer>
@@ -371,6 +373,7 @@
       <button type="button" data-sec="safety" data-i18n="set.safety"></button>
       <button type="button" data-sec="alarms" data-i18n="set.alarms"></button>
       <button type="button" data-sec="blocklist" data-i18n="set.blocklist"></button>
+      <button type="button" data-sec="peers" data-i18n="set.peers"></button>
       <button type="button" data-sec="display" data-i18n="set.display"></button>
     </nav>
     <div class="set-body">
@@ -466,6 +469,24 @@
       <label data-i18n-title="tip.maxSWR"><span data-i18n="settings.maxSWR"></span><input name="maxSWR" type="number" min="0" max="10" step="0.1"/></label>
       <label data-i18n-title="tip.tuneSec"><span data-i18n="settings.tuneSec"></span><input name="tuneSec" type="number" min="0" max="120" step="1"/></label>
       <p class="hint" data-i18n="set.safetyHint"></p>
+    </section>
+    <section class="set-sec" data-sec="peers">
+      <h3 data-i18n="set.peers"></h3>
+      <p class="hint" data-i18n="peers.hint"></p>
+      <label class="check"><input name="peersEnabled" type="checkbox"/><span data-i18n="peers.enabled"></span></label>
+      <label data-i18n-title="tip.peersGroup"><span data-i18n="peers.group"></span><input name="peersGroup" maxlength="40" autocomplete="off" spellcheck="false"/></label>
+      <label data-i18n-title="tip.peersKey"><span data-i18n="peers.key"></span><input name="peersKey" type="password" autocomplete="off"/></label>
+      <label data-i18n-title="tip.peersPort"><span data-i18n="peers.port"></span><input name="peersPort" type="number" min="1024" max="65535" step="1" placeholder="52088"/></label>
+      <label class="check" data-i18n-title="tip.peersNoMcast"><input name="peersNoMcast" type="checkbox"/><span data-i18n="peers.noMcast"></span></label>
+      <label data-i18n-title="tip.peersPartners"><span data-i18n="peers.partners"></span>
+        <textarea name="peersPartners" rows="2" placeholder="192.168.1.20&#10;shack-pc:52088" autocomplete="off" spellcheck="false"></textarea>
+      </label>
+      <p class="hint"><span data-i18n="peers.me"></span> <span id="peer-me" class="mono"></span></p>
+      <table class="prof-table peer-table">
+        <thead><tr><th data-i18n="peers.instance"></th><th data-i18n="prof.call"></th><th data-i18n="peers.txBand"></th><th data-i18n="peers.working"></th><th data-i18n="peers.addr"></th></tr></thead>
+        <tbody id="peer-list"></tbody>
+      </table>
+      <p id="peer-msg" class="msg reserve"></p>
     </section>
     <section class="set-sec" data-sec="alarms">
       <h3 data-i18n="set.alarms"></h3>

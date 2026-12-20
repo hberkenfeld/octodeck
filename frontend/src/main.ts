@@ -1989,6 +1989,13 @@ async function openSettings(sec = "station") {
   f.fakeSplit.checked = !!c.tx.fakeSplit;
   f.specialMessages.checked = c.tx.specialMessages ?? true;
   f.blockList.value = (c.blockList ?? []).join("\n");
+  f.peersEnabled.checked = !!c.peers?.enabled;
+  f.peersGroup.value = c.peers?.group ?? "";
+  f.peersKey.value = c.peers?.key ?? "";
+  f.peersPort.value = c.peers?.port ? String(c.peers.port) : "";
+  f.peersNoMcast.checked = !!c.peers?.noMcast;
+  f.peersPartners.value = c.peers?.partners ?? "";
+  Service.PeerState().then((p: any) => showPeers(p as PeerState)).catch(() => {});
   f.pskEnabled.checked = !!c.pskReporter?.enabled;
   f.pskAntenna.value = c.pskReporter?.antenna ?? "";
   f.pskDXpedSpots.checked = !!c.pskReporter?.dxpedSpots;
@@ -2014,6 +2021,11 @@ function readForm() {
       volume: Number(f.alVolume.value), repeatMin: Math.max(0, parseInt(f.alRepeat.value, 10) || 0),
     },
     pskReporter: { enabled: f.pskEnabled.checked, antenna: f.pskAntenna.value.trim(), dxpedSpots: f.pskDXpedSpots.checked, live: f.pskLive.checked },
+    peers: {
+      enabled: f.peersEnabled.checked, group: f.peersGroup.value.trim(), key: f.peersKey.value,
+      port: Math.max(0, parseInt(f.peersPort.value, 10) || 0), noMcast: f.peersNoMcast.checked,
+      partners: f.peersPartners.value.trim(),
+    },
     blockList: f.blockList.value.split(/[\s,;]+/).map((x: string) => x.trim().toUpperCase()).filter(Boolean),
     station: { ...c.station, callsign: f.callsign.value.trim().toUpperCase(), operator: f.operator.value.trim().toUpperCase(), grid: f.grid.value.trim(), continent: f.continent.value },
     radio: {
@@ -2336,7 +2348,13 @@ function qsoText(st: TXState): string {
   return ` · ${t(key)}${st.dxCall ? " " + st.dxCall : ""}${second}`;
 }
 
+// Band lock of the station group: shown in the TX status chip while
+// nothing is sent (no extra element, nothing shifts).
+let peerBlockText = "";
+let lastTX: TXState | null = null;
+
 function showTX(st: TXState) {
+  lastTX = st;
   showQueue(st.queue ?? []);
   if (st.qsoState && st.qsoState !== "idle" && st.message) inTXMsg.value = st.message;
   txEnabled = st.enabled;
@@ -2351,6 +2369,9 @@ function showTX(st: TXState) {
   if (st.error === "watchdog" || st.error === "rx audio lost") {
     elTXStatus.textContent = t(st.error === "watchdog" ? "tx.watchdog" : "tx.rxLost");
     elTXStatus.classList.add("warn");
+  } else if (st.error && peerBlockText && st.error.includes("per band")) {
+    elTXStatus.textContent = `⛔ ${peerBlockText}`;
+    elTXStatus.classList.add("warn");
   } else if (st.error) {
     elTXStatus.textContent = `${t("error")}: ${st.error}`;
     elTXStatus.classList.add("warn");
@@ -2361,6 +2382,9 @@ function showTX(st: TXState) {
     const hhmmss = new Date(st.slot).toISOString().substring(11, 19).replace(/:/g, "");
     elTXStatus.textContent = `${t("tx.pending")} ${hhmmss} · ${st.message}${qsoText(st)}`;
     elTXStatus.classList.add("on");
+  } else if (st.enabled && peerBlockText) {
+    elTXStatus.textContent = `⛔ ${peerBlockText}`;
+    elTXStatus.classList.add("warn");
   } else {
     elTXStatus.textContent = st.enabled ? `${t("tx.ready")} · Slice ${st.slice}${st.txAnt ? " · " + st.txAnt : ""}` : t("tx.off");
     if (st.enabled) elTXStatus.classList.add("on");
@@ -3419,3 +3443,60 @@ Events.On("contest:state", (ev) => showContest(ev.data as ContestView));
     showContest((await Service.ContestState()) as ContestView);
   } catch { /* older backend */ }
 })();
+
+
+// ---- Station group ------------------------------------------------------
+
+type PeerInfo = { label: string; call: string; op?: string; txBand?: string; working?: string; addr: string; ageS: number };
+type PeerState = { enabled: boolean; running: boolean; multicast: boolean; error?: string; label: string; peers: PeerInfo[]; qsos: number;
+  blockedBand?: string; blockedBy?: string; blockedCall?: string };
+
+function showPeers(p: PeerState) {
+  const chip = $("peer-chip");
+  chip.classList.toggle("slot-off", !p.enabled);
+  chip.classList.remove("on", "warn", "off");
+  if (p.enabled) {
+    if (p.error || !p.running) {
+      chip.textContent = t("peers.chipErr");
+      chip.classList.add("warn");
+      chip.title = p.error ?? "";
+    } else {
+      chip.textContent = t("peers.chip").replace("{n}", String(p.peers.length));
+      chip.classList.add(p.peers.length ? "on" : "off");
+      chip.title = [t("tip.peerChip"), ...p.peers.map((x) => `${x.label} · ${x.call}${x.txBand ? " · TX " + x.txBand : ""}`)].join("\n");
+    }
+  }
+  // Band lock hint in the TX status chip.
+  const text = p.blockedBand
+    ? t("peers.blocked").replace("{band}", p.blockedBand).replace("{call}", p.blockedCall ?? "").replace("{by}", p.blockedBy ?? "")
+    : "";
+  if (text !== peerBlockText) {
+    peerBlockText = text;
+    if (lastTX) showTX(lastTX);
+  }
+  // Settings section.
+  $("peer-me").textContent = p.label;
+  const tb = $("peer-list");
+  tb.replaceChildren();
+  for (const x of p.peers) {
+    const tr = document.createElement("tr");
+    for (const [v, cls] of [[x.label, ""], [x.call + (x.op && x.op !== x.call ? ` (${x.op})` : ""), "mono"], [x.txBand ?? "—", x.txBand ? "tx" : ""], [x.working ?? "", "mono"], [x.addr, "mono"]]) {
+      const td = document.createElement("td");
+      td.textContent = v;
+      if (cls) td.className = cls;
+      tr.appendChild(td);
+    }
+    tb.appendChild(tr);
+  }
+  const msg = $("peer-msg");
+  msg.className = "msg reserve" + (p.error ? " err" : "");
+  msg.textContent = p.error
+    ? `${t("error")}: ${p.error}`
+    : p.enabled
+      ? (p.peers.length ? "" : t("peers.none") + " ") + t("peers.stats").replace("{q}", String(p.qsos)).replace("{m}", t(p.multicast ? "peers.mcastOn" : "peers.mcastOff"))
+      : "";
+}
+
+$("peer-chip").addEventListener("click", () => openSettings("peers"));
+Events.On("peer:state", (ev) => showPeers(ev.data as PeerState));
+Service.PeerState().then((p: any) => showPeers(p as PeerState)).catch(() => { /* older backend */ });

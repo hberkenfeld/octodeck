@@ -525,3 +525,8 @@ dialog.profiles { width: min(760px, 94vw); }
 .logbook-bar .spacer { flex: 1; }
 .msg.ok { color: var(--ok); }
 .msg.err { color: var(--err); }
+
+/* Station group */
+.peer-chip { cursor: pointer; background: transparent; }
+.peer-table { margin-top: .3rem; }
+.peer-table td.tx { color: var(--warn); }

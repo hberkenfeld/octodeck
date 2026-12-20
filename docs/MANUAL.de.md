@@ -362,6 +362,21 @@ Jedes QSO bekommt dann im ADIF `STATION_CALLSIGN` = gesendetes Rufzeichen und `O
 
 ![Im-/Export](img/de-impexp.png)
 
+### Stationsverbund (mehrere Fenster oder Rechner)
+
+Laufen an einer Station mehrere OctoDeck-Fenster (z. B. zwei Radios an einem Rechner) oder mehrere Rechner, verbindet der **Verbund** sie (Einstellungen → Verbund):
+
+- **QSOs sofort überall:** Jedes geloggte QSO ist in allen anderen Fenstern sofort als gearbeitet bekannt. Gehst du auf ein anderes Band, ist die Station dort schon durchgestrichen, und die Needed-Liste und der Jagdmodus lassen sie aus. Es zählt nur unter demselben Stationsrufzeichen.
+- **Contest:** Läuft in den Fenstern derselbe Contest, landet das QSO auch im Contest-Log der anderen. Dupes, Multiplikatoren und Punktestand stimmen überall.
+- **Kein doppeltes Loggen:** Nach Wavelog, ins eigene ADIF und per UDP loggt nur das Fenster, das das QSO gefahren hat.
+- **Pro Band nur eine Station:** Ein Fenster belegt das Band seines TX-Slice, sobald dort TX eingeschaltet ist. Belegt ein anderes Fenster das Band schon länger, sendet dieses nicht: Die TX-Anzeige zeigt dann „20m belegt: DA2E (Rechner / Profil) – hier kein TX“. Ein laufender CQ endet vor der nächsten Aussendung. Sobald das andere Fenster das Band verlässt oder TX ausschaltet, ist es frei.
+- **Kein Doppelanruf:** Der Jagdmodus ruft keine Station an, mit der ein anderes Fenster gerade ein QSO führt, und keine auf einem Band, das ein anderes Fenster belegt.
+- **Nachholen:** War ein Fenster aus oder ging eine Meldung verloren, holt es die fehlenden QSOs beim nächsten Kontakt nach (bis 90 Tage zurück). Ältere QSOs kommen wie bisher aus Wavelog.
+
+![Einstellungen Verbund](img/de-peers.png)
+
+**Einrichten:** In jedem Fenster **Verbund einschalten** und denselben **Verbundnamen** (z. B. das Rufzeichen) und **Schlüssel** eintragen. Im LAN finden sich alle Teilnehmer selbst, auch mehrere Fenster auf einem Rechner. Rechner hinter einem VPN oder in einem anderen Netz trägst du unter **Partner per Adresse** ein, auf beiden Seiten. OctoDeck nutzt UDP-Port 52088; die Firewall muss ihn im privaten Netz erlauben (Windows fragt beim ersten Start). Die Statusleiste zeigt „Verbund: n“ mit der Zahl der anderen Teilnehmer; ein Klick öffnet die Einstellungen mit der Liste.
+
 ## 11. PSK Reporter und Weltkarte
 
 **Melden:** OctoDeck meldet alle gehörten Stationen alle 5 Minuten an [PSK Reporter](https://pskreporter.info). Abschalten kannst du das unter Einstellungen → Logger. Dort lässt sich auch eine Antenne angeben.
@@ -429,6 +444,7 @@ Die **automatische DT-Korrektur** ist standardmäßig an:
 | Watchdog & Sicherheit | TX-Watchdog (Minuten ohne Änderung der Nachricht), SWR-Grenze (Standard 3,0; 0 = aus), Tune-Abschaltung (Standard 20 s; 0 = nie) |
 | Alarme | siehe [Abschnitt 9](#9-alarme-sperrliste-lotw) |
 | Sperrliste | ein Eintrag je Zeile |
+| Verbund | Verbundname, Schlüssel, UDP-Port, Multicast, Partner per Adresse, Liste der Teilnehmer (siehe [Kapitel 10](#10-logbuch-wavelog-und-adif)) |
 | Anzeige | Alter der Dekodierungen, Dekodier-Logdateien, AP-Dekodierung, WAV-Aufzeichnung, LoTW-Zeitraum, Update-Prüfung, Darstellung |
 
 ## 14. Sicherheit beim Senden
