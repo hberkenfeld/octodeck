@@ -18,6 +18,8 @@ type UDP struct {
 	mu        sync.Mutex
 	resolved  []*net.UDPAddr
 	resolveAt time.Time
+	port      int
+	learned   map[string]time.Time // host → last valid datagram
 	// Multicast is false when the multicast group could not be joined; the
 	// node then only reaches the partners.
 	Multicast bool
@@ -30,7 +32,7 @@ func ListenUDP(port int, multicast bool, partners []string) (*UDP, error) {
 	if port <= 0 {
 		port = DefaultPort
 	}
-	u := &UDP{}
+	u := &UDP{port: port, learned: map[string]time.Time{}}
 	for _, p := range partners {
 		p = strings.TrimSpace(p)
 		if p == "" {
@@ -77,6 +79,21 @@ func (u *UDP) targets() []*net.UDPAddr {
 		u.resolveAt = time.Now()
 	}
 	out := append([]*net.UDPAddr(nil), u.resolved...)
+	seen := map[string]bool{}
+	for _, a := range out {
+		seen[a.String()] = true
+	}
+	for host, at := range u.learned {
+		if time.Since(at) > 2*time.Minute {
+			delete(u.learned, host)
+			continue
+		}
+		a := &net.UDPAddr{IP: net.ParseIP(host), Port: u.port}
+		if a.IP != nil && !seen[a.String()] && !u.isLocal(a.IP) {
+			out = append(out, a)
+			seen[a.String()] = true
+		}
+	}
 	if u.group != nil {
 		out = append(out, u.group)
 	}
@@ -107,4 +124,44 @@ func (u *UDP) Recv(b []byte) (int, string, error) {
 func (u *UDP) Close() error {
 	u.out.Close()
 	return u.in.Close()
+}
+
+// Learn remembers the sender of a valid datagram: it gets our datagrams by
+// unicast too (a partner entered on one side is enough). Datagrams come
+// from an ephemeral port, so only the host is kept; the port is ours.
+func (u *UDP) Learn(addr string) {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return
+	}
+	u.mu.Lock()
+	u.learned[host] = time.Now()
+	u.mu.Unlock()
+}
+
+// isLocal reports whether ip is one of this computer's addresses (other
+// windows on this computer are reached by multicast).
+func (u *UDP) isLocal(ip net.IP) bool {
+	if ip.IsLoopback() {
+		return true
+	}
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return false
+	}
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && n.IP.Equal(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+// TargetList returns where datagrams go (for the diagnostics).
+func (u *UDP) TargetList() []string {
+	var out []string
+	for _, a := range u.targets() {
+		out = append(out, a.String())
+	}
+	return out
 }

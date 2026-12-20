@@ -3448,8 +3448,9 @@ Events.On("contest:state", (ev) => showContest(ev.data as ContestView));
 // ---- Station group ------------------------------------------------------
 
 type PeerInfo = { label: string; call: string; op?: string; txBand?: string; working?: string; addr: string; ageS: number };
+type PeerStats = { received: number; badKey: number; otherGroup: number; clock: number; invalid: number; lastFrom?: string; lastAt?: string; lastError?: string; sent: number; targets?: string[] };
 type PeerState = { enabled: boolean; running: boolean; multicast: boolean; error?: string; label: string; peers: PeerInfo[]; qsos: number;
-  blockedBand?: string; blockedBy?: string; blockedCall?: string };
+  blockedBand?: string; blockedBy?: string; blockedCall?: string; stats?: PeerStats };
 
 function showPeers(p: PeerState) {
   const chip = $("peer-chip");
@@ -3488,6 +3489,14 @@ function showPeers(p: PeerState) {
     }
     tb.appendChild(tr);
   }
+  const d = p.stats;
+  $("peer-diag").textContent = p.running && d
+    ? t("peers.diag").replace("{s}", String(d.sent)).replace("{t}", (d.targets ?? []).join(", ") || "—")
+      .replace("{r}", String(d.received))
+      .replace("{last}", d.lastFrom && d.lastAt ? t("peers.lastFrom").replace("{a}", d.lastFrom).replace("{n}", String(Math.max(0, Math.round((Date.now() - new Date(d.lastAt).getTime()) / 1000)))) : "")
+      .replace("{k}", String(d.badKey)).replace("{g}", String(d.otherGroup)).replace("{c}", String(d.clock)).replace("{i}", String(d.invalid))
+      .replace("{err}", d.lastError ? t("peers.lastErr").replace("{e}", d.lastError) : "")
+    : "";
   const msg = $("peer-msg");
   msg.className = "msg reserve" + (p.error ? " err" : "");
   msg.textContent = p.error
@@ -3500,3 +3509,11 @@ function showPeers(p: PeerState) {
 $("peer-chip").addEventListener("click", () => openSettings("peers"));
 Events.On("peer:state", (ev) => showPeers(ev.data as PeerState));
 Service.PeerState().then((p: any) => showPeers(p as PeerState)).catch(() => { /* older backend */ });
+
+// While the group settings are open, refresh the member list and the
+// diagnostics every 2 s.
+setInterval(() => {
+  const sec = document.querySelector<HTMLElement>('#settings .set-sec[data-sec="peers"]');
+  if (!dlgSettings.open || !sec || sec.hidden) return;
+  Service.PeerState().then((p: any) => showPeers(p as PeerState)).catch(() => {});
+}, 2000);
