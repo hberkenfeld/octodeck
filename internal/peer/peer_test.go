@@ -168,6 +168,13 @@ func TestOtherGroupAndForgeryIgnored(t *testing.T) {
 	if st.Len() != 1 {
 		t.Fatalf("store %d", st.Len())
 	}
+	og := NewNode(Config{Group: "anders", Key: "geheim"}, &memTr{closed: make(chan struct{})}, OpenStore("", time.Now()))
+	b, _ = og.encode(envelope{K: "hello", H: &Hello{Label: "x"}})
+	_ = n.Handle(b, "10.0.0.9:5000")
+	_ = n.Handle([]byte("hello"), "10.0.0.8:5000")
+	if s := n.Stats(); s.Received != 1 || s.BadKey+s.Invalid != 3 || s.OtherGrp != 1 || s.LastError == "" {
+		t.Fatalf("stats %+v", s)
+	}
 }
 
 func TestBandHolder(t *testing.T) {

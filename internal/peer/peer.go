@@ -100,6 +100,26 @@ type Transport interface {
 	Close() error
 }
 
+// learner is a transport that also sends to the addresses it heard valid
+// datagrams from (so a partner has to be entered on one side only).
+type learner interface {
+	Learn(addr string)
+}
+
+// Stats counts received datagrams, for finding connection problems.
+type Stats struct {
+	Received  int       `json:"received"`   // valid datagrams from others
+	BadKey    int       `json:"badKey"`     // same group, wrong key or damaged
+	OtherGrp  int       `json:"otherGroup"` // another group (or version)
+	Clock     int       `json:"clock"`      // timestamp more than 5 min off
+	Invalid   int       `json:"invalid"`    // not an OctoDeck datagram
+	LastFrom  string    `json:"lastFrom,omitempty"`
+	LastAt    time.Time `json:"lastAt,omitempty"`
+	LastError string    `json:"lastError,omitempty"` // last dropped: address and reason
+	Sent      int       `json:"sent"`                // datagrams sent
+	Targets   []string  `json:"targets"`             // where they go
+}
+
 // Config of a node.
 type Config struct {
 	Group string // group name
@@ -127,6 +147,46 @@ type Node struct {
 	sentAt  time.Time
 	lastErr string
 	reqAt   map[string]time.Time // origin → last request (throttle)
+	stats   Stats
+}
+
+// Errors of decode, for the statistics.
+var (
+	errNoMAC      = errors.New("not an OctoDeck datagram")
+	errBadMAC     = errors.New("wrong key")
+	errOtherGroup = errors.New("other group or version")
+	errClock      = errors.New("clock differs by more than 5 min")
+)
+
+// Stats returns the receive statistics.
+func (n *Node) Stats() Stats {
+	n.mu.Lock()
+	st := n.stats
+	n.mu.Unlock()
+	if t, ok := n.tr.(interface{ TargetList() []string }); ok {
+		st.Targets = t.TargetList()
+	}
+	return st
+}
+
+func (n *Node) count(err error, addr string) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	switch err {
+	case nil:
+		n.stats.Received++
+		n.stats.LastFrom, n.stats.LastAt = addr, n.clock()
+		return
+	case errBadMAC:
+		n.stats.BadKey++
+	case errOtherGroup:
+		n.stats.OtherGrp++
+	case errClock:
+		n.stats.Clock++
+	default:
+		n.stats.Invalid++
+	}
+	n.stats.LastError = addr + ": " + err.Error()
 }
 
 // Keys derives the group tag and the HMAC key.
@@ -173,23 +233,23 @@ func (n *Node) decode(b []byte) (envelope, error) {
 	var e envelope
 	i := strings.LastIndexByte(string(b), '\n')
 	if i < 0 {
-		return e, errors.New("no mac")
+		return e, errNoMAC
 	}
 	body, sum := b[:i], string(b[i+1:])
+	if err := json.Unmarshal(body, &e); err != nil {
+		return e, errNoMAC
+	}
+	if e.V != protoVersion || e.G != n.tag {
+		return e, errOtherGroup
+	}
 	m := hmac.New(sha256.New, n.key)
 	m.Write(body)
 	want := hex.EncodeToString(m.Sum(nil)[:16])
 	if !hmac.Equal([]byte(sum), []byte(want)) {
-		return e, errors.New("bad mac")
-	}
-	if err := json.Unmarshal(body, &e); err != nil {
-		return e, err
-	}
-	if e.V != protoVersion || e.G != n.tag {
-		return e, errors.New("other group or version")
+		return e, errBadMAC
 	}
 	if d := n.clock().Sub(time.UnixMilli(e.T)); d > maxClockSkew || d < -maxClockSkew {
-		return e, errors.New("clock skew")
+		return e, errClock
 	}
 	return e, nil
 }
@@ -204,6 +264,7 @@ func (n *Node) send(e envelope) {
 		n.lastErr = err.Error()
 	} else {
 		n.lastErr = ""
+		n.stats.Sent++
 	}
 	n.mu.Unlock()
 }
@@ -332,8 +393,15 @@ func (n *Node) recvLoop(ctx context.Context) {
 			continue
 		}
 		e, err := n.decode(buf[:k])
-		if err != nil || e.F == n.id {
+		if err == nil && e.F == n.id {
+			continue // our own multicast
+		}
+		n.count(err, addr)
+		if err != nil {
 			continue
+		}
+		if l, ok := n.tr.(learner); ok {
+			l.Learn(addr)
 		}
 		n.handle(e, addr)
 	}
@@ -342,12 +410,14 @@ func (n *Node) recvLoop(ctx context.Context) {
 // Handle processes one datagram (exported for tests of the app).
 func (n *Node) Handle(b []byte, addr string) error {
 	e, err := n.decode(b)
+	if err == nil && e.F == n.id {
+		return nil
+	}
+	n.count(err, addr)
 	if err != nil {
 		return err
 	}
-	if e.F != n.id {
-		n.handle(e, addr)
-	}
+	n.handle(e, addr)
 	return nil
 }
 

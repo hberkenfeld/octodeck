@@ -386,9 +386,9 @@ Every QSO then gets `STATION_CALLSIGN` = the call sent on the air and `OPERATOR`
 
 ![Import/Export](img/en-impexp.png)
 
-### Station group (several windows or computers)
+### Network (several windows or computers)
 
-If one station runs several OctoDeck windows (e.g. two radios on one computer) or several computers, the **station group** connects them (Settings → Station group):
+If one station runs several OctoDeck windows (e.g. two radios on one computer) or several computers, the **network** connects them (Settings → Network):
 
 - **QSOs everywhere at once:** every logged QSO is known as worked in all other windows at once. When you move to another band, the station is already struck through there, and the Needed list and hunting mode skip it. Only QSOs under the same station callsign count.
 - **Contest:** if the windows run the same contest, the QSO also goes into the contest log of the others. Dupes, multipliers and score agree everywhere.
@@ -397,9 +397,9 @@ If one station runs several OctoDeck windows (e.g. two radios on one computer) o
 - **No double calls:** hunting does not call a station another window is working, nor one on a band another window holds.
 - **Catch-up:** if a window was off or a message got lost, it gets the missing QSOs at the next contact (up to 90 days back). Older QSOs come from Wavelog as before.
 
-![Station group settings](img/en-peers.png)
+![Network settings](img/en-peers.png)
 
-**Setup:** in every window switch on **Enable station group** and enter the same **group name** (e.g. the callsign) and **key**. In the LAN all members find each other, also several windows on one computer. Computers behind a VPN or in another network go under **Partners by address**, on both sides. OctoDeck uses UDP port 52088; the firewall must allow it in the private network (Windows asks at the first start). The status bar shows "Group: n" with the number of other members; a click opens the settings with the list.
+**Setup:** in every window switch on **Enable network** and enter the same **network name** (e.g. the callsign) and **key**. In the LAN all members find each other, also several windows on one computer. Computers behind a VPN or in another network go under **Partners by address**, on both sides. OctoDeck uses UDP port 52088; the firewall must allow it in the private network (Windows asks at the first start). The status bar shows "Network: n" with the number of other members; a click opens the settings with the list.
 
 ## 11. PSK Reporter and world map
 
@@ -468,7 +468,7 @@ FT8 needs an accurate clock, within about ±1 s. To check the PC clock against a
 | Watchdog & safety | TX watchdog (minutes without a change of the message), SWR limit (3.0 by default; 0 = off), Tune switch-off (20 s by default; 0 = never) |
 | Alarms | See [section 9](#9-alarms-block-list-lotw) |
 | Block list | One entry per line |
-| Station group | Group name, key, UDP port, multicast, partners by address, list of members (see [chapter 10](#10-logbook-wavelog-and-adif)) |
+| Network | Network name, key, UDP port, multicast, partners by address, list of members (see [chapter 10](#10-logbook-wavelog-and-adif)) |
 | Display | Decode age, decode log files, AP decoding, WAV recording, LoTW period, update check, appearance |
 
 ## 14. Transmit safety

@@ -43,6 +43,8 @@ type PeerState struct {
 	BlockedBand string `json:"blockedBand,omitempty"`
 	BlockedBy   string `json:"blockedBy,omitempty"` // label of the holder
 	BlockedCall string `json:"blockedCall,omitempty"`
+	// Diagnostics.
+	Stats peer.Stats `json:"stats"`
 }
 
 // peerCtl is the running group connection. Guarded by Service.peerMu.
@@ -157,7 +159,7 @@ func (s *Service) peerLoop(ctx context.Context, n *peer.Node) {
 		case <-t.C:
 			n.SetHello(s.peerHello())
 			st := s.PeerState()
-			key := st.BlockedBand + "|" + st.BlockedBy + "|" + fmt.Sprint(len(st.Peers))
+			key := st.BlockedBand + "|" + st.BlockedBy + "|" + fmt.Sprint(len(st.Peers), st.Stats.Received/10, st.Stats.BadKey, st.Stats.OtherGrp, st.Stats.Clock, st.Stats.Invalid)
 			s.peerMu.Lock()
 			changed := s.peer != nil && s.peer.lastState != key
 			if changed {
@@ -279,6 +281,7 @@ func (s *Service) PeerState() PeerState {
 	if e := ctl.node.LastError(); e != "" {
 		st.Error = e
 	}
+	st.Stats = ctl.node.Stats()
 	now := time.Now()
 	for _, p := range ctl.node.Peers() {
 		st.Peers = append(st.Peers, PeerInfo{Label: p.Label, Call: p.Call, Op: p.Op, TXBand: p.TXBand,

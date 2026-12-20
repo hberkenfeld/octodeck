@@ -362,9 +362,9 @@ Jedes QSO bekommt dann im ADIF `STATION_CALLSIGN` = gesendetes Rufzeichen und `O
 
 ![Im-/Export](img/de-impexp.png)
 
-### Stationsverbund (mehrere Fenster oder Rechner)
+### Netzwerk (mehrere Fenster oder Rechner)
 
-Laufen an einer Station mehrere OctoDeck-Fenster (z. B. zwei Radios an einem Rechner) oder mehrere Rechner, verbindet der **Verbund** sie (Einstellungen → Verbund):
+Laufen an einer Station mehrere OctoDeck-Fenster (z. B. zwei Radios an einem Rechner) oder mehrere Rechner, verbindet das **Netzwerk** sie (Einstellungen → Netzwerk):
 
 - **QSOs sofort überall:** Jedes geloggte QSO ist in allen anderen Fenstern sofort als gearbeitet bekannt. Gehst du auf ein anderes Band, ist die Station dort schon durchgestrichen, und die Needed-Liste und der Jagdmodus lassen sie aus. Es zählt nur unter demselben Stationsrufzeichen.
 - **Contest:** Läuft in den Fenstern derselbe Contest, landet das QSO auch im Contest-Log der anderen. Dupes, Multiplikatoren und Punktestand stimmen überall.
@@ -373,9 +373,9 @@ Laufen an einer Station mehrere OctoDeck-Fenster (z. B. zwei Radios an einem Rec
 - **Kein Doppelanruf:** Der Jagdmodus ruft keine Station an, mit der ein anderes Fenster gerade ein QSO führt, und keine auf einem Band, das ein anderes Fenster belegt.
 - **Nachholen:** War ein Fenster aus oder ging eine Meldung verloren, holt es die fehlenden QSOs beim nächsten Kontakt nach (bis 90 Tage zurück). Ältere QSOs kommen wie bisher aus Wavelog.
 
-![Einstellungen Verbund](img/de-peers.png)
+![Einstellungen Netzwerk](img/de-peers.png)
 
-**Einrichten:** In jedem Fenster **Verbund einschalten** und denselben **Verbundnamen** (z. B. das Rufzeichen) und **Schlüssel** eintragen. Im LAN finden sich alle Teilnehmer selbst, auch mehrere Fenster auf einem Rechner. Rechner hinter einem VPN oder in einem anderen Netz trägst du unter **Partner per Adresse** ein, auf beiden Seiten. OctoDeck nutzt UDP-Port 52088; die Firewall muss ihn im privaten Netz erlauben (Windows fragt beim ersten Start). Die Statusleiste zeigt „Verbund: n“ mit der Zahl der anderen Teilnehmer; ein Klick öffnet die Einstellungen mit der Liste.
+**Einrichten:** In jedem Fenster **Netzwerk einschalten** und denselben **Netzwerknamen** (z. B. das Rufzeichen) und **Schlüssel** eintragen. Im LAN finden sich alle Teilnehmer selbst, auch mehrere Fenster auf einem Rechner. Rechner hinter einem VPN oder in einem anderen Netz trägst du unter **Partner per Adresse** ein, auf beiden Seiten. OctoDeck nutzt UDP-Port 52088; die Firewall muss ihn im privaten Netz erlauben (Windows fragt beim ersten Start). Die Statusleiste zeigt „Netzwerk: n“ mit der Zahl der anderen Teilnehmer; ein Klick öffnet die Einstellungen mit der Liste.
 
 ## 11. PSK Reporter und Weltkarte
 
@@ -444,7 +444,7 @@ Die **automatische DT-Korrektur** ist standardmäßig an:
 | Watchdog & Sicherheit | TX-Watchdog (Minuten ohne Änderung der Nachricht), SWR-Grenze (Standard 3,0; 0 = aus), Tune-Abschaltung (Standard 20 s; 0 = nie) |
 | Alarme | siehe [Abschnitt 9](#9-alarme-sperrliste-lotw) |
 | Sperrliste | ein Eintrag je Zeile |
-| Verbund | Verbundname, Schlüssel, UDP-Port, Multicast, Partner per Adresse, Liste der Teilnehmer (siehe [Kapitel 10](#10-logbuch-wavelog-und-adif)) |
+| Netzwerk | Netzwerkname, Schlüssel, UDP-Port, Multicast, Partner per Adresse, Liste der Teilnehmer (siehe [Kapitel 10](#10-logbuch-wavelog-und-adif)) |
 | Anzeige | Alter der Dekodierungen, Dekodier-Logdateien, AP-Dekodierung, WAV-Aufzeichnung, LoTW-Zeitraum, Update-Prüfung, Darstellung |
 
 ## 14. Sicherheit beim Senden
