@@ -1,8 +1,7 @@
 # Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
-*Status: application submitted to the SignPath Foundation open-source program. Until it is approved, release files are not code-signed.*
+*Status: the SignPath Foundation did not accept the application for now. Release files are not code-signed; check them with the SHA-256 sums and the build provenance attestation of each release.*
 
 ## What is signed
 
