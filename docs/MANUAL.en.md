@@ -226,7 +226,7 @@ Choose a contest in the **Contest** tab. While one is selected, OctoDeck works i
 - **Search & pounce (hunting):** in a contest the **Hunt** button calls stations by contest value: new multipliers first, then the most points, then the strongest signal. Dupes and bands outside the contest are skipped. The Needed filters do not matter here.
 - **Score:** the tab shows QSOs, points, multipliers and the score in total and per band, and the last 50 contest QSOs. The status bar always shows the score; a click opens the tab. ✕ removes a QSO from the contest log; the station log is not changed.
 - **Logging:** each contest QSO goes to Wavelog, the own ADIF log and UDP as usual. OctoDeck also sets `CONTEST_ID` (e.g. `WW-DIGI`) and, in grid contests, `STX_STRING`/`SRX_STRING` with the grids.
-- **Cabrillo:** fill in the header on the right (operator, assisted, band, power, location, operators etc.), save, then **Export Cabrillo**. Upload the file (`.log`) to the sponsor. For WW Digi, **Location** is the US state or Canadian province, otherwise `DX`.
+- **Cabrillo:** fill in the header on the right (operator, assisted, band, power, location, operators etc.), save, then **Export Cabrillo**. Upload the file (`.log`) to the sponsor. For WW Digi, **Location** is the ARRL/RAC section (USA and Canada), otherwise `DX`.
 - **New contest log:** starts an empty log (click twice). The old one is kept as `contest-<id>-<date>.json` in the settings folder.
 
 Rules and dates are published by the sponsor (link **Rules** in the tab). OctoDeck does not check times, categories or special rules (e.g. 24 hours of operating time for single-op in the ARRL Digi).
