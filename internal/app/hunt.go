@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -33,7 +34,7 @@ var huntRank = map[string]int{
 	// Contest (only while a contest runs): new multiplier, then points.
 	huntContestMult: -2, huntContestPts: -1,
 	worked.NewDXCC: 0, worked.NewZone: 1, worked.NewDXCCYear: 2, worked.NewZoneYear: 3,
-	worked.NewDXCCBand: 4, worked.NewDXCCMode: 5, worked.AnyCQ: 9,
+	worked.NewDXCCBand: 4, worked.NewDXCCMode: 5, wwaNeedReason: 6, worked.AnyCQ: 9,
 }
 
 // Hunt reasons while a contest runs (they replace the DXCC reasons).
@@ -159,7 +160,9 @@ func (s *Service) huntOnDecodes(res []decoder.Decode, slot time.Time) {
 			h.cands = append(h.cands, c)
 			continue
 		}
-		if d.Worked || !huntable(d) {
+		// A WWA team station counts again every UTC day, though it was
+		// worked on this band before.
+		if (d.Worked && !slices.Contains(d.New, wwaNeedReason)) || !huntable(d) {
 			continue
 		}
 		p, _ := qso.Parse(d.Message)

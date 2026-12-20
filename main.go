@@ -91,6 +91,7 @@ func main() {
 		app.StartDXpedSpots(svc)
 		app.StartWorkedSync(svc)
 		app.StartPeers(svc)
+		app.StartWWA(svc)
 		app.StartDXpedUpdate(svc)
 	}
 

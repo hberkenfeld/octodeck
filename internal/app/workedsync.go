@@ -270,6 +270,7 @@ func (s *Service) WorkedState() WorkedState {
 
 // addWorked records a QSO OctoDeck just logged.
 func (s *Service) addWorked(call, band, mode string) {
+	s.wwaWorked.Add(call, band, s.clock())
 	s.addWorkedFrom(logQSO{Call: strings.ToUpper(call), Band: band, Mode: mode, Year: time.Now().UTC().Year()}, false)
 }
 

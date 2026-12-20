@@ -842,6 +842,7 @@ const BADGES: Record<string, { cls: string; key: Key; year?: boolean }> = {
   zoneYear: { cls: "b-year", key: "new.zoneYear", year: true },
   dxccBand: { cls: "b-band", key: "new.dxccBand" },
   dxccMode: { cls: "b-band", key: "new.dxccMode" },
+  wwa: { cls: "b-wwa", key: "new.wwa" },
 };
 
 function countryCell(d: Decode): HTMLTableCellElement {
@@ -1005,7 +1006,7 @@ function neededFilter(): Set<string> {
 // Categories of the Needed view, in table order, with the reasons (from
 // the backend's "new" marks) that put a station into them. "Jahr" is no
 // table of its own: it belongs to DXCC/Zone (see catReasons).
-const NEEDED_CATS = ["dxcc", "dxped", "band", "call"] as const;
+const NEEDED_CATS = ["dxcc", "dxped", "wwa", "band", "call"] as const;
 type NeededCat = (typeof NEEDED_CATS)[number];
 const NEEDED_MIN_COL_PX = 560; // a table narrower than this gets cramped
 
@@ -1166,7 +1167,8 @@ function neededRow(d: Decode, reasons: string[], key: string, spot: boolean): HT
 // One row per call, band and mode; a new decode of the same station
 // replaces its row and moves it to the top.
 function addNeeded(d: Decode) {
-  if (d.worked || d.notForMe || d.blocked) return;
+  // A WWA team station counts again every UTC day, though worked before.
+  if ((d.worked && !d.new?.includes("wwa")) || d.notForMe || d.blocked) return;
   const reasons = [...(d.new ?? [])];
   if (d.dxped) reasons.push("dxped");
   if (reasons.length === 0) return;
@@ -3237,10 +3239,11 @@ init();
 
 // ---- Contest ------------------------------------------------------------
 
-type ContestInfo = { id: string; name: string; cabrillo: string; cq: string; exchange: "grid" | "report"; mults: boolean; bands: string[]; modes: string[]; rules: string };
+type ContestInfo = { id: string; name: string; cabrillo: string; cq: string; exchange: "grid" | "report"; mults: boolean; bands: string[]; modes: string[]; rules: string; daily?: boolean; noLog?: boolean };
 type ContestQSO = { t: number; f: number; b: string; m: string; c: string; sr?: string; rr?: string; sg?: string; rg?: string; x?: string; pts: number; mult: boolean };
 type ContestScore = { qsos: number; points: number; mults: number; total: number; bands: Record<string, number>; bandMults: Record<string, number> };
-type ContestView = { active: boolean; info: ContestInfo; score: ContestScore; recent: ContestQSO[] };
+type ContestView = { active: boolean; info: ContestInfo; score: ContestScore; recent: ContestQSO[]; wwa?: WWAState };
+type WWAState = { active: boolean; window: boolean; teams: number; updated: string; error?: string; role: string };
 
 let contestView: ContestView | null = null;
 let contestDefs: ContestInfo[] = [];
@@ -3295,7 +3298,7 @@ function renderContest() {
   const rules = $<HTMLAnchorElement>("contest-rules");
   rules.style.visibility = v?.active ? "visible" : "hidden";
   if (v?.active) rules.href = v.info.rules;
-  $<HTMLButtonElement>("btn-contest-cabrillo").disabled = !v?.active || v.score.qsos === 0;
+  $<HTMLButtonElement>("btn-contest-cabrillo").disabled = !v?.active || v.score.qsos === 0 || !!v.info.noLog;
   $<HTMLButtonElement>("btn-contest-new").disabled = !v?.active;
   const info = $("contest-info");
   if (!v?.active) info.textContent = t("contest.infoOff");
@@ -3303,7 +3306,19 @@ function renderContest() {
     const bands = v.info.bands.join(" ");
     info.textContent = (v.info.exchange === "grid" ? t("contest.infoGrid") : t("contest.infoReport"))
       .replace("{cq}", v.info.cq).replace("{bands}", bands);
+  }  $("contest-header").classList.toggle("no-log", !!v?.active && !!v.info.noLog);
+  $("btn-wwa-reload").style.visibility = v?.active && v.wwa ? "visible" : "hidden";
+  if (v?.active && v.wwa) {
+    const w = v.wwa;
+    const parts = [
+      w.role === "activator" ? t("contest.wwaActivator").replace("{call}", $("hdr-call").textContent ?? "") : t("contest.wwaHunter"),
+      w.teams ? t("contest.wwaTeams").replace("{n}", String(w.teams)).replace("{t}", new Date(w.updated).toLocaleString()) : t("contest.wwaNoTeams"),
+      t("contest.wwaNoLog"),
+    ];
+    if (w.error) parts.push(`${t("error")}: ${w.error}`);
+    info.textContent += " " + parts.join(" ");
   }
+
   const s = v?.score ?? { qsos: 0, points: 0, mults: 0, total: 0, bands: {}, bandMults: {} };
   const mults = v?.active ? v.info.mults : true;
   $("cs-qsos").textContent = fmtNum(s.qsos);
@@ -3517,3 +3532,33 @@ setInterval(() => {
   if (!dlgSettings.open || !sec || sec.hidden) return;
   Service.PeerState().then((p: any) => showPeers(p as PeerState)).catch(() => {});
 }, 2000);
+
+
+// ---- World Wide Award: Needed list only in January (or test builds) ----
+
+function showWWA(w: WWAState) {
+  const cb = document.querySelector<HTMLInputElement>('#needed input[data-cat="wwa"]')!;
+  const label = $("need-wwa-label");
+  cb.disabled = !w.active;
+  label.title = t(w.active ? "tip.nWWA" : "tip.nWWAOff") + (w.teams ? ` (${w.teams})` : "");
+  if (!w.active && cb.checked) {
+    cb.checked = false;
+    cb.dispatchEvent(new Event("change"));
+  }
+}
+
+Events.On("wwa:state", (ev) => showWWA(ev.data as WWAState));
+Service.WWAState().then((w: any) => showWWA(w as WWAState)).catch(() => { /* older backend */ });
+// The window opens at 00:00 UTC on January 1 and closes on February 1.
+setInterval(() => Service.WWAState().then((w: any) => showWWA(w as WWAState)).catch(() => {}), 60_000);
+
+$("btn-wwa-reload").addEventListener("click", async () => {
+  try {
+    const w = (await Service.RefreshWWA()) as WWAState;
+    showWWA(w);
+    showContest((await Service.ContestState()) as ContestView);
+    contestMsg(!w.error, w.error ? `${t("error")}: ${w.error}` : t("contest.wwaTeams").replace("{n}", String(w.teams)).replace("{t}", new Date(w.updated).toLocaleString()));
+  } catch (err) {
+    contestMsg(false, `${t("error")}: ${err}`);
+  }
+});
