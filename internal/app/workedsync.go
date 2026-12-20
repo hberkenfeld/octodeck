@@ -87,6 +87,7 @@ type wavelogCache struct {
 type workedData struct {
 	local    []logQSO // from octodeck.adi and QSOs logged since
 	imported []logQSO // from imported.adi (ADIF import)
+	peer     []logQSO // QSOs of other instances of the station group
 	wavelog  wavelogCache
 	state    WorkedState
 }
@@ -107,6 +108,7 @@ func (s *Service) loadWorked() {
 			s.wd.imported = append(s.wd.imported, logQSOFromADIF(f))
 		}
 	}
+	s.wd.peer = s.peerQSOsForWorked()
 	if data, err := os.ReadFile(s.workedCachePath()); err == nil {
 		var c wavelogCache
 		if json.Unmarshal(data, &c) == nil {
@@ -177,6 +179,7 @@ func (s *Service) rebuildWorked() {
 	}
 	local := s.wd.local
 	imported := s.wd.imported
+	peers := s.wd.peer
 	s.workedMu.Unlock()
 
 	votes := map[int]map[string]int{}
@@ -235,6 +238,9 @@ func (s *Service) rebuildWorked() {
 	for _, q := range imported {
 		add(q)
 	}
+	for _, q := range peers {
+		add(q)
+	}
 	s.wlog.Store(l)
 	s.dxcc.Store(marks)
 	s.workedMu.Lock()
@@ -264,9 +270,19 @@ func (s *Service) WorkedState() WorkedState {
 
 // addWorked records a QSO OctoDeck just logged.
 func (s *Service) addWorked(call, band, mode string) {
-	q := logQSO{Call: strings.ToUpper(call), Band: band, Mode: mode, Year: time.Now().UTC().Year()}
+	s.addWorkedFrom(logQSO{Call: strings.ToUpper(call), Band: band, Mode: mode, Year: time.Now().UTC().Year()}, false)
+}
+
+// addWorkedFrom records a QSO of this instance or (fromPeer) of another
+// instance of the station group.
+func (s *Service) addWorkedFrom(q logQSO, fromPeer bool) {
+	call := q.Call
 	s.workedMu.Lock()
-	s.wd.local = append(s.wd.local, q)
+	if fromPeer {
+		s.wd.peer = append(s.wd.peer, q)
+	} else {
+		s.wd.local = append(s.wd.local, q)
+	}
 	s.workedMu.Unlock()
 	l := s.wlog.Load()
 	if l != nil {

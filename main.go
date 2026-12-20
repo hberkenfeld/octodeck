@@ -90,6 +90,7 @@ func main() {
 		app.StartPSKReporter(svc)
 		app.StartDXpedSpots(svc)
 		app.StartWorkedSync(svc)
+		app.StartPeers(svc)
 		app.StartDXpedUpdate(svc)
 	}
 

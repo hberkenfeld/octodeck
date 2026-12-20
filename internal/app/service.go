@@ -18,6 +18,7 @@ import (
 	"github.com/hberkenfeld/octodeck/internal/decoder"
 	"github.com/hberkenfeld/octodeck/internal/flex"
 	"github.com/hberkenfeld/octodeck/internal/lotw"
+	"github.com/hberkenfeld/octodeck/internal/peer"
 	"github.com/hberkenfeld/octodeck/internal/pskreporter"
 	"github.com/hberkenfeld/octodeck/internal/smartlink"
 	"github.com/hberkenfeld/octodeck/internal/wavelog"
@@ -104,6 +105,11 @@ type Service struct {
 	contestMu sync.Mutex
 	contest   *contestState // running contest, nil when off
 
+	peerMu    sync.Mutex
+	peer      *peerCtl      // station group connection, nil when off
+	peerStore *peer.Store   // QSOs shared in the group
+	txBandFn  func() string // test hook for the TX band
+
 	adifMu    sync.Mutex           // local ADIF log, recentLog
 	recentLog map[string]time.Time // last log time per call|band|mode
 
@@ -155,6 +161,7 @@ func New(configPath string, emit Emitter) (*Service, error) {
 	s.bg, s.bgCancel = context.WithCancel(context.Background())
 	s.workedKick = make(chan struct{}, 1)
 	s.loadCty()
+	s.loadPeers()
 	s.loadWorked()
 	s.loadDXpeds()
 	s.loadContest()
@@ -212,6 +219,9 @@ func (s *Service) SaveConfig(cfg config.Config) error {
 			s.seq.q.Special = cfg.TX.SpecialMessages
 		}
 		s.seqMu.Unlock()
+	}
+	if old.Peers != cfg.Peers {
+		go s.restartPeers()
 	}
 	if old.Wavelog != cfg.Wavelog {
 		s.kickWorkedSync()

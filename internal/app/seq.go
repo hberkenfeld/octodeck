@@ -478,6 +478,7 @@ func (s *Service) logCompleted(sq *seqState, freqHz float64, l qso.Logged) {
 	if err := s.appendADIF(q); err != nil {
 		emit(EventRadioStatus, "local ADIF log: "+err.Error())
 	}
+	s.publishPeerQSO(l, q, entry.Band)
 	s.addWorked(l.Call, entry.Band, string(l.Mode))
 	s.huntLogged(l.Call)
 	go s.sendUDPLog(q)

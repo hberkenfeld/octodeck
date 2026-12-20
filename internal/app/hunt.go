@@ -243,6 +243,9 @@ func (s *Service) huntDecide() {
 		if until, ok := h.blocked[p.From]; ok && now.Before(until) {
 			continue
 		}
+		if s.peerWorking(p.From) || s.peerBandHeld(c.d.Band) {
+			continue // another instance of the group works it or holds the band
+		}
 		if c.d.NotForMe || c.d.Blocked {
 			continue
 		}
