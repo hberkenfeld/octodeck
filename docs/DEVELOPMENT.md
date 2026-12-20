@@ -67,3 +67,16 @@ UI strings live in `frontend/src/i18n.ts`. Every key must exist in German and En
 
 - Backend logic goes into `internal/…` packages without Wails imports; `main.go` only wires things up.
 - Work on branches, merge to `main` via pull request.
+
+## Project page (GitHub Pages)
+
+The page https://hberkenfeld.github.io/octodeck/ is built by `scripts/build-site.mjs` from `site/content.mjs` (texts EN/DE), `site/style.css`, the manuals `docs/MANUAL.*.md`, the screenshots in `docs/img` and the latest release (download links). The workflow `.github/workflows/pages.yml` publishes it on changes to these files, after each release and by hand. One-time setup: Settings → Pages → Source: "GitHub Actions".
+
+Local preview:
+
+```
+npm install --no-save marked marked-gfm-heading-id
+gh api repos/hberkenfeld/octodeck/releases/latest > /tmp/rel.json
+RELEASE_JSON=/tmp/rel.json node scripts/build-site.mjs
+python3 -m http.server -d _site
+```
