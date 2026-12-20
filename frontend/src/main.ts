@@ -1288,7 +1288,7 @@ async function toggleHunt() {
 
 // ---- Status -------------------------------------------------------------
 
-type RadioState = { connected: boolean; host: string; version: string; error: string; standalone?: boolean };
+type RadioState = { connected: boolean; host: string; version: string; error: string; standalone?: boolean; connecting?: boolean };
 
 function showRadio(st: RadioState) {
   connected = st.connected;
@@ -1296,7 +1296,7 @@ function showRadio(st: RadioState) {
   elRadio.classList.toggle("on", st.connected);
   elRadio.textContent = st.connected
     ? `${t("radio.connected")} · ${st.host}${st.standalone ? " · " + t("radio.standalone") : ""}`
-    : st.error ? `${t("error")}: ${st.error}` : t("radio.disconnected");
+    : st.error ? `${t("error")}: ${st.error}` : st.connecting ? `${t("radio.connecting")} · ${st.host}` : t("radio.disconnected");
   elRadio.title = st.connected && st.standalone ? t("tip.standalone") : "";
   btnConnect.textContent = t(st.connected ? "radio.disconnect" : "radio.connect");
   $<HTMLButtonElement>("btn-open-slice").disabled = !st.connected;
@@ -1950,6 +1950,12 @@ async function openSettings(sec = "station") {
   f.grid.value = c.station.grid;
   f.continent.value = c.station.continent ?? "";
   f.radioHost.value = c.radio.host;
+  f.radioMode.value = c.radio.mode === "smartlink" ? "smartlink" : "lan";
+  slRadioSaved = { serial: c.radio.smartLink?.serial ?? "", name: c.radio.smartLink?.name ?? "" };
+  fillSLAccounts(c.radio.smartLink?.account ?? "");
+  fillSLRadios([]);
+  slMsg("");
+  updateSLBox();
   f.wavelogUrl.value = c.wavelog.url;
   f.wavelogKey.value = c.wavelog.apiKey;
   f.wavelogStation.value = c.wavelog.stationProfileId;
@@ -2007,7 +2013,15 @@ function readForm() {
     pskReporter: { enabled: f.pskEnabled.checked, antenna: f.pskAntenna.value.trim(), dxpedSpots: f.pskDXpedSpots.checked, live: f.pskLive.checked },
     blockList: f.blockList.value.split(/[\s,;]+/).map((x: string) => x.trim().toUpperCase()).filter(Boolean),
     station: { ...c.station, callsign: f.callsign.value.trim().toUpperCase(), operator: f.operator.value.trim().toUpperCase(), grid: f.grid.value.trim(), continent: f.continent.value },
-    radio: { host: f.radioHost.value.trim() },
+    radio: {
+      host: f.radioHost.value.trim(),
+      mode: f.radioMode.value,
+      smartLink: {
+        account: f.slAccount.value,
+        serial: f.slRadio.value,
+        name: f.slRadio.selectedOptions[0]?.dataset.name ?? (f.slRadio.value === slRadioSaved.serial ? slRadioSaved.name : ""),
+      },
+    },
     wavelog: {
       ...c.wavelog,
       workedStationIds: f.workedStations.value.trim(),
@@ -2629,6 +2643,109 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeMenus();
 });
 $("btn-log-clear").addEventListener("click", () => (elLog.textContent = ""));
+
+// ---- SmartLink settings (Settings → Radio) ----
+type SLRadio = { serial: string; name: string; model: string; status: string; tlsPort: number; udpPort: number; holePunch: boolean; guiClients?: string[] };
+let slRadioSaved = { serial: "", name: "" };
+function slForm() {
+  return $<HTMLFormElement>("settings-form").elements as any;
+}
+function slMsg(text: string, err = false) {
+  const el = $("sl-msg");
+  el.textContent = text;
+  el.classList.toggle("err", err);
+}
+// LAN or SmartLink: the fields of the other way stay visible but disabled
+// (nothing moves).
+function updateSLBox() {
+  const f = slForm();
+  const sl = f.radioMode.value === "smartlink";
+  f.radioHost.disabled = sl;
+  for (const el of Array.from($("sl-box").querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>("input, select, button"))) el.disabled = !sl;
+}
+async function fillSLAccounts(selected: string) {
+  const sel = slForm().slAccount as HTMLSelectElement;
+  let accounts: string[] = [];
+  try {
+    accounts = (await Service.SmartLinkAccounts()) ?? [];
+  } catch (err) {
+    slMsg(`${t("error")}: ${err}`, true);
+  }
+  while (sel.options.length > 1) sel.remove(1);
+  for (const a of accounts) sel.add(new Option(a, a));
+  if (selected && !accounts.includes(selected.toLowerCase())) sel.add(new Option(`${selected} (${t("sl.loggedOut")})`, selected));
+  sel.value = selected ? (accounts.includes(selected.toLowerCase()) ? selected.toLowerCase() : selected) : accounts[0] ?? "";
+}
+function fillSLRadios(radios: SLRadio[]) {
+  const sel = slForm().slRadio as HTMLSelectElement;
+  while (sel.options.length > 1) sel.remove(1);
+  let found = false;
+  for (const r of radios) {
+    const label = `${r.name || r.model} · ${r.serial}${r.status ? ` · ${r.status}` : ""}${r.holePunch ? ` · ${t("sl.noPorts")}` : ""}`;
+    const o = new Option(label, r.serial);
+    o.dataset.name = r.name || r.model;
+    sel.add(o);
+    if (r.serial === slRadioSaved.serial) found = true;
+  }
+  if (slRadioSaved.serial && !found) {
+    const o = new Option(`${slRadioSaved.name || slRadioSaved.serial} · ${slRadioSaved.serial}`, slRadioSaved.serial);
+    o.dataset.name = slRadioSaved.name;
+    sel.add(o);
+  }
+  sel.value = slRadioSaved.serial;
+}
+$("settings-form").addEventListener("change", (e) => {
+  if ((e.target as HTMLElement).getAttribute("name") === "radioMode") updateSLBox();
+});
+$("btn-sl-login").addEventListener("click", async () => {
+  const f = slForm();
+  const email = f.slEmail.value.trim();
+  slMsg(t("sl.loggingIn"));
+  try {
+    await Service.SmartLinkLogin(email, f.slPassword.value);
+    f.slPassword.value = "";
+    await fillSLAccounts(email);
+    slMsg(t("sl.loggedIn"));
+  } catch (err) {
+    slMsg(`${t("error")}: ${err}`, true);
+  }
+});
+$("btn-sl-logout").addEventListener("click", async () => {
+  const f = slForm();
+  if (!f.slAccount.value) return;
+  try {
+    await Service.SmartLinkLogout(f.slAccount.value);
+    await fillSLAccounts("");
+    slMsg(t("sl.loggedOutMsg"));
+  } catch (err) {
+    slMsg(`${t("error")}: ${err}`, true);
+  }
+});
+$("btn-sl-radios").addEventListener("click", async () => {
+  const f = slForm();
+  if (!f.slAccount.value) {
+    slMsg(t("sl.needAccount"), true);
+    return;
+  }
+  slMsg(t("sl.loading"));
+  try {
+    const radios = ((await Service.SmartLinkRadios(f.slAccount.value)) ?? []) as SLRadio[];
+    fillSLRadios(radios);
+    slMsg(radios.length ? t("sl.radiosFound").replace("{n}", String(radios.length)) : t("sl.noRadios"), !radios.length);
+  } catch (err) {
+    slMsg(`${t("error")}: ${err}`, true);
+  }
+});
+$("btn-sl-cert").addEventListener("click", async () => {
+  const f = slForm();
+  if (!f.slRadio.value) return;
+  try {
+    await Service.SmartLinkResetCertificate(f.slRadio.value);
+    slMsg(t("sl.certReset"));
+  } catch (err) {
+    slMsg(`${t("error")}: ${err}`, true);
+  }
+});
 
 // ---- DXCC map: worked and confirmed entities and CQ zones ----
 type DXCCEntity = { p: string; n: string; c: string; lat: number; lon: number };

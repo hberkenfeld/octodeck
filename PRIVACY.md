@@ -10,6 +10,7 @@ OctoDeck runs on your computer. It has no telemetry and sends no usage data to t
 | **PSK Reporter** (report.pskreporter.info, UDP) | Your callsign, locator, antenna text (if set), program name/version, and the callsigns, locators, frequencies and SNR of stations you decoded | Default on, at most every 5 minutes | Settings → Logger → PSK Reporter |
 | PSK Reporter query (retrieve.pskreporter.info) | Your callsign (question: who heard me) | When you open the PSK view | Do not open the PSK view |
 | PSK Reporter live feed (mqtt.pskreporter.info) | Your callsign and the calls of active DXpeditions as subscription topics | Default on | Settings → Logger → live reports / DXpedition spots |
+| **SmartLink** (frtest.auth0.com, smartlink.flexradio.com) | Login: e-mail and password of your SmartLink account to Auth0 (FlexRadio's login service); then a login token to the SmartLink server, which lists your radios and sets up the connection. Only a refresh token is stored (encrypted on Windows), never the password | Only when you choose SmartLink and log in | Settings → Radio → Log out; connection "Local network" |
 | Wavelog (your own server) | Your QSOs, API key | Only when you enter a Wavelog URL | Leave the Wavelog URL empty |
 | UDP log targets (e.g. N1MM+, DXLog) | Your QSOs | Only when you enter targets | Leave the targets empty |
 | GitHub (api.github.com) | Nothing beyond a normal web request | Update check at start, default on | Settings → Display → update check |
@@ -30,6 +31,7 @@ OctoDeck läuft auf deinem Rechner. Es gibt keine Telemetrie, und es werden kein
 - **Radio** im lokalen Netz – Steuerung und Audio.
 - **PSK Reporter** (Standard an): Rufzeichen, Locator, ggf. Antennentext, Programmname/-version sowie Rufzeichen, Locatoren, Frequenzen und SNR der dekodierten Stationen, höchstens alle 5 Minuten. Abschalten: Einstellungen → Logger.
 - **PSK-Reporter-Abfrage und Livefeed:** dein Rufzeichen bzw. die Rufzeichen aktiver DXpeditionen als Abfrage. Abschalten: Einstellungen → Logger.
+- **SmartLink** (nur wenn gewählt und angemeldet): E-Mail und Passwort deines SmartLink-Kontos an Auth0 (Anmeldedienst von FlexRadio), danach ein Anmelde-Token an smartlink.flexradio.com für Radioliste und Verbindungsaufbau. Gespeichert wird nur ein Erneuerungs-Token (unter Windows verschlüsselt), nie das Passwort. Abmelden: Einstellungen → Radio.
 - **Wavelog** und **UDP-Logziele:** deine QSOs – nur, wenn du sie einträgst.
 - **Update-Prüfung** bei GitHub (Standard an): abschaltbar unter Einstellungen → Anzeige.
 - **Datendateien** (Länderliste, LoTW-Liste, DXpeditionen): reine Downloads.

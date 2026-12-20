@@ -19,6 +19,7 @@ import (
 	"github.com/hberkenfeld/octodeck/internal/flex"
 	"github.com/hberkenfeld/octodeck/internal/lotw"
 	"github.com/hberkenfeld/octodeck/internal/pskreporter"
+	"github.com/hberkenfeld/octodeck/internal/smartlink"
 	"github.com/hberkenfeld/octodeck/internal/wavelog"
 	"github.com/hberkenfeld/octodeck/internal/wavrec"
 	"github.com/hberkenfeld/octodeck/internal/worked"
@@ -43,6 +44,8 @@ type RadioState struct {
 	// Standalone: no SmartSDR/Maestro was running, OctoDeck is the GUI
 	// client of the radio.
 	Standalone bool `json:"standalone"`
+	// Connecting: a SmartLink connection is being set up.
+	Connecting bool `json:"connecting,omitempty"`
 }
 
 // ClockStatus is the result of a clock check, in milliseconds for the UI.
@@ -67,6 +70,7 @@ type Service struct {
 	mu         sync.Mutex
 	cfg        config.Config
 	radio      *flex.Client
+	slServer   *smartlink.Server // SmartLink session while connected over SmartLink
 	udpCancel  context.CancelFunc
 	state      RadioState
 	slices     map[int]SliceInfo
@@ -283,15 +287,39 @@ func (s *Service) Connect() error {
 	if s.ProfileBusy() {
 		return errProfileBusy
 	}
-	host := s.GetConfig().Radio.Host
-	if host == "" {
+	rc := s.GetConfig().Radio
+	wan := rc.Mode == "smartlink"
+	host := rc.Host
+	if !wan && host == "" {
 		return errors.New("no radio host configured")
+	}
+	if wan {
+		// Shown in the status bar; also the key for the radio's saved GUI
+		// client ID.
+		host = "SmartLink · " + firstNonEmpty(rc.SmartLink.Name, rc.SmartLink.Serial)
 	}
 	s.Disconnect()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	timeout := 10 * time.Second
+	if wan {
+		timeout = 45 * time.Second // login, server, radio connect
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	c, err := flex.Dial(ctx, host)
+	var c *flex.Client
+	var err error
+	if wan {
+		s.setState(RadioState{Host: host, Connecting: true})
+		var srv *smartlink.Server
+		c, srv, _, err = s.dialSmartLink(ctx, rc.SmartLink)
+		if err == nil {
+			s.mu.Lock()
+			s.slServer = srv
+			s.mu.Unlock()
+		}
+	} else {
+		c, err = flex.Dial(ctx, host)
+	}
 	if err != nil {
 		s.setState(RadioState{Host: host, Error: err.Error()})
 		return err
@@ -468,8 +496,13 @@ func (s *Service) Disconnect() {
 	s.mu.Lock()
 	c := s.radio
 	s.radio = nil
+	srv := s.slServer
+	s.slServer = nil
 	s.resetRadioLocked()
 	s.mu.Unlock()
+	if srv != nil {
+		srv.Close()
+	}
 	if c != nil {
 		c.Close()
 		s.setState(RadioState{})

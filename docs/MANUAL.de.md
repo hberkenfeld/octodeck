@@ -72,6 +72,21 @@ Den Assistenten startest du jederzeit wieder über **Einstellungen ▾ → Einri
 - Die Sendeleistung festlegen, in SmartSDR oder in OctoDeck unter **Leistung**.
 - Andere Programme mit DAX TX schließen, also SmartSDR DAX, WSJT-X oder JTDX (siehe [Fehlersuche](#15-fehlersuche)).
 
+### Über das Internet: SmartLink
+
+Statt über das lokale Netz oder ein VPN kann OctoDeck das Radio über **FlexRadio SmartLink** erreichen. Einstellungen → Radio:
+
+1. **Verbindung:** „SmartLink (über das Internet)“ wählen.
+2. **Anmelden:** E-Mail und Passwort deines SmartLink-Kontos eingeben, **Anmelden** klicken. OctoDeck speichert danach nur ein Anmelde-Token (unter Windows verschlüsselt), nie das Passwort. Mehrere Konten sind möglich; jedes Profil merkt sich sein Konto.
+3. **Radios laden** und das Radio wählen, dann **Speichern** und **Verbinden**.
+
+![SmartLink-Einstellungen](img/de-smartlink.png)
+
+- Das Radio braucht in SmartSDR unter SmartLink eine **Portfreigabe** oder **UPnP**. Radios ohne beides sind in der Liste markiert; eine Verbindung ohne sie (Hole-Punching) kann OctoDeck noch nicht.
+- Beim ersten Verbinden merkt sich OctoDeck das Zertifikat des Radios. Ändert es sich später (z. B. nach einem Firmware-Update), verweigert OctoDeck die Verbindung. **Neues Radio-Zertifikat annehmen** vergisst das gespeicherte; beim nächsten Verbinden wird das neue übernommen.
+- Die Statusleiste zeigt „Verbunden · SmartLink · Radioname“. Alles andere (Slices, Senden, Betrieb ohne SmartSDR) funktioniert wie im lokalen Netz.
+- Die Anmeldedaten gelten für alle Profile; **Abmelden** entfernt das gespeicherte Token.
+
 ## 3. Das Hauptfenster
 
 **Menüleiste oben:**

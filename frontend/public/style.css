@@ -491,3 +491,11 @@ dialog.profiles { width: min(760px, 94vw); }
 .dxcc-bar2 { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; margin-bottom: .5rem; font-size: .85rem; }
 .dxcc-bar2 label.check { display: inline-flex; gap: .35rem; align-items: center; }
 .dxcc-bar2 #dxcc-count { margin-left: auto; min-width: 0; }
+
+/* SmartLink settings */
+.sl-box { border: 1px solid var(--border); border-radius: 8px; padding: .5rem .8rem .6rem; margin: .6rem 0; }
+.sl-box legend { color: var(--muted); font-size: .8rem; padding: 0 .3rem; }
+.sl-box:disabled, .sl-box :disabled { opacity: .55; }
+.sl-row { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.sl-row input, .sl-row select { flex: 1; min-width: 10rem; }
+#sl-msg.err { color: var(--err); }

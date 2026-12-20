@@ -112,6 +112,12 @@ type Station struct {
 type Radio struct {
 	Host string `json:"host"` // IP or hostname of the FLEX
 
+	// Mode "smartlink" connects over FlexRadio SmartLink to the radio
+	// SmartLink.Serial of the account SmartLink.Account; "" or "lan" uses
+	// Host.
+	Mode      string    `json:"mode,omitempty"`
+	SmartLink SmartLink `json:"smartLink,omitzero"`
+
 	// Set by OctoDeck, not in the settings dialog (SaveConfig keeps them).
 	// ClientID is the GUI client ID the radio gave OctoDeck when it ran
 	// without SmartSDR/Maestro ("client gui"); ClientHost is the radio it
@@ -120,6 +126,14 @@ type Radio struct {
 	ClientID   string       `json:"clientId,omitempty"`
 	ClientHost string       `json:"clientHost,omitempty"`
 	Slices     []SavedSlice `json:"slices,omitempty"`
+}
+
+// SmartLink is the SmartLink radio of a profile. The login (refresh token)
+// is kept outside the settings (smartlink.json, shared by all profiles).
+type SmartLink struct {
+	Account string `json:"account,omitempty"` // e-mail of the SmartLink account
+	Serial  string `json:"serial,omitempty"`  // radio serial number
+	Name    string `json:"name,omitempty"`    // radio name (display)
 }
 
 // SavedSlice is a slice OctoDeck decoded.

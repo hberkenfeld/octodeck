@@ -75,6 +75,21 @@ To run the wizard again, choose **Settings ▾ → Setup wizard**.
 - Set the TX power, in SmartSDR or in OctoDeck under **Power**.
 - Close other programs that use DAX TX, such as SmartSDR DAX, WSJT-X or JTDX (see [Troubleshooting](#15-troubleshooting)).
 
+### Over the internet: SmartLink
+
+Instead of the local network or a VPN, OctoDeck can reach the radio over **FlexRadio SmartLink**. Settings → Radio:
+
+1. **Connection:** choose "SmartLink (over the internet)".
+2. **Log in:** enter the e-mail and password of your SmartLink account and click **Log in**. OctoDeck then keeps only a login token (encrypted on Windows), never the password. Several accounts are possible; each profile remembers its account.
+3. **Load radios**, choose the radio, then **Save** and **Connect**.
+
+![SmartLink settings](img/en-smartlink.png)
+
+- The radio needs **port forwarding** or **UPnP** in SmartSDR's SmartLink settings. Radios without either are marked in the list; OctoDeck cannot connect without them yet (hole punching).
+- On the first connection OctoDeck remembers the radio's certificate. If it changes later (e.g. after a firmware update), OctoDeck refuses the connection. **Accept new radio certificate** forgets the stored one; the next connection takes the new one.
+- The status bar shows "Connected · SmartLink · radio name". Everything else (slices, transmitting, operation without SmartSDR) works as on the local network.
+- Logins are shared by all profiles; **Log out** removes the stored token.
+
 ## 3. The main window
 
 **Menu bar:**
