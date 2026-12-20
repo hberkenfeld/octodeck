@@ -214,7 +214,7 @@ Im Reiter **Contest** wählst du einen Contest. Solange einer gewählt ist, arbe
 - **Cabrillo:** Kopfdaten (Betreiber, Assisted, Band, Leistung, Location, Operatoren usw.) rechts eintragen und speichern, dann **Cabrillo exportieren**. Die Datei (`.log`) lädst du beim Veranstalter hoch. Bei WW Digi gehört in **Location** die ARRL/RAC-Section (USA und Kanada), sonst `DX`.
 - **Neues Contest-Log:** beginnt ein leeres Log (zweimal klicken). Das alte bleibt als `contest-<id>-<Datum>.json` im Einstellungsordner.
 
-**World Wide Award (WWA, Januar):** Es wird kein Log eingereicht; OctoDeck zeigt nur den eigenen Stand, Cabrillo entfällt. Die Rolle ergibt sich aus deinem Stationsrufzeichen:
+**World Wide Award (WWA, Januar und Juliwoche):** Es wird kein Log eingereicht; OctoDeck zeigt nur den eigenen Stand, Cabrillo entfällt. Die Rolle ergibt sich aus deinem Stationsrufzeichen:
 - **Hunter:** Zählen nur QSOs mit Team-Stationen, jede einmal pro Tag (UTC) und Band. FT8 und FT4 zählen zusammen (DIGI, 2 Punkte). Die Dekodierlisten zeigen Punkte bzw. DUPE, die Jagd ruft nur Team-Stationen, die heute auf dem Band fehlen.
 - **Aktivierer** (dein Stationsrufzeichen steht in der Teamliste, z. B. DA0WWA): Jedes QSO zählt, Dupes gelten pro Tag und Band. Gerufen wird mit normalem CQ.
 - **Teamliste neu laden** im Reiter liest die Liste sofort neu.
@@ -246,7 +246,7 @@ Der **Needed**-Bereich sammelt über alle Bänder die Stationen, die für dich n
 - **DXped:** aktive DXpeditionen.
 - **Band/Mode:** auf diesem Band oder in diesem Mode neu.
 - **Neue Calls:** noch nie gearbeitete Rufzeichen.
-- **WWA** (nur im Januar ab 1.1. 00:00 UTC wählbar): Team-Stationen des World Wide Award, die du heute (UTC) auf diesem Band noch nicht gearbeitet hast. FT8 und FT4 zählen als ein Mode (DIGI). Eine Team-Station erscheint jeden Tag wieder, auch wenn du sie auf dem Band schon einmal gearbeitet hast. Die Teamliste liest OctoDeck bei jedem Start (und alle 6 Stunden) von [hamaward.cloud/wwa/teams](https://hamaward.cloud/wwa/teams) und hält eine Kopie für Starts ohne Internet. „Heute gearbeitet“ kennt OctoDeck aus dem eigenen Log, importierten Logs und dem Netzwerk, nicht aus anderen Loggern.
+- **WWA** (nur während des WWA wählbar: Januar ab 1.1. 00:00 UTC und die Juliwoche 28.6.–4.7., jeweils UTC): Team-Stationen des World Wide Award, die du heute (UTC) auf diesem Band noch nicht gearbeitet hast. FT8 und FT4 zählen als ein Mode (DIGI). Eine Team-Station erscheint jeden Tag wieder, auch wenn du sie auf dem Band schon einmal gearbeitet hast. Die Teamliste liest OctoDeck bei jedem Start (und alle 6 Stunden) von [hamaward.cloud/wwa/teams](https://hamaward.cloud/wwa/teams) und hält eine Kopie für Starts ohne Internet. „Heute gearbeitet“ kennt OctoDeck aus dem eigenen Log, importierten Logs und dem Netzwerk, nicht aus anderen Loggern.
 
 Die Tabellen passen sich der Fensterbreite an. Reicht der Platz nicht für alle, teilen sich die übrigen Filter die letzte Tabelle (z. B. „Band/Mode + Neue Calls“). Eine Station kann in mehreren Tabellen stehen, wenn sie in mehrere Filter fällt. Die Zahl in der Überschrift nennt die Einträge.
 

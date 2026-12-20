@@ -1,6 +1,6 @@
 // Package wwa supports the World Wide Award (hamaward.cloud/wwa): the list
 // of team stations, the January window and which team stations were
-// worked on a UTC day and band.
+// worked on a UTC day and band. Events: January and a week around July 1.
 //
 // Hunters may work each team station once per UTC day, band and mode
 // (FT8 and FT4 are both DIGI). The team list is published on
@@ -28,8 +28,21 @@ import (
 // TeamsURL is the published team list.
 const TeamsURL = "https://hamaward.cloud/wwa/teams"
 
-// InWindow reports whether t lies in January (UTC), the WWA month.
-func InWindow(t time.Time) bool { return t.UTC().Month() == time.January }
+// InWindow reports whether t lies in a WWA event (UTC): all of January,
+// or the July week from June 28 00:00 to July 4 23:59 (dates of the 2027
+// edition, hamaward.cloud/wwa).
+func InWindow(t time.Time) bool {
+	t = t.UTC()
+	switch {
+	case t.Month() == time.January:
+		return true
+	case t.Month() == time.June && t.Day() >= 28:
+		return true
+	case t.Month() == time.July && t.Day() <= 4:
+		return true
+	}
+	return false
+}
 
 var (
 	reFlag = regexp.MustCompile(`(?i)static/flags/[a-z0-9_-]+\.(?:svg|png)`)
