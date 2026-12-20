@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/xml"
+	"io"
 	"net"
 	"strings"
 	"testing"
@@ -119,5 +120,58 @@ func TestParseTargets(t *testing.T) {
 	}
 	if _, err := ParseTargets("1.2.3.4:5 xml"); err == nil {
 		t.Error("unknown format accepted")
+	}
+}
+
+func TestWSJTXQSOLogged(t *testing.T) {
+	on := time.Date(2026, 12, 20, 15, 4, 5, 0, time.UTC)
+	q := wavelog.QSO{Call: "k1abc", Gridsquare: "FN42", Mode: "FT4", FreqHz: 14081500, TimeOn: on,
+		TimeOff: on.Add(time.Minute), RSTSent: "-05", RSTRcvd: "-12", StationCallsign: "DA2E", Operator: "DF1QR",
+		MyGridsquare: "JO31", TxPower: "100"}
+	p, err := Packet(FormatWSJTX5, q, Extra{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := bytes.NewReader(p)
+	be := binary.BigEndian
+	var u32 uint32
+	read32 := func() uint32 { _ = binary.Read(r, be, &u32); return u32 }
+	str := func() string {
+		n := read32()
+		s := make([]byte, n)
+		_, _ = io.ReadFull(r, s)
+		return string(s)
+	}
+	dt := func() time.Time {
+		var jdn int64
+		var ms uint32
+		var spec uint8
+		_ = binary.Read(r, be, &jdn)
+		_ = binary.Read(r, be, &ms)
+		_ = binary.Read(r, be, &spec)
+		if spec != 1 {
+			t.Fatalf("timespec %d", spec)
+		}
+		return time.Unix((jdn-2440588)*86400, 0).UTC().Add(time.Duration(ms) * time.Millisecond)
+	}
+	if read32() != 0xadbccbda || read32() != 2 || read32() != 5 || str() != "OctoDeck" {
+		t.Fatal("header")
+	}
+	if off := dt(); !off.Equal(on.Add(time.Minute)) {
+		t.Fatalf("time off %v", off)
+	}
+	if str() != "K1ABC" || str() != "FN42" {
+		t.Fatal("call/grid")
+	}
+	var f uint64
+	_ = binary.Read(r, be, &f)
+	if f != 14081500 || str() != "FT4" || str() != "-05" || str() != "-12" || str() != "100" || str() != "" || str() != "" {
+		t.Fatal("freq/mode/reports")
+	}
+	if got := dt(); !got.Equal(on) {
+		t.Fatalf("time on %v", got)
+	}
+	if str() != "DF1QR" || str() != "DA2E" || str() != "JO31" || str() != "" || str() != "" || str() != "" || r.Len() != 0 {
+		t.Fatal("tail")
 	}
 }

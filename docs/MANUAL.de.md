@@ -338,8 +338,29 @@ Jedes fertige QSO wird gespeichert:
 2. immer in OctoDeck's eigenem ADIF-Log `octodeck.adi`,
 3. optional per **UDP** an andere Logger (Einstellungen → Logger). Eine Zeile pro Ziel nach dem Muster `Host:Port Format`:
    - `n1mm` für N1MM+, DXLog oder hamConnect (Port 12060),
-   - `wsjtx` für das WSJT-X-Format „Logged ADIF“ (Port 2237),
+   - `wsjtx` für die WSJT-X-Nachricht „Logged ADIF“ (12, Port 2237),
+   - `wsjtx5` für die WSJT-X-Nachricht „QSO Logged“ (5, Port 2237),
    - `adif` für reines ADIF.
+
+**Andere Logger anbinden:** Welches Format und welcher Port passen (Stand Dezember 2026, laut Doku der Logger, nicht alle selbst getestet):
+
+| Logger | System | In OctoDeck eintragen | Im Logger einstellen |
+|---|---|---|---|
+| Log4OM 2 | Windows | `127.0.0.1:2236 adif` | Settings → Software Integration → Connections → UDP inbound, Typ **ADIF_MESSAGE**, Port 2236 |
+| HRD Logbook | Windows | `127.0.0.1:2333 adif` oder `127.0.0.1:12060 n1mm` | Tools → Configure → QSO Forwarding → **UDP Receive**, gleicher Port |
+| DXKeeper (DXLab) | Windows | `127.0.0.1:12060 n1mm` | „N1MM to DXKeeper Gateway“ von dxlabsuite.com |
+| Logger32 | Windows | `127.0.0.1:2237 wsjtx5` (sonst `wsjtx`) | UDP BandMap → „Allow automatic QSO logging“ |
+| Swisslog | Windows | `127.0.0.1:2237 wsjtx5` (sonst `wsjtx`) | Options → Digital Modes-Interface → WSJT-X / JTDX, UDP-Port |
+| N1MM Logger+ | Windows | – | kein Eingang für fremde QSOs; ADIF aus OctoDeck importieren |
+| MacLoggerDX | macOS | `<Mac-IP>:2237 wsjtx5` | WSJT-X-Anbindung in den Station-Prefs einschalten (für `wsjtx` zusätzlich „WSJT-X Log ADIF“ ankreuzen) |
+| RUMlogNG | macOS | `<Mac-IP>:12060 n1mm` | N1MM-UDP-Empfang einschalten |
+| CQRLOG | Linux | `127.0.0.1:2237 wsjtx` oder `adif` | Neues QSO → Datei → „Remote mode for ADIF“ (Strg+K) |
+| KLog | Linux/Win/Mac | `127.0.0.1:2237 wsjtx5` (sonst `wsjtx`) | Einstellungen → UDP, Port 2237 |
+| QLog | Linux/Win/Mac | `127.0.0.1:2237 wsjtx` (sonst `wsjtx5`) | Settings → Network → WSJT-X-Port |
+
+Läuft der Logger auf einem anderen Rechner, trägst du dessen IP-Adresse statt `127.0.0.1` ein. Mehrere Ziele gehen gleichzeitig (eine Zeile pro Ziel). Nutzt du zusätzlich Wavelog, und der Logger lädt selbst nach Wavelog, LoTW usw. hoch, entstehen dort Doppel – dann eines von beiden abschalten.
+
+**QSOs aus diesen Loggern lesen:** Diese Schnittstellen gehen nur in eine Richtung – der Logger nimmt QSOs an, gibt aber keine heraus. Für „schon gearbeitet“ exportierst du dort ein ADIF und importierst es unter Logbuch ▾ → Im-/Export (doppelte QSOs werden übersprungen), oder du nutzt Wavelog.
 
 **Sonder- und Clubrufzeichen – Operator:** Funkst du unter einem Sonderrufzeichen (z. B. für den World Wide Award) oder einem Clubrufzeichen, trägst du unter **Einstellungen → Station**
 - bei **Rufzeichen** das gesendete Rufzeichen ein (z. B. `DL26WWA`) und

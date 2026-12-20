@@ -359,8 +359,29 @@ OctoDeck saves every finished QSO in up to three places:
 2. OctoDeck's own ADIF log `octodeck.adi`. This always happens.
 3. Other loggers via **UDP**, if you set this up under Settings → Logger. Enter one target per line, as `host:port format`:
    - `n1mm` for N1MM+, DXLog or hamConnect (port 12060)
-   - `wsjtx` for WSJT-X "Logged ADIF" (port 2237)
+   - `wsjtx` for the WSJT-X message "Logged ADIF" (12, port 2237)
+   - `wsjtx5` for the WSJT-X message "QSO Logged" (5, port 2237)
    - `adif` for plain ADIF
+
+**Connecting other loggers:** which format and port fit (as of December 2026, from the loggers' documentation, not all tested):
+
+| Logger | System | Enter in OctoDeck | Set in the logger |
+|---|---|---|---|
+| Log4OM 2 | Windows | `127.0.0.1:2236 adif` | Settings → Software Integration → Connections → UDP inbound, type **ADIF_MESSAGE**, port 2236 |
+| HRD Logbook | Windows | `127.0.0.1:2333 adif` or `127.0.0.1:12060 n1mm` | Tools → Configure → QSO Forwarding → **UDP Receive**, same port |
+| DXKeeper (DXLab) | Windows | `127.0.0.1:12060 n1mm` | "N1MM to DXKeeper Gateway" from dxlabsuite.com |
+| Logger32 | Windows | `127.0.0.1:2237 wsjtx5` (else `wsjtx`) | UDP BandMap → "Allow automatic QSO logging" |
+| Swisslog | Windows | `127.0.0.1:2237 wsjtx5` (else `wsjtx`) | Options → Digital Modes-Interface → WSJT-X / JTDX, UDP port |
+| N1MM Logger+ | Windows | – | no input for QSOs of other programs; import an ADIF from OctoDeck |
+| MacLoggerDX | macOS | `<Mac IP>:2237 wsjtx5` | switch on the WSJT-X link in Station prefs (for `wsjtx` also tick "WSJT-X Log ADIF") |
+| RUMlogNG | macOS | `<Mac IP>:12060 n1mm` | switch on N1MM UDP receive |
+| CQRLOG | Linux | `127.0.0.1:2237 wsjtx` or `adif` | New QSO → File → "Remote mode for ADIF" (Ctrl+K) |
+| KLog | Linux/Win/Mac | `127.0.0.1:2237 wsjtx5` (else `wsjtx`) | Settings → UDP, port 2237 |
+| QLog | Linux/Win/Mac | `127.0.0.1:2237 wsjtx` (else `wsjtx5`) | Settings → Network → WSJT-X port |
+
+If the logger runs on another computer, enter its IP address instead of `127.0.0.1`. Several targets work at once (one line each). If you also use Wavelog and the logger uploads to Wavelog, LoTW etc. itself, you get duplicates there: switch off one of the two.
+
+**Reading QSOs from these loggers:** these interfaces work one way only: the logger takes QSOs but gives none back. For worked-before, export an ADIF there and import it under Logbook ▾ → Import/export (duplicate QSOs are skipped), or use Wavelog.
 
 **Special event and club calls – operator:** When you operate a special event call (e.g. for the World Wide Award) or a club call, enter under **Settings → Station**
 

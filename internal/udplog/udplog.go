@@ -8,6 +8,8 @@
 //     "secondary UDP server" (e.g. N1MM on port 2333).
 //   - "wsjtx": WSJT-X UDP message 12 "Logged ADIF" (Network/NetworkMessage.hpp),
 //     default port 2237 (GridTracker, JTAlert, Log4OM, ...).
+//   - "wsjtx5": WSJT-X UDP message 5 "QSO Logged" (the fields of the Log QSO
+//     window), for loggers that read this one (e.g. MacLoggerDX by default).
 package udplog
 
 import (
@@ -31,6 +33,8 @@ const (
 	FormatN1MM  = "n1mm"
 	FormatADIF  = "adif"
 	FormatWSJTX = "wsjtx"
+	// FormatWSJTX5 is WSJT-X message 5 "QSO Logged".
+	FormatWSJTX5 = "wsjtx5"
 )
 
 // Target is one receiver.
@@ -72,10 +76,10 @@ func (t Target) check() error {
 		return fmt.Errorf("udp log target %q: %w", t.Addr, err)
 	}
 	switch t.Format {
-	case FormatN1MM, FormatADIF, FormatWSJTX:
+	case FormatN1MM, FormatADIF, FormatWSJTX, FormatWSJTX5:
 		return nil
 	}
-	return fmt.Errorf("udp log target %q: unknown format %q (n1mm, adif, wsjtx)", t.Addr, t.Format)
+	return fmt.Errorf("udp log target %q: unknown format %q (n1mm, adif, wsjtx, wsjtx5)", t.Addr, t.Format)
 }
 
 // Packet builds the datagram for a format.
@@ -87,6 +91,8 @@ func Packet(format string, q wavelog.QSO, x Extra) ([]byte, error) {
 		return []byte(adifFile(q)), nil
 	case FormatWSJTX:
 		return wsjtxLoggedADIF(q), nil
+	case FormatWSJTX5:
+		return wsjtxQSOLogged(q), nil
 	}
 	return nil, fmt.Errorf("unknown format %q", format)
 }
@@ -143,6 +149,60 @@ func wsjtxLoggedADIF(q wavelog.QSO) []byte {
 		b.WriteString(s)
 	}
 	return b.Bytes()
+}
+
+// wsjtxQSOLogged builds WSJT-X message 5 "QSO Logged" (schema 2): id, time
+// off, DX call, DX grid, TX frequency (Hz), mode, report sent, report
+// received, TX power, comments, name, time on, operator, my call, my grid,
+// exchange sent, exchange received, ADIF propagation mode.
+func wsjtxQSOLogged(q wavelog.QSO) []byte {
+	var b bytes.Buffer
+	be := binary.BigEndian
+	str := func(s string) {
+		_ = binary.Write(&b, be, uint32(len(s)))
+		b.WriteString(s)
+	}
+	_ = binary.Write(&b, be, uint32(0xadbccbda))
+	_ = binary.Write(&b, be, uint32(2))
+	_ = binary.Write(&b, be, uint32(5))
+	str("OctoDeck")
+	on, off := q.TimeOn.UTC(), q.TimeOff.UTC()
+	if off.IsZero() {
+		off = on
+	}
+	if on.IsZero() {
+		on = off
+	}
+	qDateTime(&b, off)
+	str(strings.ToUpper(q.Call))
+	str(q.Gridsquare)
+	_ = binary.Write(&b, be, uint64(max(q.FreqHz, 0)))
+	str(strings.ToUpper(q.Mode))
+	str(q.RSTSent)
+	str(q.RSTRcvd)
+	str(q.TxPower)
+	str(q.Comment)
+	str("") // name
+	qDateTime(&b, on)
+	str(strings.ToUpper(q.Operator))
+	str(strings.ToUpper(q.StationCallsign))
+	str(q.MyGridsquare)
+	str(q.STXString)
+	str(q.SRXString)
+	str("") // ADIF propagation mode
+	return b.Bytes()
+}
+
+// qDateTime writes a QDateTime in UTC: Julian day (qint64), milliseconds
+// since midnight (quint32), timespec 1 = UTC (quint8).
+func qDateTime(b *bytes.Buffer, t time.Time) {
+	be := binary.BigEndian
+	t = t.UTC()
+	day := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+	jdn := int64(2440588) + day.Unix()/86400 // 1970-01-01 = JD 2440588
+	_ = binary.Write(b, be, jdn)
+	_ = binary.Write(b, be, uint32(t.Sub(day)/time.Millisecond))
+	b.WriteByte(1)
 }
 
 // n1mmBand is the band as N1MM sends it, in MHz ("1.8", "3.5", "14").
