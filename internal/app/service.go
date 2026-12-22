@@ -48,6 +48,11 @@ type RadioState struct {
 	Standalone bool `json:"standalone"`
 	// Connecting: a SmartLink connection is being set up.
 	Connecting bool `json:"connecting,omitempty"`
+	// Reconnecting: the connection was lost; OctoDeck tries again until
+	// ReconnectUntil (attempt Attempt).
+	Reconnecting   bool      `json:"reconnecting,omitempty"`
+	ReconnectUntil time.Time `json:"reconnectUntil,omitzero"`
+	Attempt        int       `json:"attempt,omitempty"`
 }
 
 // ClockStatus is the result of a clock check, in milliseconds for the UI.
@@ -90,6 +95,7 @@ type Service struct {
 	meters     meterTable                   // TX meters, read by the UDP goroutine
 	rx         map[int]*rxSlice             // slice index → decoder state
 	tx         *txCtl                       // transmit set-up, nil when TX is off
+	reconnGen  int                          // automatic reconnect generation (s.mu)
 	transmit   map[string]string            // last "transmit" status values
 	daxTX      map[uint32]daxTXStream       // DAX TX streams of all clients
 	dialogs    FileDialogs                  // native file dialogs (set by main)
@@ -178,7 +184,8 @@ func New(configPath string, emit Emitter) (*Service, error) {
 // function, not a method, so it is not exposed to the UI.
 func Close(s *Service) {
 	s.bgCancel()
-	s.Disconnect()
+	s.cancelReconnect()
+	s.disconnect()
 	s.decLog.Close()
 }
 
@@ -304,6 +311,11 @@ func (s *Service) setState(st RadioState) {
 // Connect opens the command connection to the radio configured in the
 // settings and subscribes to slice status.
 func (s *Service) Connect() error {
+	s.cancelReconnect()
+	return s.connect()
+}
+
+func (s *Service) connect() error {
 	if s.ProfileBusy() {
 		return errProfileBusy
 	}
@@ -318,7 +330,7 @@ func (s *Service) Connect() error {
 		// client ID.
 		host = "SmartLink · " + firstNonEmpty(rc.SmartLink.Name, rc.SmartLink.Serial)
 	}
-	s.Disconnect()
+	s.disconnect()
 
 	timeout := 10 * time.Second
 	if wan {
@@ -441,9 +453,13 @@ func (s *Service) forwardStatus(c *flex.Client, host string) {
 			go s.goStandalone(c)
 		}
 	}
+	// What ran before the loss, to resume it after reconnecting. Taken
+	// before the reset: the reset ends the transmission and the sequence.
+	resume := s.resumeSnapshot()
 	s.mu.Lock()
 	current := s.radio == c
 	if current {
+		resume.fromLocked(s)
 		s.radio = nil
 		s.resetRadioLocked()
 	}
@@ -454,6 +470,8 @@ func (s *Service) forwardStatus(c *flex.Client, host string) {
 			st.Error = err.Error()
 		}
 		s.setState(st)
+		// Not closed by the user (Disconnect clears s.radio first).
+		go s.autoReconnect(host, resume)
 	}
 }
 
@@ -501,7 +519,13 @@ func (s *Service) resetRadioLocked() {
 }
 
 // Disconnect stops all decoding and closes the radio connection, if any.
+// It also ends an automatic reconnect.
 func (s *Service) Disconnect() {
+	s.cancelReconnect()
+	s.disconnect()
+}
+
+func (s *Service) disconnect() {
 	s.DisableTX()
 	s.mu.Lock()
 	var letters []string

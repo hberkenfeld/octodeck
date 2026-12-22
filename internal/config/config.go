@@ -158,6 +158,12 @@ type Radio struct {
 	Mode      string    `json:"mode,omitempty"`
 	SmartLink SmartLink `json:"smartLink,omitzero"`
 
+	// After an unexpected loss of the connection (DSL reconnect at night,
+	// radio reboot) OctoDeck reconnects for ReconnectMin minutes (0 = 5)
+	// and resumes decoding, TX, CQ and hunting. NoReconnect switches it off.
+	NoReconnect  bool `json:"noReconnect,omitempty"`
+	ReconnectMin int  `json:"reconnectMin,omitempty"`
+
 	// Set by OctoDeck, not in the settings dialog (SaveConfig keeps them).
 	// ClientID is the GUI client ID the radio gave OctoDeck when it ran
 	// without SmartSDR/Maestro ("client gui"); ClientHost is the radio it

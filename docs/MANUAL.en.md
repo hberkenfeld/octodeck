@@ -93,6 +93,14 @@ Instead of the local network or a VPN, OctoDeck can reach the radio over **FlexR
 - The status bar shows "Connected · SmartLink · radio name". Everything else (slices, transmitting, operation without SmartSDR) works as on the local network.
 - Logins are shared by all profiles; **Log out** removes the stored token.
 
+### Lost connection and automatic reconnect
+
+If the connection to the radio drops without you disconnecting – e.g. the nightly DSL reconnect, a VPN or SmartLink drop or a radio reboot – OctoDeck reconnects by itself:
+- First attempt after 5 seconds, then every 15 seconds, for 5 minutes in all (adjustable under Settings → Radio & time). The status bar shows "Connection lost – attempt n, until hh:mm"; **Cancel** stops the attempts.
+- Then OctoDeck resumes what ran before: decoding on the same slices, TX on the same slice, a running **CQ** on the same frequency and period, and **hunting** with the same filters.
+- A QSO in progress is not continued.
+- If you disconnect yourself, OctoDeck does not reconnect. Switch it off with **Reconnect automatically after a lost connection**.
+
 ## 3. The main window
 
 **Menu bar:**
@@ -490,7 +498,7 @@ FT8 needs an accurate clock, within about ±1 s. To check the PC clock against a
 | Section | Content |
 |---|---|
 | Station | Language, callsign (sent on the air), operator callsign (optional), locator, continent (taken from the callsign automatically) |
-| Radio & time | FlexRadio address, NTP server, clock check, DT correction |
+| Radio & time | FlexRadio address, automatic reconnect (minutes), NTP server, clock check, DT correction |
 | Logger | Wavelog (URL, API key, station ID, test), UDP targets, Wavelog stations and year for worked-before, confirmed QSOs only, PSK Reporter |
 | TX & automation | Narrow TX filter, free frequency for CQ and for answers, fake split, queue expiry, hunting-mode block time, hunting choice with the same reason (signal or distance) |
 | Watchdog & safety | TX watchdog (minutes without a change of the message), SWR limit (3.0 by default; 0 = off), Tune switch-off (20 s by default; 0 = never) |

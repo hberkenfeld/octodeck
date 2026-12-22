@@ -23,6 +23,19 @@ type fakeRadio struct {
 	cmds []string
 
 	noXITStatus bool // do not report XIT changes (radio ignoring them)
+	conns       []net.Conn
+	accepted    int
+}
+
+// drop closes all connections (like a DSL reconnect); the radio accepts
+// new ones.
+func (f *fakeRadio) drop() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, c := range f.conns {
+		c.Close()
+	}
+	f.conns = nil
 }
 
 func (f *fakeRadio) commands() []string {
@@ -38,10 +51,23 @@ func (f *fakeRadio) serve(t *testing.T) string {
 	}
 	t.Cleanup(func() { ln.Close() })
 	go func() {
-		conn, err := ln.Accept()
-		if err != nil {
-			return
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			f.mu.Lock()
+			f.conns = append(f.conns, conn)
+			f.accepted++
+			f.mu.Unlock()
+			go f.handle(conn)
 		}
+	}()
+	return ln.Addr().String()
+}
+
+func (f *fakeRadio) handle(conn net.Conn) {
+	{
 		defer conn.Close()
 		conn.Write([]byte("V1.4.0.0\nH0000ABCD\n"))
 		sc := bufio.NewScanner(conn)
@@ -71,8 +97,7 @@ func (f *fakeRadio) serve(t *testing.T) string {
 			}
 			conn.Write([]byte("R" + seq + "|0|" + reply + "\n"))
 		}
-	}()
-	return ln.Addr().String()
+	}
 }
 
 // readWAV16 reads a 16-bit mono PCM WAV file.
