@@ -1293,17 +1293,25 @@ async function toggleHunt() {
 
 // ---- Status -------------------------------------------------------------
 
-type RadioState = { connected: boolean; host: string; version: string; error: string; standalone?: boolean; connecting?: boolean };
+type RadioState = { connected: boolean; host: string; version: string; error: string; standalone?: boolean; connecting?: boolean;
+  reconnecting?: boolean; reconnectUntil?: string; attempt?: number };
+let reconnecting = false;
 
 function showRadio(st: RadioState) {
   connected = st.connected;
+  reconnecting = !!st.reconnecting;
   elRadio.classList.toggle("off", !st.connected);
   elRadio.classList.toggle("on", st.connected);
   elRadio.textContent = st.connected
     ? `${t("radio.connected")} · ${st.host}${st.standalone ? " · " + t("radio.standalone") : ""}`
-    : st.error ? `${t("error")}: ${st.error}` : st.connecting ? `${t("radio.connecting")} · ${st.host}` : t("radio.disconnected");
-  elRadio.title = st.connected && st.standalone ? t("tip.standalone") : "";
-  btnConnect.textContent = t(st.connected ? "radio.disconnect" : "radio.connect");
+    : st.reconnecting
+      ? t("radio.reconnecting").replace("{n}", String(st.attempt ?? 1))
+        .replace("{until}", st.reconnectUntil ? new Date(st.reconnectUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "")
+        + ` · ${st.host}`
+      : st.error ? `${t("error")}: ${st.error}` : st.connecting ? `${t("radio.connecting")} · ${st.host}` : t("radio.disconnected");
+  elRadio.classList.toggle("warn", reconnecting);
+  elRadio.title = st.connected && st.standalone ? t("tip.standalone") : st.reconnecting && st.error ? `${t("error")}: ${st.error}` : "";
+  btnConnect.textContent = t(st.connected ? "radio.disconnect" : reconnecting ? "radio.stopReconnect" : "radio.connect");
   $<HTMLButtonElement>("btn-open-slice").disabled = !st.connected;
   enableRig(st.connected);
   if (!st.connected) resetSlices();
@@ -1955,6 +1963,8 @@ async function openSettings(sec = "station") {
   f.grid.value = c.station.grid;
   f.continent.value = c.station.continent ?? "";
   f.radioHost.value = c.radio.host;
+  f.reconnect.checked = !c.radio.noReconnect;
+  f.reconnectMin.value = c.radio.reconnectMin ? String(c.radio.reconnectMin) : "";
   f.radioMode.value = c.radio.mode === "smartlink" && slAvailable ? "smartlink" : "lan";
   slRadioSaved = { serial: c.radio.smartLink?.serial ?? "", name: c.radio.smartLink?.name ?? "" };
   fillSLAccounts(c.radio.smartLink?.account ?? "");
@@ -2033,6 +2043,8 @@ function readForm() {
     radio: {
       host: f.radioHost.value.trim(),
       mode: f.radioMode.value,
+      noReconnect: !f.reconnect.checked,
+      reconnectMin: Math.min(120, Math.max(0, parseInt(f.reconnectMin.value, 10) || 0)),
       smartLink: {
         account: f.slAccount.value,
         serial: f.slRadio.value,
@@ -2545,7 +2557,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") haltTX(); 
 
 btnConnect.addEventListener("click", async () => {
   try {
-    if (connected) await Service.Disconnect();
+    if (connected || reconnecting) await Service.Disconnect();
     else await Service.Connect();
   } catch (err) {
     appendLog(`${t("error")}: ${err}`);

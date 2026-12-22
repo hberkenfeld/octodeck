@@ -277,7 +277,7 @@ func (s *Service) goStandalone(c *flex.Client) {
 		return
 	}
 	s.logf("OctoDeck standalone: last SmartSDR/Maestro client closed, reconnecting")
-	if err := s.Connect(); err != nil {
+	if err := s.connect(); err != nil {
 		s.logf("reconnect: %v", err)
 	}
 }

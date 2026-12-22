@@ -56,6 +56,7 @@ type seqState struct {
 	q      *qso.Seq
 	letter string
 	freqHz float64
+	parity string   // TX period of a CQ ("even"/"odd"), for resuming
 	aux    *qso.Seq // second QSO (multi-answer), nil when none
 }
 
@@ -264,7 +265,7 @@ func (s *Service) CallCQ(freqHz float64, parity string) error {
 	}
 	msg := q.StartCQ()
 	s.seqMu.Lock()
-	s.seq = &seqState{q: q, letter: t.letter, freqHz: freqHz}
+	s.seq = &seqState{q: q, letter: t.letter, freqHz: freqHz, parity: parity}
 	s.seqMu.Unlock()
 	if err := s.startTX(msg, freqHz, parity); err != nil {
 		s.stopSeq()

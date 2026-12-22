@@ -90,6 +90,14 @@ Statt über das lokale Netz oder ein VPN kann OctoDeck das Radio über **FlexRad
 - Die Statusleiste zeigt „Verbunden · SmartLink · Radioname“. Alles andere (Slices, Senden, Betrieb ohne SmartSDR) funktioniert wie im lokalen Netz.
 - Die Anmeldedaten gelten für alle Profile; **Abmelden** entfernt das gespeicherte Token.
 
+### Verbindungsabbruch und automatisches Neuverbinden
+
+Reißt die Verbindung zum Radio ab, ohne dass du trennst – etwa durch die nächtliche DSL-Zwangstrennung, einen VPN- oder SmartLink-Abbruch oder einen Neustart des Radios –, verbindet sich OctoDeck selbst neu:
+- Erster Versuch nach 5 Sekunden, danach alle 15 Sekunden, insgesamt 5 Minuten lang (einstellbar unter Einstellungen → Radio & Zeit). Die Statusleiste zeigt „Verbindung verloren – Versuch n, bis hh:mm“; **Abbrechen** beendet die Versuche.
+- Danach nimmt OctoDeck auf, was vorher lief: Dekodieren auf denselben Slices, TX auf derselben Slice, ein laufender **CQ** auf derselben Frequenz und Periode und die **Jagd** mit denselben Filtern.
+- Ein QSO, das gerade lief, wird nicht fortgesetzt.
+- Trennst du selbst, verbindet OctoDeck nicht neu. Ausschalten lässt sich das Ganze mit **Nach Verbindungsverlust automatisch neu verbinden**.
+
 ## 3. Das Hauptfenster
 
 **Menüleiste oben:**
@@ -466,7 +474,7 @@ Die **automatische DT-Korrektur** ist standardmäßig an:
 | Bereich | Inhalt |
 |---|---|
 | Station | Sprache, Rufzeichen (wird gesendet), Operator-Rufzeichen (optional), Locator, Kontinent (automatisch aus dem Rufzeichen) |
-| Radio & Zeit | Adresse des FlexRadio, NTP-Server, Uhr prüfen, DT-Korrektur |
+| Radio & Zeit | Adresse des FlexRadio, automatisch neu verbinden (Minuten), NTP-Server, Uhr prüfen, DT-Korrektur |
 | Logger | Wavelog (URL, API-Key, Station-ID, Test), UDP-Ziele, Wavelog-Stationen und Jahr für „schon gearbeitet“, nur bestätigte QSOs, PSK Reporter |
 | Senden & Automatik | Schmaler TX-Filter, freie Frequenz bei CQ und beim Anrufen, Fake-Split, Verfallszeit der Warteschlange, Sperrzeit im Jagdmodus, Jagdmodus-Auswahl bei gleichem Grund (Signal oder Entfernung) |
 | Watchdog & Sicherheit | TX-Watchdog (Minuten ohne Änderung der Nachricht), SWR-Grenze (Standard 3,0; 0 = aus), Tune-Abschaltung (Standard 20 s; 0 = nie) |
