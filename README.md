@@ -6,7 +6,7 @@
 
 🌐 **Project page:** https://hberkenfeld.github.io/octodeck/ · 📖 **User manual:** [Deutsch](docs/MANUAL.de.md) · [English](docs/MANUAL.en.md)
 
-> ⚠️ **Status:** Beta (0.4) – in use on air at DA2E, expect rough edges. Feedback only as [GitHub issues](https://github.com/hberkenfeld/octodeck/issues).
+> ⚠️ **Status:** Beta (0.5) – in use on air at DA2E, expect rough edges. Feedback only as [GitHub issues](https://github.com/hberkenfeld/octodeck/issues).
 
 ---
 
@@ -84,8 +84,8 @@ Existing digital-mode programs (WSJT-X, JTDX, MSHV, WSJT-Z) are excellent, but o
 | MVP | FLEX connection, one slice, FT8 decoding, manual QSO, Wavelog logging |
 | 1 | Multi-slice, FT4, auto-sequencing |
 | 2 | Multi-answer ✓, filters ✓, worked-before ✓, packages for all platforms ✓ |
-| 3 | Contest mode ✓ (WW Digi, ARRL Digi, RSGB FT4) |
-| Later | SuperFox, more contests |
+| 3 | Contest mode ✓ (WW Digi, ARRL Digi, RSGB FT4, WWA), network of several windows/computers ✓, automatic reconnect ✓ |
+| Later | SmartLink release (waiting for FlexRadio), SuperFox, more contests, Icom ([#174](https://github.com/hberkenfeld/octodeck/issues/174)) |
 
 ## Tech stack
 
