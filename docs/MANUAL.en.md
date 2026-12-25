@@ -258,7 +258,7 @@ The TX frequency changes only in these cases:
 
 **Fake split** (Settings → TX & automation): the TX audio always stays between 1500 and 2000 Hz. OctoDeck makes up the rest with the slice's XIT. This keeps audio harmonics out of the signal.
 
-**Narrow TX filter:** while transmitting, OctoDeck sets the radio's TX filter tightly around the signal.
+**Narrow TX filter:** while transmitting, OctoDeck sets the radio's TX filter tightly around the signal. If OctoDeck ends without restoring it (crash, lost connection), it does so at the next connect. Until then the radio keys in other programs but gives no power.
 
 ## 6. Needed list and hunting mode
 

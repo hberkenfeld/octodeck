@@ -244,7 +244,7 @@ Die TX-Frequenz ändert sich nur in diesen Fällen:
 - Den Rest gleicht OctoDeck über das XIT der Slice aus.
 - Das hält Oberwellen aus dem Audiozweig aus dem Signal.
 
-**Schmaler TX-Filter:** Beim Senden legt OctoDeck das TX-Filter des Radios eng um das Signal.
+**Schmaler TX-Filter:** Beim Senden legt OctoDeck das TX-Filter des Radios eng um das Signal. Endet OctoDeck, ohne es zurückzustellen (Absturz, Verbindungsabbruch), holt es das beim nächsten Verbinden nach. Bis dahin tastet das Radio in anderen Programmen, gibt aber keine Leistung ab.
 
 ## 6. Needed-Liste und Jagdmodus
 

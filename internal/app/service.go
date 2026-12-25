@@ -402,6 +402,7 @@ func (s *Service) connect() error {
 	// Without SmartSDR/Maestro OctoDeck becomes the GUI client itself.
 	go s.afterConnect(c, host)
 	go s.checkUDP(c)
+	go s.recoverTXFilter(c)
 	return nil
 }
 
