@@ -25,6 +25,7 @@ type fakeRadio struct {
 	noXITStatus bool // do not report XIT changes (radio ignoring them)
 	conns       []net.Conn
 	accepted    int
+	txFilter    string // "lo=… hi=…" of the transmit status
 }
 
 // drop closes all connections (like a DSL reconnect); the radio accepts
@@ -81,7 +82,13 @@ func (f *fakeRadio) handle(conn net.Conn) {
 			case command == "sub client all":
 				conn.Write([]byte("S3BC57EBD|client 0x3BC57EBD connected local_ptt=1 client_id=11111111-2222-3333-4444-555555555555 program=SmartSDR-Win station=DA2E\n"))
 			case command == "sub tx all":
-				conn.Write([]byte("S3BC57EBD|transmit lo=100 hi=2900 dax=0\n"))
+				f.mu.Lock()
+				filter := f.txFilter
+				f.mu.Unlock()
+				if filter == "" {
+					filter = "lo=100 hi=2900"
+				}
+				conn.Write([]byte("S3BC57EBD|transmit " + filter + " dax=0\n"))
 			case command == "sub slice all":
 				conn.Write([]byte("S3BC57EBD|slice 0 in_use=1 RF_frequency=14.074000 client_handle=0x3BC57EBD index_letter=A mode=DIGU dax=0\n"))
 			case strings.HasPrefix(command, "stream create type=dax_rx"):

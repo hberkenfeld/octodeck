@@ -322,8 +322,15 @@ func (s *Service) applyTXFilterSpan(c *flex.Client, t *txCtl, freqHz, topHz floa
 	curLo, curHi := txFilterStatus(s.transmit)
 	if s.txFiltOrig == "" && curLo != "" && curHi != "" && curLo+","+curHi != s.txFiltLast {
 		s.txFiltOrig = curLo + "," + curHi
+		if orig, leftover := s.originalTXFilter(s.txFiltOrig); leftover {
+			s.txFiltOrig = orig
+		}
 	}
+	orig := s.txFiltOrig
 	s.mu.Unlock()
+	if orig != "" {
+		s.saveTXFilterRecord(orig, fmt.Sprintf("%d,%d", lo, hi))
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -355,6 +362,7 @@ func (s *Service) restoreTXFilter(c *flex.Client, t *txCtl) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	if _, err := cmd(ctx, c, "transmit set filter_low="+lo+" filter_high="+hi); err == nil {
+		s.dropTXFilterRecord()
 		s.mu.Lock()
 		s.txFiltOrig = ""
 		s.mu.Unlock()
