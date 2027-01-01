@@ -888,9 +888,9 @@ function countryCell(d: Decode): HTMLTableCellElement {
     if (!b) continue;
     const span = document.createElement("span");
     span.className = `badge ${b.cls}`;
-    span.textContent = b.year ? `${t(b.key)} '${String(workedYear).slice(-2)}` : t(b.key);
+    span.textContent = b.year ? `${t(b.key)} '${String(badgeYear()).slice(-2)}` : t(b.key);
     td.appendChild(span);
-    tips.push(t((b.key + "Long") as Key) + (b.year ? ` ${workedYear}` : ""));
+    tips.push(t((b.key + "Long") as Key) + (b.year ? ` ${badgeYear()}` : ""));
   }
   td.title = tips.join("\n");
   return td;
@@ -898,9 +898,14 @@ function countryCell(d: Decode): HTMLTableCellElement {
 
 type WorkedState = {
   qsos: number; wavelogQsos: number; importedQsos?: number; localQsos?: number;
-  lastSync: string; syncing: boolean; error?: string; year: number;
+  lastSync: string; syncing: boolean; error?: string; year: number; yearFixed?: boolean;
 };
-let workedYear = new Date().getUTCFullYear();
+// Year of the "new this year" marks: the one set in the settings, else the
+// current UTC year (so the badges change at 00:00 UTC on January 1).
+let workedYearFixed = 0;
+function badgeYear(): number {
+  return workedYearFixed || new Date().getUTCFullYear();
+}
 let workedInfo: WorkedState | undefined;
 
 // No Wavelog and no imported log: "worked before" knows only the QSOs
@@ -917,11 +922,11 @@ function ownLogHint(w: WorkedState): string {
 
 function showWorked(w: WorkedState) {
   workedInfo = w;
-  workedYear = w.year || workedYear;
+  workedYearFixed = w.yearFixed ? w.year : 0;
   const el = document.getElementById("worked")!;
   const own = onlyOwnLog(w);
   el.className = "chip " + (w.error || own ? "warn" : w.wavelogQsos > 0 ? "on" : "off");
-  el.textContent = w.syncing ? t("worked.syncing") : `${t("worked.label")}: ${w.qsos.toLocaleString()} QSOs · ${w.year}`;
+  el.textContent = w.syncing ? t("worked.syncing") : `${t("worked.label")}: ${w.qsos.toLocaleString()} QSOs · ${w.yearFixed ? w.year : badgeYear()}`;
   const last = w.lastSync && !w.lastSync.startsWith("0001") ? new Date(w.lastSync).toLocaleString() : "–";
   el.title = w.error ? `${t("error")}: ${w.error}`
     : own ? `${ownLogHint(w)} ${t("worked.importHint")}`

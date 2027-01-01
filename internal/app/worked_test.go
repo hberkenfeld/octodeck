@@ -68,8 +68,16 @@ func TestWorkedFromADIF(t *testing.T) {
 	s.addWorked("RC7LL", "15m", "FT8")
 	res = []decoder.Decode{{Message: "CQ RC7LL KN97", Mode: decoder.FT8}}
 	s.markWorked(res, 21.074)
-	if !res[0].Worked || res[0].New != nil {
+	// The year is fixed to 2026 here, so a QSO logged in a later year
+	// may still leave the "new this year" marks; nothing else remains.
+	if !res[0].Worked {
 		t.Errorf("after logging: %+v", res[0])
+	}
+	for _, n := range res[0].New {
+		if time.Now().UTC().Year() == 2026 || !strings.HasSuffix(n, "Year") {
+			t.Errorf("after logging: new %v", res[0].New)
+			break
+		}
 	}
 }
 
