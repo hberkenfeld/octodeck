@@ -32,6 +32,7 @@ type WorkedState struct {
 	Syncing      bool      `json:"syncing"`
 	Error        string    `json:"error,omitempty"`
 	Year         int       `json:"year"` // year used for the "new this year" checks
+	YearFixed    bool      `json:"yearFixed,omitempty"` // set in the settings (else the current year)
 }
 
 const (
@@ -249,6 +250,9 @@ func (s *Service) rebuildWorked() {
 	s.wd.state.ImportedQSOs = len(imported)
 	s.wd.state.LocalQSOs = len(local)
 	s.wd.state.Year = year
+	s.mu.Lock()
+	s.wd.state.YearFixed = s.cfg.Display.WorkedYear > 0
+	s.mu.Unlock()
 	st := s.wd.state
 	s.workedMu.Unlock()
 	s.emitWorked(st)
@@ -264,8 +268,12 @@ func (s *Service) emitWorked(st WorkedState) {
 // WorkedState returns where the worked-before data comes from.
 func (s *Service) WorkedState() WorkedState {
 	s.workedMu.Lock()
-	defer s.workedMu.Unlock()
-	return s.wd.state
+	st := s.wd.state
+	s.workedMu.Unlock()
+	if !st.YearFixed {
+		st.Year = s.workedYear() // follows New Year without a rebuild
+	}
+	return st
 }
 
 // addWorked records a QSO OctoDeck just logged.

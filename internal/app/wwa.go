@@ -178,13 +178,11 @@ func (s *Service) markWWA(res []decoder.Decode) {
 	s.wwaMu.Lock()
 	teams := s.wwa.teams
 	s.wwaMu.Unlock()
-	if len(teams) == 0 {
-		return
-	}
+	// An empty list (not read yet) still knows calls ending in WWA.
 	now := s.clock()
 	for i := range res {
 		d := &res[i]
-		if d.Band == "" || d.NotForMe || d.Blocked {
+		if !wwa.Band(d.Band) || d.NotForMe || d.Blocked {
 			continue
 		}
 		p, ok := qso.Parse(d.Message)

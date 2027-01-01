@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"sort"
@@ -45,17 +46,59 @@ func InWindow(t time.Time) bool {
 }
 
 var (
-	reFlag = regexp.MustCompile(`(?i)static/flags/[a-z0-9_-]+\.(?:svg|png)`)
-	reQRZ  = regexp.MustCompile(`(?i)qrz\.com/db/([A-Z0-9]+(?:/[A-Z0-9]+)*)`)
+	// A flag: an image or icon with "flag" in its path or class
+	// (static/flags/de.svg, flagcdn.com/w40/de.png, class="fi fi-de"), or
+	// an emoji flag (two regional indicator symbols).
+	reFlag = regexp.MustCompile(`(?i)(?:flags?[/_-][a-z0-9_-]*\.(?:svg|png|webp|gif)|flagcdn\.com/[^"'\s>]+|\bfi fi-[a-z]{2}\b|[\x{1F1E6}-\x{1F1FF}]{2})`)
+	// A QRZ link to a call: qrz.com/db/CALL or qrz.com/lookup?callsign=CALL.
+	reQRZ  = regexp.MustCompile(`(?i)qrz\.com/(?:db/|lookup[^"'\s>]*?callsign=)([A-Z0-9%/]+)`)
+	reCall = regexp.MustCompile(`^[A-Z0-9]+(?:/[A-Z0-9]+)*$`)
+	// Team calls mostly end in WWA (e.g. HI5WWA, DA0WWA).
+	reWWA = regexp.MustCompile(`^[A-Z0-9]{1,3}[0-9][A-Z0-9]*WWA$`)
 )
 
-// ParseTeams returns the team calls of the team page: for every flag
-// image, the first QRZ link after it (before the next flag).
+// Band reports whether a band counts in the WWA (since 2027 without the
+// WARC bands 30, 17 and 12 m).
+func Band(band string) bool {
+	switch strings.ToLower(band) {
+	case "80m", "40m", "20m", "15m", "10m":
+		return true
+	}
+	return false
+}
+
+// IsWWACall reports whether call looks like a team call (…WWA).
+func IsWWACall(call string) bool { return reWWA.MatchString(baseCall(call)) }
+
+// linkCall decodes the call of a QRZ link. The page writes some letters
+// of it percent-encoded (N1%57 = N1W), so the call would lose its last
+// character when only letters and digits were read.
+func linkCall(s string) string {
+	if u, err := url.PathUnescape(s); err == nil {
+		s = u
+	}
+	s = strings.ToUpper(s)
+	if !reCall.MatchString(s) {
+		return ""
+	}
+	return s
+}
+
+// ParseTeams returns the team calls of the team page: for every flag, the
+// first QRZ link after it (before the next flag). Without any flag, it
+// takes the QRZ-linked calls that end in WWA. Calls ending in WWA anywhere
+// in a QRZ link are always taken.
 func ParseTeams(html string) []string {
 	flags := reFlag.FindAllStringIndex(html, -1)
 	links := reQRZ.FindAllStringSubmatchIndex(html, -1)
 	seen := map[string]bool{}
 	var out []string
+	for _, l := range links {
+		if c := linkCall(html[l[2]:l[3]]); IsWWACall(c) && !seen[c] {
+			seen[c] = true
+			out = append(out, c)
+		}
+	}
 	for i, f := range flags {
 		end := len(html)
 		if i+1 < len(flags) {
@@ -68,8 +111,8 @@ func ParseTeams(html string) []string {
 			if l[0] >= end {
 				break
 			}
-			c := strings.ToUpper(html[l[2]:l[3]])
-			if !seen[c] {
+			c := linkCall(html[l[2]:l[3]])
+			if c != "" && !seen[c] {
 				seen[c] = true
 				out = append(out, c)
 			}
@@ -120,6 +163,7 @@ func Fetch(ctx context.Context, c *http.Client, url, userAgent string) ([]string
 		return nil, err
 	}
 	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("Accept", "text/html,application/xhtml+xml")
 	resp, err := c.Do(req)
 	if err != nil {
 		return nil, err
@@ -188,8 +232,9 @@ func NewSet(calls []string) Set {
 }
 
 // Has reports whether call (or the call without a portable suffix) is a
-// team station.
+// team station: in the list, or a call ending in WWA (so hunting works
+// also before the list could be read).
 func (s Set) Has(call string) bool {
 	c := strings.ToUpper(strings.TrimSpace(call))
-	return s[c] || s[baseCall(c)]
+	return s[c] || s[baseCall(c)] || IsWWACall(c)
 }

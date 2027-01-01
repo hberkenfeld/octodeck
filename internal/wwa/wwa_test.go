@@ -80,3 +80,51 @@ func TestWorkedAndWindow(t *testing.T) {
 		t.Fatal("set")
 	}
 }
+
+func TestParseTeamsOtherLayouts(t *testing.T) {
+	emoji := "<li>🇩🇴 <a href=\"https://www.qrz.com/db/HI5WWA\">HI5 WWA</a> Dominican Rep. <a href=\"https://www.qrz.com/db/HI8ABC\">HI8ABC</a></li>" +
+		"<li>🇨🇳 <a href=\"https://qrz.com/lookup?callsign=B7X\">B7X</a></li>"
+	if got := ParseTeams(emoji); !reflect.DeepEqual(got, []string{"B7X", "HI5WWA"}) {
+		t.Fatalf("emoji flags: %v", got)
+	}
+	cdn := `<img src="https://flagcdn.com/w40/it.png"><a href="https://www.qrz.com/db/II1WWA">II1WWA</a>`
+	if got := ParseTeams(cdn); !reflect.DeepEqual(got, []string{"II1WWA"}) {
+		t.Fatalf("flagcdn: %v", got)
+	}
+	icons := `<span class="fi fi-de"></span><a href="https://www.qrz.com/db/DA0WWA">x</a>`
+	if got := ParseTeams(icons); !reflect.DeepEqual(got, []string{"DA0WWA"}) {
+		t.Fatalf("flag-icons: %v", got)
+	}
+	noFlags := `<a href="https://www.qrz.com/db/EA3WWA">EA3WWA</a> <a href="https://www.qrz.com/db/EA3XYZ">EA3XYZ</a>`
+	if got := ParseTeams(noFlags); !reflect.DeepEqual(got, []string{"EA3WWA"}) {
+		t.Fatalf("no flags: %v", got)
+	}
+	if !IsWWACall("HI5WWA") || !IsWWACall("da0wwa/p") || IsWWACall("WWA") || IsWWACall("DL1WW") {
+		t.Fatal("IsWWACall")
+	}
+	if !(Set{}).Has("TM1WWA") {
+		t.Fatal("suffix fallback")
+	}
+}
+
+func TestParseTeamsEncodedCall(t *testing.T) {
+	page := `<img src="/static/flags/de.svg"> <a href="https://www.qrz.com/db/da0wwa">DA0WWA</a>
+<a href="https://www.qrz.com/db/DL1ABC">DL1ABC</a>
+<img src="/static/flags/us.svg"><a href="https://www.qrz.com/db/N1%57">N<!--1a2b-->1W</a>
+<img src="/static/flags/hr.svg"><a href="https://www.qrz.com/db/9A0WW%41">9A0WWA</a>`
+	got := map[string]bool{}
+	for _, c := range ParseTeams(page) {
+		got[c] = true
+	}
+	for _, c := range []string{"DA0WWA", "N1W", "9A0WWA"} {
+		if !got[c] {
+			t.Errorf("%s missing: %v", c, got)
+		}
+	}
+	if got["N1"] || got["9A0WW"] || got["DL1ABC"] || len(got) != 3 {
+		t.Errorf("teams = %v", got)
+	}
+	if !Band("20m") || Band("17m") || Band("30M") || !Band("10M") {
+		t.Error("Band")
+	}
+}
